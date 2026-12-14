@@ -1,6 +1,6 @@
 # POS Pintar — build APK di GitHub Actions (T23, R34/R35).
 # Trigger: push/PR ke main + manual. TIDAK ada secret di file ini: signing rilis memakai
-# GitHub Secrets bila tersedia, dan build tetap jalan (unsigned) bila tidak ada.
+# GitHub Secrets; build unsigned boleh untuk persiapan tetapi tidak pernah diunggah.
 # Batas ukuran APK rilis: < 20 MB (Revisi 1, R35-AC2).
 # Kode aktivasi (Keputusan Owner 2): tidak ada secret aktivasi. APK hanya berisi kunci PUBLIK
 # dari app/kunci-aktivasi-publik.txt. Selama file itu masih BELUM_DIISI, APK prod rilis
@@ -54,7 +54,7 @@ jobs:
       - name: Build APK debug (demo + prod)
         run: ./gradlew assembleDemoDebug assembleProdDebug --no-daemon
 
-      # T23.5 — signing rilis dari Secrets; tanpa secret, rilis tetap dibangun unsigned.
+      # T23.5 — signing rilis dari Secrets; tanpa secret, rilis tetap dibangun unsigned untuk persiapan.
       - name: Siapkan keystore rilis (bila Secrets tersedia)
         id: keystore
         env:
@@ -64,18 +64,36 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > release.keystore
+          if [ -z "$KEYSTORE_B64" ] && [ -z "$KEY_ALIAS" ] && [ -z "$KEYSTORE_PASSWORD" ] && [ -z "$KEY_PASSWORD" ]; then
+            echo "ada=false" >> "$GITHUB_OUTPUT"
+            echo "Tidak ada Secrets signing — APK rilis hanya untuk persiapan, tidak akan diunggah."
+          else
+            if [ -z "$KEYSTORE_B64" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+              echo "Secrets signing tidak lengkap; semua empat secret wajib diisi." >&2
+              exit 1
+            fi
+            if [ "$KEY_ALIAS" != "pospintar" ]; then
+              echo "Signing rilis wajib memakai alias keystore resmi pospintar." >&2
+              exit 1
+            fi
+            umask 077
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > release.keystore
+            if keytool -list -keystore release.keystore -storetype PKCS12 -storepass "$KEYSTORE_PASSWORD" -alias pospintar >/dev/null 2>&1; then
+              KEYSTORE_TYPE=PKCS12
+            elif keytool -list -keystore release.keystore -storetype JKS -storepass "$KEYSTORE_PASSWORD" -alias pospintar >/dev/null 2>&1; then
+              KEYSTORE_TYPE=JKS
+            else
+              echo "Keystore resmi tidak dapat dibuka atau alias pospintar tidak ditemukan." >&2
+              exit 1
+            fi
             {
               echo "KEYSTORE_FILE=$PWD/release.keystore"
+              echo "KEYSTORE_TYPE=$KEYSTORE_TYPE"
               echo "KEY_ALIAS=$KEY_ALIAS"
               echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
               echo "KEY_PASSWORD=$KEY_PASSWORD"
             } >> "$GITHUB_ENV"
             echo "ada=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ada=false" >> "$GITHUB_OUTPUT"
-            echo "Tidak ada Secrets signing — APK rilis dibangun unsigned."
           fi
 
       # Keputusan Owner 2: APK prod rilis hanya dibuat bila kunci publik aktivasi sudah diisi.
@@ -124,6 +142,41 @@ jobs:
             fi
           done
 
+      - name: Verifikasi signing dan alignment APK rilis
+        if: steps.keystore.outputs.ada == 'true'
+        env:
+          ADA_KUNCI: ${{ steps.kunci.outputs.ada }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          DEMO=(app/build/outputs/apk/demo/release/*.apk)
+          PROD=(app/build/outputs/apk/prod/release/*.apk)
+          APK_LIST=("${DEMO[@]}")
+          if [ "$ADA_KUNCI" = "true" ]; then
+            APK_LIST+=("${PROD[@]}")
+          fi
+          if [ "${#DEMO[@]}" -eq 0 ] || { [ "$ADA_KUNCI" = "true" ] && [ "${#PROD[@]}" -eq 0 ]; }; then
+            echo "APK release yang seharusnya tersedia tidak ditemukan." >&2
+            exit 1
+          fi
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "ANDROID_HOME atau ANDROID_SDK_ROOT tidak tersedia." >&2
+            exit 1
+          fi
+          BUILD_TOOLS="$SDK_ROOT/build-tools"
+          APKSIGNER=$(find "$BUILD_TOOLS" -mindepth 2 -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)
+          ZIPALIGN=$(find "$BUILD_TOOLS" -mindepth 2 -maxdepth 2 -type f -name zipalign | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ] || [ -z "$ZIPALIGN" ]; then
+            echo "apksigner atau zipalign tidak ditemukan di Android SDK Build Tools." >&2
+            exit 1
+          fi
+          for APK in "${APK_LIST[@]}"; do
+            echo "Memverifikasi $APK"
+            "$APKSIGNER" verify --verbose --print-certs "$APK"
+            "$ZIPALIGN" -c -v 4 "$APK"
+          done
+
       - name: Unggah APK debug demo
         uses: actions/upload-artifact@v4
         with:
@@ -137,13 +190,14 @@ jobs:
           path: app/build/outputs/apk/prod/debug/*.apk
 
       - name: Unggah APK rilis demo
+        if: steps.keystore.outputs.ada == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: pos-pintar-demo-release
           path: app/build/outputs/apk/demo/release/*.apk
 
       - name: Unggah APK rilis prod
-        if: steps.kunci.outputs.ada == 'true'
+        if: steps.kunci.outputs.ada == 'true' && steps.keystore.outputs.ada == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: pos-pintar-prod-release
