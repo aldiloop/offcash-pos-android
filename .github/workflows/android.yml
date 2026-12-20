@@ -1,4 +1,4 @@
-# POS Pintar — build APK di GitHub Actions (T23, R34/R35).
+# OffCash POS — build APK di GitHub Actions (T23, R34/R35).
 # Trigger: push/PR ke main + manual. TIDAK ada secret di file ini: signing rilis memakai
 # GitHub Secrets; build unsigned boleh untuk persiapan tetapi tidak pernah diunggah.
 # Batas ukuran APK rilis: < 20 MB (Revisi 1, R35-AC2).
@@ -180,27 +180,27 @@ jobs:
       - name: Unggah APK debug demo
         uses: actions/upload-artifact@v4
         with:
-          name: pos-pintar-demo-debug
+          name: offcash-pos-demo-debug
           path: app/build/outputs/apk/demo/debug/*.apk
 
       - name: Unggah APK debug prod
         uses: actions/upload-artifact@v4
         with:
-          name: pos-pintar-prod-debug
+          name: offcash-pos-prod-debug
           path: app/build/outputs/apk/prod/debug/*.apk
 
       - name: Unggah APK rilis demo
         if: steps.keystore.outputs.ada == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: pos-pintar-demo-release
+          name: offcash-pos-demo-release
           path: app/build/outputs/apk/demo/release/*.apk
 
       - name: Unggah APK rilis prod
         if: steps.kunci.outputs.ada == 'true' && steps.keystore.outputs.ada == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: pos-pintar-prod-release
+          name: offcash-pos-prod-release
           path: app/build/outputs/apk/prod/release/*.apk
 
       # Mapping R8 (2026-12-06): tanpa file ini, jejak crash dari build rilis yang
@@ -209,7 +209,7 @@ jobs:
       - name: Unggah mapping R8 (demo + prod)
         uses: actions/upload-artifact@v4
         with:
-          name: pos-pintar-mapping-r8
+          name: offcash-pos-mapping-r8
           path: |
             app/build/outputs/mapping/demoRelease/mapping.txt
             app/build/outputs/mapping/prodRelease/mapping.txt

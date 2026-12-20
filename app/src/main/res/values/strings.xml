@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- POS Pintar — semua teks UI Bahasa Indonesia (R3-AC1, T2.5). Jangan menulis teks UI langsung di kode Compose. -->
+<!-- OffCash POS — semua teks UI Bahasa Indonesia (R3-AC1, T2.5). Jangan menulis teks UI langsung di kode Compose. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="id">
-    <string name="app_name" translatable="false">POS Pintar</string>
+    <string name="app_name" translatable="false">OffCash POS</string>
 
     <!-- Umum -->
     <string name="lanjut">Lanjut</string>
@@ -62,7 +62,7 @@
     <string name="kode_pemulihan_baru_tersimpan">Kode pemulihan sudah disimpan. Kode lama tidak berlaku lagi.</string>
     <string name="kode_pemulihan_gagal">Kode pemulihan belum bisa dibuat. Silakan coba lagi.</string>
     <string name="kode_pemulihan_bagikan_judul">Simpan kode pemulihan</string>
-    <string name="kode_pemulihan_teks_bagikan">Kode pemulihan PIN Owner POS Pintar: %1$s. Simpan di tempat aman di luar HP.</string>
+    <string name="kode_pemulihan_teks_bagikan">Kode pemulihan PIN Owner OffCash POS: %1$s. Simpan di tempat aman di luar HP.</string>
 
     <!-- Database tidak dapat dibuka (R40-AC5) -->
     <string name="db_terkunci_judul">Database tidak dapat dibuka di HP ini</string>
@@ -511,7 +511,7 @@
     <string name="printer_panduan_nomor">%1$d. %2$s</string>
     <string name="printer_panduan_1">Nyalakan printer dan pastikan kertas terpasang. Lampu Bluetooth biasanya berkedip.</string>
     <string name="printer_panduan_2">Buka Pengaturan Bluetooth HP, cari printer (contoh RPP02N, MTP-II, BlueTooth Printer), lalu pasangkan. Bila diminta PIN, coba 0000 atau 1234.</string>
-    <string name="printer_panduan_3">Android 12 ke atas: saat diminta, izinkan akses \"Perangkat di sekitar\". Bila terlanjur ditolak, buka Pengaturan HP → Aplikasi → POS Pintar → Izin → Perangkat di sekitar → Izinkan.</string>
+    <string name="printer_panduan_3">Android 12 ke atas: saat diminta, izinkan akses \"Perangkat di sekitar\". Bila terlanjur ditolak, buka Pengaturan HP → Aplikasi → OffCash POS → Izin → Perangkat di sekitar → Izinkan.</string>
     <string name="printer_panduan_4">Kembali ke layar ini, tekan Muat ulang, lalu pilih printer dari daftar.</string>
     <string name="printer_panduan_5">Pilih ukuran kertas 58 mm atau 80 mm, lalu tekan Tes Cetak dan Tes Cetak Struk.</string>
     <string name="printer_panduan_masalah_judul">Masih gagal?</string>
@@ -1152,7 +1152,7 @@
     <string name="hpp_rugi">Rugi</string>
 
     <!-- Kode aktivasi (hanya flavor prod) -->
-    <string name="aktivasi_judul">Aktivasi POS Pintar</string>
+    <string name="aktivasi_judul">Aktivasi OffCash POS</string>
     <string name="aktivasi_penjelasan">Aplikasi ini perlu diaktivasi di HP ini sebelum dipakai. Kirim ID perangkat di bawah ini ke penjual. Penjual akan membalas dengan kode aktivasi panjang (atau gambar QR). Salin kode itu lalu tekan Tempel kode, atau pindai QR-nya.</string>
     <string name="aktivasi_device_id">ID perangkat HP ini</string>
     <string name="aktivasi_salin_id">Salin ID</string>
@@ -1532,7 +1532,7 @@
     <string name="bantuan_jam_layanan">Jam layanan</string>
     <string name="bantuan_jam_catatan">Di luar jam layanan, pesan tetap diterima dan dibalas pada jam kerja berikutnya.</string>
     <string name="bantuan_wa_tombol">Chat WhatsApp Support</string>
-    <string name="bantuan_wa_pesan">Halo Support POS Pintar, saya butuh bantuan. (Versi aplikasi %1$s)</string>
+    <string name="bantuan_wa_pesan">Halo Support OffCash POS, saya butuh bantuan. (Versi aplikasi %1$s)</string>
     <string name="bantuan_wa_privasi">Pesan awal hanya berisi versi aplikasi. Jangan kirim PIN, password backup, atau kode pemulihan ke siapa pun.</string>
     <string name="bantuan_gagal_buka">Tidak ada aplikasi untuk membuka link ini.</string>
     <string name="bantuan_versi">Versi aplikasi: %1$s</string>
@@ -1545,8 +1545,8 @@
     <string name="produk_pilih_detail">Pilih produk di kiri untuk mengubah, atau ketuk Tambah Produk.</string>
     <string name="piutang_pilih">Pilih kasbon di kiri untuk mencatat cicilan atau menagih.</string>
     <!-- Layar jejak crash (diagnosis rilis tanpa ADB) -->
-    <string name="crash_judul">POS Pintar berhenti</string>
-    <string name="crash_petunjuk">Potret layar ini lalu kirim ke tim support. Jejak yang sama tersimpan di berkas crash-pos-pintar.txt (menu Bantuan).</string>
+    <string name="crash_judul">OffCash POS berhenti</string>
+    <string name="crash_petunjuk">Potret layar ini lalu kirim ke tim support. Jejak yang sama tersimpan di berkas crash-offcash-pos.txt (menu Bantuan).</string>
     <string name="crash_salin">Salin</string>
     <string name="crash_tersalin">Jejak crash disalin</string>
     <string name="crash_tutup">Tutup</string>
@@ -1580,4 +1580,26 @@
     <string name="refund_terverifikasi_berhasil">Refund manual ditandai terverifikasi.</string>
     <string name="void_pesan_spesifik">Void struk %1$s senilai %2$s? Stok dikembalikan dan uang yang sudah diterima harus dikembalikan ke pelanggan. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="retur_manual_info">Retur tidak bisa dibatalkan. Bagian non-tunai (QRIS/kartu/e-wallet) harus dikembalikan manual ke pelanggan.</string>
+
+    <!-- vc9: label gaya terapan 2026-12-16 -->
+    <string name="kasir_subjudul">Kasir · tersimpan di HP</string>
+    <string name="kasir_ketuk_tambah">ketuk untuk tambah</string>
+    <string name="kasir_stok_habis">Stok habis</string>
+    <string name="kasir_item_di_keranjang">%1$d item di keranjang</string>
+    <string name="kasir_filter">Urutkan produk</string>
+    <string name="kasir_urut_bawaan">Urutan bawaan</string>
+    <string name="kasir_urut_nama">Nama A–Z</string>
+    <string name="kasir_urut_termurah">Harga termurah</string>
+    <string name="kasir_urut_termahal">Harga termahal</string>
+    <string name="hpp_subjudul">Modal per porsi, langsung kelihatan</string>
+    <string name="hpp_bahan_sekali_masak">Bahan sekali masak</string>
+    <string name="hpp_ketuk_ubah">ketuk untuk ubah</string>
+    <string name="hpp_total_bahan">Total bahan</string>
+    <string name="hpp_tambah_bahan_aksi">Tambah bahan</string>
+    <string name="hpp_jadi_porsi">Jadi berapa porsi?</string>
+    <string name="hpp_sekali_masak_di_atas">sekali masak di atas</string>
+    <string name="hpp_ganti">Ganti</string>
+    <string name="hpp_harga_jual_label">Harga jual</string>
+    <string name="hpp_bagi_porsi">%1$s ÷ %2$d porsi</string>
+    <string name="akun_pemilik">Pemilik</string>
 </resources>

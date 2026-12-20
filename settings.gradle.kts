@@ -1,4 +1,4 @@
-// POS Pintar — pengaturan proyek (Gradle Kotlin DSL)
+// OffCash POS — pengaturan proyek (Gradle Kotlin DSL)
 pluginManagement {
     repositories {
         google()
@@ -13,5 +13,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "pos-pintar"
+rootProject.name = "offcash-pos"
 include(":app")

@@ -1,4 +1,4 @@
-// POS Pintar v1 — modul app
+// OffCash POS v1 — modul app
 // Ringan: tanpa Firebase, tanpa chart lib berat, tanpa library iklan.
 import java.math.BigInteger
 import java.security.KeyFactory
@@ -50,21 +50,21 @@ val kunciAktivasiPublik: String = run {
 val emulatorX86: Boolean = (project.findProperty("emulatorX86") as String?)?.toBoolean() ?: false
 
 android {
-    namespace = "com.pospintar.app"
+    namespace = "cv.offcash.pos"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.pospintar.app"
+        applicationId = "cv.offcash.pos"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
+        versionCode = 9
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // T1.7: hanya resource bahasa Indonesia + default yang dipertahankan
         resourceConfigurations += "id"
         // Label default; tiap flavor menimpa lewat manifestPlaceholders di bawah.
-        manifestPlaceholders["appLabel"] = "POS Pintar"
+        manifestPlaceholders["appLabel"] = "OffCash POS"
         // Kode aktivasi (hanya flavor prod; demo mengabaikannya). APK hanya berisi KUNCI
         // PUBLIK dari app/kunci-aktivasi-publik.txt (bisa memeriksa kode, tidak bisa
         // membuatnya). Selama masih BELUM_DIISI nilainya "" dan aktivasi selalu ditolak.
@@ -79,12 +79,12 @@ android {
         create("demo") {
             dimension = "versi"
             applicationIdSuffix = ".demo"
-            manifestPlaceholders["appLabel"] = "POS Pintar Demo"
+            manifestPlaceholders["appLabel"] = "OffCash POS Demo"
             buildConfigField("boolean", "IS_DEMO", "true")
         }
         create("prod") {
             dimension = "versi"
-            manifestPlaceholders["appLabel"] = "POS Pintar"
+            manifestPlaceholders["appLabel"] = "OffCash POS"
             buildConfigField("boolean", "IS_DEMO", "false")
         }
     }
@@ -207,7 +207,7 @@ android {
 // vc7: task javac TIDAK boleh dimatikan. Semua sumber Java di modul ini hasil
 // generate KSP (Room AppDatabase_Impl + 20 DAO *_Impl); kalau javac diskip,
 // class _Impl tidak pernah masuk dex dan Room mental di rilis:
-// "Cannot find implementation for com.pospintar.app.data.AppDatabase".
+// "Cannot find implementation for cv.offcash.pos.data.AppDatabase".
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
@@ -310,10 +310,13 @@ tasks.withType<Test>().configureEach {
 
 // Screenshot test: PNG hanya ditulis ke docs/screenshot/app bila -PrekamScreenshot=true.
 val rekamScreenshot = providers.gradleProperty("rekamScreenshot").orElse("false")
-val folderScreenshot = rootProject.layout.projectDirectory.dir("docs/screenshot/app").asFile.absolutePath
+val folderScreenshot = providers.gradleProperty("folderScreenshot").orElse("docs/screenshot/app")
+    .map { rootProject.layout.projectDirectory.dir(it).asFile.absolutePath }
+    .get()
 tasks.withType<Test>().configureEach {
     systemProperty("roborazzi.test.record", rekamScreenshot.get())
-    systemProperty("posPintar.folderScreenshot", folderScreenshot)
+    systemProperty("offcashPos.folderScreenshot", folderScreenshot)
     inputs.property("rekamScreenshot", rekamScreenshot)
+    inputs.property("folderScreenshot", folderScreenshot)
     if (rekamScreenshot.get() == "true") outputs.upToDateWhen { false }
 }

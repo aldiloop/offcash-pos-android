@@ -1,6 +1,6 @@
-# POS Pintar — Kasir Android F&B + Ritel, Offline-First
+# OffCash POS — Kasir Android F&B + Ritel, Offline-First
 
-POS Pintar adalah aplikasi kasir Android untuk usaha F&B dan ritel dalam satu aplikasi
+OffCash POS adalah aplikasi kasir Android untuk usaha F&B dan ritel dalam satu aplikasi
 (mode bisa diganti per outlet). Offline-first: semua transaksi tersimpan di HP dan
 disinkronkan bila ada backend. Bahasa antarmuka: Indonesia.
 
@@ -23,9 +23,9 @@ Build dilakukan di **GitHub Actions** — tidak perlu Android Studio di laptop/H
    `app/kunci-aktivasi-publik.txt` (lihat bagian [Kode aktivasi (APK prod)](#kode-aktivasi-apk-prod)).
    Selama masih `BELUM_DIISI`, langkah itu dilewati dengan peringatan kuning, run tetap
    hijau, dan APK demo tetap dibuat.
-4. APK debug diunduh dari **Artifacts** hasil run (`pos-pintar-demo-debug`,
-   `pos-pintar-prod-debug`). APK release (`pos-pintar-demo-release` dan, bila kunci aktivasi
-   tersedia, `pos-pintar-prod-release`) hanya diunggah bila signing resmi terkonfigurasi dan
+4. APK debug diunduh dari **Artifacts** hasil run (`offcash-pos-demo-debug`,
+   `offcash-pos-prod-debug`). APK release (`offcash-pos-demo-release` dan, bila kunci aktivasi
+   tersedia, `offcash-pos-prod-release`) hanya diunggah bila signing resmi terkonfigurasi dan
    lolos verifikasi. Build gagal bila APK rilis ≥ 20 MB.
 5. Instal hanya APK release yang bertanda tangan dan sudah lolos verifikasi. Izinkan
    "instal aplikasi tidak dikenal" untuk browser/file manager, lalu buka file APK.
@@ -93,7 +93,7 @@ perlu aktivasi.
    tanda tangan APK berubah. Jadi bila signing baru dipasang atau diganti belakangan, ID
    perangkat semua pembeli berubah, dan pembeli yang memasang ulang aplikasi perlu kode baru.
 8. Tunggu run di tab **Actions** selesai dan hijau, lalu unduh artifact
-   `pos-pintar-prod-release`. APK yang diunduh harus bertanda tangan keystore resmi; tanpa
+   `offcash-pos-prod-release`. APK yang diunduh harus bertanda tangan keystore resmi; tanpa
    signing, artifact prod tidak diunggah dan APK unsigned tidak dapat dipasang.
 
 ### Setiap ada pembeli baru

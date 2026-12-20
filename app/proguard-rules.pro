@@ -1,9 +1,9 @@
-# POS Pintar — ProGuard / R8 rules (T1.4, T1.11 Rev.1)
+# OffCash POS — ProGuard / R8 rules (T1.4, T1.11 Rev.1)
 # R8 aktif di build rilis (R35). Jangan tambahkan secret/key di file ini.
 #
 # Catatan 2026-12-06: -dontoptimize sempat dimatikan untuk diagnosis force close
 # dan aplikasi jadi bisa dibuka — tapi optimasi R8 yang bikin aplikasi halus, jadi
-# dihidupkan lagi. Bedanya sekarang: perekam crash (crash-pos-pintar.txt) sudah ada
+# dihidupkan lagi. Bedanya sekarang: perekam crash (crash-offcash-pos.txt) sudah ada
 # di aplikasi, jadi kalau masih mental, penyebab pastinya ketahuan dari file itu.
 # AKAR MASALAH KETEMU 2026-12-06 ~12:44 WIB lewat ADB logcat dari HP Aldi:
 # "java.lang.IllegalStateException: CompositionLocal LocalLifecycleOwner not
@@ -33,11 +33,11 @@
 # Room mencari implementasi database lewat refleksi
 # Class.forName(<nama database> + "_Impl"), jadi nama class dan konstruktornya
 # wajib utuh di rilis (tidak boleh dihapus atau di-rename R8).
--keep class com.pospintar.app.**_Impl {
+-keep class cv.offcash.pos.**_Impl {
     <init>(...);
     *;
 }
--keepnames class com.pospintar.app.**_Impl
+-keepnames class cv.offcash.pos.**_Impl
 -keep @androidx.room.Entity class *
 -keepclassmembers @androidx.room.Entity class * { *; }
 -keep @androidx.room.Dao class *
@@ -69,7 +69,7 @@
 -keep class androidx.concurrent.futures.** { *; }
 
 # --- Model serialisasi sync/payment (dipakai T10A/T13A) ---
--keepclassmembers class com.pospintar.app.** {
+-keepclassmembers class cv.offcash.pos.** {
     <init>(...);
 }
 
@@ -90,8 +90,8 @@
 -dontwarn com.google.crypto.tink.**
 
 # --- Application + container (dipakai langsung saat startup) ---
--keep class com.pospintar.app.PosPintarApp { *; }
--keep class com.pospintar.app.AppContainer { *; }
+-keep class cv.offcash.pos.OffCashPosApp { *; }
+-keep class cv.offcash.pos.AppContainer { *; }
 
 # --- Hapus log di rilis (R34, T21.3) ---
 -assumenosideeffects class android.util.Log {

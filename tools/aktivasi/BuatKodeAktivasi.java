@@ -1,4 +1,4 @@
-// POS Pintar - generator kode aktivasi untuk PEMILIK (Keputusan Owner 2).
+// OffCash POS - generator kode aktivasi untuk PEMILIK (Keputusan Owner 2).
 //
 // Kode aktivasi berisi tanda tangan digital ECDSA P-256 (SHA256withECDSA) atas teks
 // "pospintar-aktivasi-v2:<Device ID>:<terbitHari>:<berlakuSampaiHari>", jadi Device ID dan
@@ -24,7 +24,7 @@
 // jangan diunggah ke GitHub, jangan dikirim lewat WhatsApp/email. Buat cadangan di flashdisk.
 // Bila kunci privat hilang, kode baru tidak bisa dibuat lagi (harus ganti kunci + rilis APK baru).
 //
-// Format kode harus sama dengan app/src/main/java/com/pospintar/app/util/Aktivasi.kt:
+// Format kode harus sama dengan app/src/main/java/cv/offcash/pos/util/Aktivasi.kt:
 // 2 byte terbitHari + 2 byte berlakuSampaiHari (epoch day, big-endian, 0 = selamanya)
 // + tanda tangan mentah r||s 64 byte = 68 byte, base32 (bit terbesar dulu) dengan alfabet
 // tanpa O/0/I/1, 109 karakter, 1 bit sisa terakhir bernilai nol.
@@ -114,7 +114,7 @@ public class BuatKodeAktivasi {
     }
 
     static void bantuan() {
-        System.out.println("Generator kode aktivasi POS Pintar (untuk pemilik).");
+        System.out.println("Generator kode aktivasi OffCash POS (untuk pemilik).");
         System.out.println();
         System.out.println("Perintah:");
         System.out.println("  buat-kunci [--folder FOLDER]");
@@ -263,10 +263,10 @@ public class BuatKodeAktivasi {
         System.out.println();
         System.out.println("Teks siap kirim (WhatsApp):");
         System.out.println("----");
-        System.out.println("Kode aktivasi POS Pintar untuk Device ID " + deviceId + ":");
+        System.out.println("Kode aktivasi OffCash POS untuk Device ID " + deviceId + ":");
         System.out.println(tampil);
         System.out.println(teksMasa);
-        System.out.println("Cara pakai: buka aplikasi POS Pintar, salin seluruh kode di atas, tempel di"
+        System.out.println("Cara pakai: buka aplikasi OffCash POS, salin seluruh kode di atas, tempel di"
                 + " kolom kode aktivasi, lalu tekan Aktifkan. Kode hanya berlaku di HP ini.");
         System.out.println("----");
 

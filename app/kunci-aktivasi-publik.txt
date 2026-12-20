@@ -1,4 +1,4 @@
-# Kunci PUBLIK untuk memeriksa kode aktivasi POS Pintar (flavor prod).
+# Kunci PUBLIK untuk memeriksa kode aktivasi OffCash POS (flavor prod).
 #
 # File ini PUBLIK dan AMAN di-commit: kunci publik hanya bisa MEMERIKSA kode aktivasi,
 # tidak bisa MEMBUAT kode. Karena itu orang yang membongkar APK tetap tidak bisa

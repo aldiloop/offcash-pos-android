@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- POS Pintar — aturan backup (R33-AC4, T21.2): database terenkripsi dan
+<!-- OffCash POS — aturan backup (R33-AC4, T21.2): database terenkripsi dan
      preferensi terenkripsi TIDAK BOLEH ikut backup cloud / transfer perangkat. -->
 <data-extraction-rules>
     <cloud-backup>

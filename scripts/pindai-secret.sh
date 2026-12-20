@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# POS Pintar — pemindaian secret di source (T21.5, R34-AC3).
+# OffCash POS — pemindaian secret di source (T21.5, R34-AC3).
 # Dipakai lokal (`bash scripts/pindai-secret.sh`) dan di CI sebelum build (T23.3).
 # Pola di bawah menuntut sufiks panjang (>= 8 karakter) setelah prefiks kunci, sehingga
 # prefiks telanjang di kode validasi format (PembayaranViewModel) dan di teks UI

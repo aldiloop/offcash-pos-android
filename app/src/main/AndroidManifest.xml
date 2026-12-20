@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- POS Pintar — AndroidManifest (T1.3, R32, R33, R42) -->
+<!-- OffCash POS — AndroidManifest (T1.3, R32, R33, R42) -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Izin minimal (R32-AC1). CAMERA tidak wajib agar tetap bisa dipasang di HP tanpa kamera. -->
@@ -18,7 +18,7 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
     <application
-        android:name=".PosPintarApp"
+        android:name=".OffCashPosApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -26,7 +26,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="${appLabel}"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PosPintar">
+        android:theme="@style/Theme.OffCashPos">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -45,7 +45,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:label="${appLabel}"
-            android:theme="@style/Theme.PosPintar" />
+            android:theme="@style/Theme.OffCashPos" />
 
         <!-- Bagikan file .posbak terenkripsi lewat share sheet tanpa izin penyimpanan (T4A.4, R32-AC4).
              Hanya folder cache/berbagi/ yang dibuka; authorities harus sama dengan

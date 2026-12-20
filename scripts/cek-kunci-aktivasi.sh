@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# POS Pintar - cek apakah kunci PUBLIK aktivasi sudah diisi (Keputusan Owner 2).
+# OffCash POS - cek apakah kunci PUBLIK aktivasi sudah diisi (Keputusan Owner 2).
 # Dipakai lokal (`bash scripts/cek-kunci-aktivasi.sh`) dan di CI sebelum build rilis.
 # Membaca baris pertama yang tidak kosong dan tidak diawali '#' di app/kunci-aktivasi-publik.txt.
 # - Di GitHub Actions menulis `ada=true|false` ke GITHUB_OUTPUT. Bila false, APK prod rilis
