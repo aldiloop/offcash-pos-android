@@ -96,6 +96,6 @@ Disimpan di `build-vc9/`:
 
 ## 6. Commit & yang belum terverifikasi
 
-- Commit lokal dibuat tanpa push dan tanpa merge. Hash commit kode utama: lihat commit `vc9: OffCash POS — layout vc9, rename package cv.offcash.pos, render, APK vc9` di `git log`.
+- Commit lokal dibuat tanpa push dan tanpa merge. Hash commit kode utama (semua perubahan kode, render, APK, dan laporan ini): `3487b26` (`vc9: OffCash POS — layout vc9 per acuan, rename package cv.offcash.pos, render 36 PNG, APK release vc9 unsigned, LAPORAN-VC9`). Commit tambahan setelahnya hanya mencatat hash ini di laporan.
 - Belum terverifikasi: uji di HP fisik Aldi (instalasi, aktivasi, restore backup lama dari aplikasi lama, cetak struk, scanner); penandatanganan APK dengan keystore resmi; perilaku runtime di perangkat nyata (semua verifikasi di atas lewat unit test Robolectric, aapt2, zipalign, dan pemindaian dex).
 - Catatan: `mlai-engine-cache-1001/`, `mlai-vc9.log`, `.mlai-tmp/`, dan `desain-stitch-terbaru/` tidak di-commit (cache/log/artefak lama).
