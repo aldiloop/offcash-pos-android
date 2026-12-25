@@ -173,7 +173,14 @@ fun AktivasiScreen(
             textAlign = TextAlign.Center,
         )
         if (perpanjang) {
-            paket?.let { Text(stringResource(R.string.paket_aktif, it.name)) }
+            paket?.let {
+                val label = when (it) {
+                    Aktivasi.Paket.WARISAN_V2 -> R.string.paket_lama
+                    Aktivasi.Paket.STANDARD -> R.string.paket_standard
+                    Aktivasi.Paket.PREMIUM -> R.string.paket_premium
+                }
+                Text(stringResource(R.string.paket_aktif, stringResource(label)))
+            }
             statusMasa?.let { teksStatusMasa(it) }?.let { teks ->
                 Spacer(Modifier.height(16.dp))
                 val bermasalah = statusMasa is Aktivasi.StatusMasa.Habis ||

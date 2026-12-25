@@ -38,7 +38,7 @@ class SettingsStore(
     private val perangkat: String = "",
     private val publik: String = BuildConfig.AKTIVASI_KUNCI_PUBLIK,
     private val demo: Boolean = BuildConfig.IS_DEMO,
-    private val terimaV3: Boolean = false,
+    private val terimaV3: Boolean = BuildConfig.DEBUG && !BuildConfig.IS_DEMO && BuildConfig.UJI_PAKET,
 ) {
 
     constructor(context: Context) : this(context.applicationContext.dataStorePengaturan,
@@ -175,6 +175,8 @@ class SettingsStore(
             val zona = java.time.ZoneId.systemDefault()
             if (isi.terbitHari > PenjagaAktivasi.hariIni(waktu, zona) + 1) return@edit
             if (d.versi == 3 && v2) return@edit
+            if (d.versi == 3 && lama == null && d.deviceId == perangkat &&
+                isi.terbitHari <= (d.terbitHari ?: Long.MAX_VALUE)) return@edit
             if (d.versi == 3 && lama != null && (isi.terbitHari < lama.terbitHari ||
                 (isi.paket != lama.paket && isi.terbitHari == lama.terbitHari))) return@edit
             if (lama != null && lama.paket == Aktivasi.Paket.WARISAN_V2 && !v2 &&

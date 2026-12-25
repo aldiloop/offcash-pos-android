@@ -1175,7 +1175,7 @@
     <string name="aktivasi_kunci_belum_ada">APK ini belum berisi kunci aktivasi, jadi tidak bisa diaktivasi. Minta APK yang benar ke penjual.</string>
     <string name="aktivasi_galat_kosong">Kode aktivasi masih kosong. Tempel atau ketik kode dari penjual.</string>
     <string name="aktivasi_galat_kode_lama">Ini kode lama (8 huruf) yang sudah tidak berlaku. Minta kode aktivasi baru ke penjual.</string>
-    <string name="aktivasi_galat_format">Kode tidak lengkap atau ada huruf yang salah. Kode yang benar berisi 109 huruf dan angka. Salin ulang seluruh kode dari penjual.</string>
+    <string name="aktivasi_galat_format">Kode tidak lengkap atau ada huruf yang salah. Periksa semua huruf dan angka pada kode. Salin ulang seluruh kode dari penjual.</string>
     <string name="aktivasi_galat_tidak_cocok">Kode tidak cocok untuk HP ini. Pastikan penjual membuat kode untuk ID perangkat di atas.</string>
     <string name="aktivasi_galat_device_id">ID perangkat HP ini tidak bisa dibaca, jadi aktivasi tidak bisa dilakukan. Hubungi penjual.</string>
     <string name="aktivasi_galat_kunci">APK ini belum berisi kunci aktivasi. Minta APK yang benar ke penjual.</string>
@@ -1617,7 +1617,10 @@
     <string name="hpp_tambah_porsi">Tambah satu porsi</string>
     <string name="kasir_cari_ringkas">Cari produk</string>
     <string name="pilih_modifier_dulu">Pesanan belum ditambahkan. Pilih opsi wajib melalui katalog kasir.</string>
-    <string name="paket_aktif">Paket aktif: %1$s</string>
+    <string name="paket_aktif">Paket: %1$s</string>
+    <string name="paket_lama">Pelanggan lama</string>
+    <string name="paket_standard">Standard</string>
+    <string name="paket_premium">Premium</string>
     <string name="butuh_premium">Fitur ini memerlukan paket Premium aktif.</string>
     <string name="lihat_paket">Lihat paket dan perpanjang</string>
 </resources>

@@ -268,7 +268,11 @@ public class BuatKodeAktivasi {
         System.out.println(teksMasa);
         if (tier != null) System.out.println("Paket: " + tier);
         System.out.println("KODE: " + kode);
-        if (tier != null) return 0; // Jangan buat pesan siap kirim untuk prototipe.
+        if (tier != null) {
+            String qrUji = a.opsi("--qr", null);
+            if (qrUji != null) buatQr(kode, new File(qrUji));
+            return 0;
+        }
         System.out.println("Tampilan: " + tampil);
         System.out.println();
         System.out.println("Teks siap kirim (WhatsApp):");

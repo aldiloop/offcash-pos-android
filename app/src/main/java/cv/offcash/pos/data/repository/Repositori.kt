@@ -131,6 +131,7 @@ class OutletRepository(
      */
     suspend fun gantiMode(outletId: String, mode: ModeUsaha, userId: String) {
         pastikanIzin(userId, Permission.GANTI_MODE)
+        check(outletId == settings.ambilOutletAktifId() || settings.premium())
         db.withTransaction {
             val t = jam.sekarang()
             db.outletDao().ubahMode(outletId, mode, t)

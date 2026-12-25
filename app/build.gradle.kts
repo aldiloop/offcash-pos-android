@@ -57,6 +57,7 @@ android {
         applicationId = "cv.offcash.pos"
         minSdk = 26
         targetSdk = 34
+        buildConfigField("boolean", "UJI_PAKET", "false")
         versionCode = 9
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -174,6 +175,8 @@ android {
             }
         }
         debug {
+            val ujiPaket = providers.gradleProperty("ujiPaketLokal").orNull == "true"
+            buildConfigField("boolean", "UJI_PAKET", ujiPaket.toString())
             isMinifyEnabled = false
             applicationIdSuffix = ".debug"
             // T1.9: debug tambah x86_64 untuk emulator

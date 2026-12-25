@@ -154,7 +154,7 @@ fun MejaScreen(
                     }
                 },
                 actions = {
-                    if (premium && order != null) {
+                    if (order != null) {
                         Box {
                             IconButton(onClick = { menuAksiTerbuka = true }) {
                                 Icon(
@@ -168,7 +168,7 @@ fun MejaScreen(
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.split_judul)) },
-                                    enabled = item.isNotEmpty(),
+                                    enabled = premium && item.isNotEmpty(),
                                     onClick = { menuAksiTerbuka = false; tampilSplit = true },
                                 )
                                 HorizontalDivider()
@@ -250,7 +250,7 @@ fun MejaScreen(
                         ) {
                             OutlinedButton(
                                 onClick = { tampilBagiRata = true },
-                                enabled = item.isNotEmpty(),
+                                enabled = premium && item.isNotEmpty(),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                             ) { Text(stringResource(R.string.bagi_rata_judul), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
