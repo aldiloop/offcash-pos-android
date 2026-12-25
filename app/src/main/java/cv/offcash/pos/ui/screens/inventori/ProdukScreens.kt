@@ -556,6 +556,8 @@ private fun FormProdukTerhubung(
 ) {
     val barisResep by vmBahan.barisResepTerhitung.collectAsStateWithLifecycle()
     val sedangMenyimpan by vm.sedangMenyimpan.collectAsStateWithLifecycle()
+    val pesanForm by vm.pesan.collectAsStateWithLifecycle()
+    val galatForm = pesanForm?.takeIf { it.galat }?.let { teksPesan(it) }
     LaunchedEffect(ada?.id) { ada?.let { vmBahan.muatResep(it.id) } }
     // Modal menu ber-resep = HPP per porsi lengkap (bahan + tenaga kerja + overhead), rumus
     // yang sama dengan layar Hitung HPP dan Product.hpp (Keputusan Owner 1).
@@ -565,21 +567,23 @@ private fun FormProdukTerhubung(
         }
     } else null
     val onSimpan: (IsianProduk, Boolean) -> Unit = { i, bukaResep ->
-        val diterima = vm.simpanProduk(
+        vm.simpanProduk(
             ada, i.nama, i.hargaJual, i.hpp, i.stok, i.stokMinimum, i.barcode, i.sku,
             i.categoryId, i.tipe, i.lacakStok, i.biayaLain,
-            setelahTersimpan = if (bukaResep) onAturResep else null,
+            setelahTersimpan = { id ->
+                onSelesai()
+                if (bukaResep) onAturResep(id)
+            },
         )
-        // F5: form tetap terbuka bila simpan ditolak (simpan sebelumnya masih berjalan) agar isian tidak hilang.
-        if (diterima) onSelesai()
+        // Tahan form sampai repo benar-benar berhasil agar input tidak hilang saat ditolak.
     }
     if (tertanam) {
         // key: isian form direset saat produk lain dipilih.
         androidx.compose.runtime.key(ada?.id ?: "baru") {
-            Box(modifier) { IsiFormProduk(ada, kategori, barcodeAwal, modalResep, onSimpan, onSelesai, sedangMenyimpan) }
+            Box(modifier) { IsiFormProduk(ada, kategori, barcodeAwal, modalResep, onSimpan, onSelesai, sedangMenyimpan, galatForm) }
         }
     } else {
-        FormProduk(ada = ada, kategori = kategori, barcodeAwal = barcodeAwal, modalResep = modalResep, onSimpan = onSimpan, onBatal = onSelesai, sedangMenyimpan = sedangMenyimpan)
+        FormProduk(ada = ada, kategori = kategori, barcodeAwal = barcodeAwal, modalResep = modalResep, onSimpan = onSimpan, onBatal = onSelesai, sedangMenyimpan = sedangMenyimpan, pesanGalat = galatForm)
     }
 }
 

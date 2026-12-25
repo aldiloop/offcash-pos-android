@@ -5,6 +5,7 @@ import cv.offcash.pos.ui.screens.ChipPilihan
 import cv.offcash.pos.ui.screens.KartuPos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.res.stringResource
@@ -102,12 +105,13 @@ internal fun FormProduk(
     onBatal: () -> Unit,
     /** F5: true selama simpan sebelumnya masih berjalan; tombol simpan dinonaktifkan. */
     sedangMenyimpan: Boolean = false,
+    pesanGalat: String? = null,
 ) {
     Dialog(
         onDismissRequest = onBatal,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        IsiFormProduk(ada, kategori, barcodeAwal, modalResep, onSimpan, onBatal, sedangMenyimpan)
+        IsiFormProduk(ada, kategori, barcodeAwal, modalResep, onSimpan, onBatal, sedangMenyimpan, pesanGalat)
     }
 }
 
@@ -123,6 +127,7 @@ internal fun IsiFormProduk(
     onBatal: () -> Unit,
     /** F5: true selama simpan sebelumnya masih berjalan; tombol simpan dinonaktifkan. */
     sedangMenyimpan: Boolean = false,
+    pesanGalat: String? = null,
 ) {
     var tipe by remember { mutableStateOf(ada?.tipe ?: TipeProduk.RETAIL) }
     var nama by remember { mutableStateOf(ada?.nama ?: "") }
@@ -134,7 +139,7 @@ internal fun IsiFormProduk(
     var sku by remember { mutableStateOf(ada?.sku ?: "") }
     var katId by remember { mutableStateOf(ada?.categoryId) }
     var lacak by remember { mutableStateOf(ada?.lacakStok ?: true) }
-    var lainnyaBuka by remember { mutableStateOf(!barcodeAwal.isNullOrBlank()) }
+    var lainnyaBuka by remember { mutableStateOf(false) }
     var scanBarcode by remember { mutableStateOf(false) }
 
     val menu = tipe == TipeProduk.MENU
@@ -142,13 +147,18 @@ internal fun IsiFormProduk(
     val modalVal = if (pakaiResep) modalResep ?: 0 else modal.toLongOrNull() ?: 0
     val hargaVal = hargaJual.toLongOrNull() ?: 0
     val margin = perkiraanMarginProduk(modalVal, hargaVal)
+    val isianValid = nama.isNotBlank() &&
+        hargaJual.toLongOrNull()?.let { it in 0..10_000_000_000L } == true &&
+        (pakaiResep || modal.isBlank() || modal.toLongOrNull()?.let { it in 0..10_000_000_000L } == true) &&
+        (!lacak || (stok.toIntOrNull()?.let { it in 0..1_000_000_000 } == true &&
+            stokMin.toIntOrNull()?.let { it in 0..1_000_000_000 } == true))
 
     fun isian() = IsianProduk(
         nama = nama,
         hargaJual = hargaJual.toLongOrNull() ?: -1,
         hpp = if (pakaiResep) ada?.hpp ?: 0 else modal.toLongOrNull() ?: 0,
-        stok = stok.toIntOrNull() ?: 0,
-        stokMinimum = stokMin.toIntOrNull() ?: 0,
+        stok = if (lacak) stok.toIntOrNull() ?: -1 else ada?.stok ?: 0,
+        stokMinimum = if (lacak) stokMin.toIntOrNull() ?: -1 else ada?.stokMinimum ?: 0,
         barcode = barcode,
         sku = sku,
         categoryId = katId,
@@ -174,9 +184,14 @@ internal fun IsiFormProduk(
                     Surface(color = MaterialTheme.colorScheme.surface) {
                         Column {
                             HorizontalDivider()
+                            if (pesanGalat != null) {
+                                Text(pesanGalat, color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
                             Button(
                                 onClick = { onSimpan(isian(), false) },
-                                enabled = nama.isNotBlank() && !sedangMenyimpan,
+                                enabled = isianValid && !sedangMenyimpan,
                                 modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp),
                             ) { Text(stringResource(R.string.simpan)) }
                         }
@@ -190,10 +205,10 @@ internal fun IsiFormProduk(
                         .imePadding()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     KartuPos(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(stringResource(R.string.produk_informasi_umum), style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(R.string.produk_jenis), style = MaterialTheme.typography.labelLarge)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -215,6 +230,16 @@ internal fun IsiFormProduk(
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                            OutlinedTextField(
+                                value = barcode, onValueChange = { barcode = it.take(64) },
+                                label = { Text(stringResource(R.string.produk_barcode)) }, singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                trailingIcon = {
+                                    TextButton(onClick = { scanBarcode = true }) {
+                                        Text(stringResource(R.string.produk_scan_ringkas))
+                                    }
+                                },
+                            )
                             if (kategori.isNotEmpty()) {
                                 Text(stringResource(R.string.produk_kategori), style = MaterialTheme.typography.labelLarge)
                                 FlowRow(
@@ -234,7 +259,7 @@ internal fun IsiFormProduk(
                     }
 
                     KartuPos(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(stringResource(R.string.produk_harga_dan_modal), style = MaterialTheme.typography.titleMedium)
                             if (pakaiResep) {
                                 Text(
@@ -242,24 +267,23 @@ internal fun IsiFormProduk(
                                     style = MaterialTheme.typography.bodyLarge,
                                 )
                             }
-                            // Stitch 069: Harga jual dan modal sebaris, label di atas kolom (boleh dua baris).
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                KolomAngka(
-                                    label = stringResource(R.string.produk_harga_jual),
-                                    value = hargaJual,
-                                    onValueChange = { hargaJual = it },
-                                    modifier = Modifier.weight(1f),
-                                    warnaTeks = MaterialTheme.colorScheme.primary,
-                                )
-                                if (!pakaiResep) {
+                            PasanganAngka(
+                                pertama = { m ->
                                     KolomAngka(
-                                        label = stringResource(if (menu) R.string.produk_modal_porsi else R.string.produk_harga_beli),
-                                        value = modal,
-                                        onValueChange = { modal = it },
-                                        modifier = Modifier.weight(1f),
+                                        label = stringResource(R.string.produk_harga_ringkas),
+                                        value = hargaJual, onValueChange = { hargaJual = it.take(11) },
+                                        modifier = m, warnaTeks = MaterialTheme.colorScheme.primary,
                                     )
-                                }
-                            }
+                                },
+                                kedua = if (!pakaiResep) {
+                                    { m ->
+                                        KolomAngka(
+                                            label = stringResource(if (menu) R.string.produk_modal_porsi_ringkas else R.string.produk_modal_ringkas),
+                                            value = modal, onValueChange = { modal = it.take(11) }, modifier = m,
+                                        )
+                                    }
+                                } else null,
+                            )
                             if (margin != null) {
                                 BarisPerkiraanMargin(margin, menu)
                             }
@@ -267,7 +291,7 @@ internal fun IsiFormProduk(
                                 Text(stringResource(R.string.produk_resep_info), style = MaterialTheme.typography.bodySmall)
                                 OutlinedButton(
                                     onClick = { onSimpan(isian(), true) },
-                                    enabled = nama.isNotBlank() && !sedangMenyimpan,
+                                    enabled = isianValid && !sedangMenyimpan,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 ) {
                                     Text(stringResource(if (ada == null) R.string.produk_simpan_atur_resep else R.string.produk_atur_resep))
@@ -293,7 +317,7 @@ internal fun IsiFormProduk(
                     }
 
                     KartuPos(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             // Stitch 069: judul kartu = sakelar Lacak stok (tanpa judul ganda).
                             Row(
                                 modifier = Modifier.fillMaxWidth().clickable { lacak = !lacak }.heightIn(min = 48.dp),
@@ -307,20 +331,18 @@ internal fun IsiFormProduk(
                                 Switch(checked = lacak, onCheckedChange = { lacak = it })
                             }
                             if (lacak) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    KolomAngka(
-                                        label = stringResource(R.string.produk_stok_awal),
-                                        value = stok,
-                                        onValueChange = { stok = it },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    KolomAngka(
-                                        label = stringResource(R.string.produk_stok_minimum),
-                                        value = stokMin,
-                                        onValueChange = { stokMin = it },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
+                                PasanganAngka(
+                                    pertama = { m ->
+                                        KolomAngka(label = stringResource(R.string.produk_stok_awal), value = stok,
+                                            onValueChange = { stok = it.take(10) }, modifier = m)
+                                    },
+                                    kedua = { m ->
+                                        KolomAngka(label = stringResource(R.string.produk_stok_min_ringkas), value = stokMin,
+                                            onValueChange = { stokMin = it.take(10) }, modifier = m)
+                                    },
+                                )
+                                Text(stringResource(R.string.produk_stok_min_info), style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth().clickable { lainnyaBuka = !lainnyaBuka }.heightIn(min = 40.dp),
@@ -330,11 +352,6 @@ internal fun IsiFormProduk(
                                 Icon(if (lainnyaBuka) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
                             }
                             if (lainnyaBuka) {
-                                OutlinedTextField(value = barcode, onValueChange = { barcode = it }, label = { Text(stringResource(R.string.produk_barcode)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                OutlinedButton(
-                                    onClick = { scanBarcode = true },
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                ) { Text(stringResource(R.string.scan_judul)) }
                                 OutlinedTextField(value = sku, onValueChange = { sku = it }, label = { Text(stringResource(R.string.produk_sku)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             }
                         }
@@ -351,7 +368,27 @@ internal fun IsiFormProduk(
     }
 }
 
-/** Kolom angka Stitch: label di atas (boleh membungkus saat huruf besar), isi hanya digit. */
+/** Dua field sejajar; pada perangkat kecil/font besar gunakan satu kolom, bukan label terpotong. */
+@Composable
+private fun PasanganAngka(
+    pertama: @Composable (Modifier) -> Unit,
+    kedua: (@Composable (Modifier) -> Unit)? = null,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (kedua == null) pertama(Modifier.fillMaxWidth())
+        else if (maxWidth < 280.dp || LocalDensity.current.fontScale > 1.15f) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                pertama(Modifier.fillMaxWidth()); kedua(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pertama(Modifier.weight(1f)); kedua(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Label berada di field sehingga seluruh baris memiliki tinggi yang sama. */
 @Composable
 private fun KolomAngka(
     label: String,
@@ -360,17 +397,15 @@ private fun KolomAngka(
     modifier: Modifier = Modifier,
     warnaTeks: Color = Color.Unspecified,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
-        OutlinedTextField(
-            value = value,
-            onValueChange = { onValueChange(it.filter(Char::isDigit)) },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.titleMedium.copy(color = if (warnaTeks == Color.Unspecified) MaterialTheme.colorScheme.onSurface else warnaTeks),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onValueChange(it.filter(Char::isDigit)) },
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        singleLine = true,
+        textStyle = MaterialTheme.typography.titleMedium.copy(color = if (warnaTeks == Color.Unspecified) MaterialTheme.colorScheme.onSurface else warnaTeks),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 /** Baris label-nilai "Perkiraan margin" (nominal tabular rata kanan) di bawah kolom harga. */

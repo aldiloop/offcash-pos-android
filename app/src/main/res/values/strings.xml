@@ -1633,4 +1633,10 @@
     <string name="scan_produk_cepat_validasi">Nama, harga, dan stok harus valid.</string>
     <string name="scan_produk_cepat_tersimpan">Produk disimpan. Pindai lagi jika ingin menambah ke keranjang.</string>
     <string name="scan_produk_cepat_stock">Stok awal</string>
+    <string name="produk_scan_ringkas">Scan</string>
+    <string name="produk_harga_ringkas">Harga jual (Rp)</string>
+    <string name="produk_modal_ringkas">Modal (Rp)</string>
+    <string name="produk_modal_porsi_ringkas">Modal/porsi (Rp)</string>
+    <string name="produk_stok_min_ringkas">Stok minimum</string>
+    <string name="produk_stok_min_info">Peringatan muncul saat stok mencapai jumlah minimum.</string>
 </resources>
