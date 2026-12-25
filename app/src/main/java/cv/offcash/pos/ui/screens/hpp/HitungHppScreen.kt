@@ -228,7 +228,7 @@ internal fun HitungHppIsi(
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var hargaJual by remember { mutableStateOf("") }
-    var jumlahTeks by remember { mutableStateOf("1") }
+    var jumlahTeks by remember { mutableStateOf(draftHasilBatch.coerceAtLeast(1).toString()) }
     var targetPersen by remember { mutableStateOf("") }
     var dariHargaJual by remember { mutableStateOf(true) }
     var kelipatan by remember { mutableLongStateOf(500L) }
@@ -236,10 +236,13 @@ internal fun HitungHppIsi(
     LaunchedEffect(produkTerpilih) {
         val pilih = produkTerpilih
         hargaJual = pilih?.hargaJual?.takeIf { it > 0 }?.toString() ?: ""
-        jumlahTeks = if (pilih != null && pilih.caraHitungHpp == CaraHitungHpp.PER_BATCH) {
-            pilih.hasilBatchPorsi.coerceAtLeast(1).toString()
-        } else "1"
+        jumlahTeks = draftHasilBatch.coerceAtLeast(1).toString()
         targetPersen = ""
+    }
+    // Draft ViewModel adalah sumber hitungan; saat draft eksternal berubah, sinkronkan field.
+    // Input kosong/nol tetap invalid sampai pengguna memperbaikinya; jangan simpan nilai lama.
+    LaunchedEffect(draftHasilBatch) {
+        jumlahTeks = draftHasilBatch.coerceAtLeast(1).toString()
     }
 
     var namaMenuBaru by remember { mutableStateOf("") }
@@ -301,6 +304,7 @@ internal fun HitungHppIsi(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     ) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                            if (jumlahValid) {
                             Text(
                                 stringResource(R.string.hpp_bagi_porsi, RupiahFormatter.format(totalProduksi), jumlahProduksi),
                                 style = MaterialTheme.typography.bodySmall,
@@ -356,6 +360,11 @@ internal fun HitungHppIsi(
                                         )
                                     }
                                 }
+                            }
+                            } else {
+                                Text(stringResource(R.string.hpp_porsi_invalid),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimary)
                             }
                             Button(
                                 onClick = { onSimpan(namaMenuBaru, tenagaPorsi, overheadPorsi, hargaFinal, jumlahTeks) },
@@ -471,7 +480,7 @@ internal fun HitungHppIsi(
                                     jumlahTeks = it
                                     cv.offcash.pos.util.jumlahProduksiValid(it)?.let { n -> onSetJumlahProduksi(n) }
                                 },
-                                label = { Text(stringResource(R.string.hpp_jumlah_produksi)) },
+                                label = { Text(stringResource(R.string.hpp_porsi_ringkas)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(1f),
@@ -1019,7 +1028,7 @@ internal fun KartuBagian(
                         )
                     }
                 }
-                Text(judul, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
+                Text(if (nomor > 0) judul.removePrefix("$nomor. ") else judul, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
             }
             isi()
         }
@@ -1027,6 +1036,7 @@ internal fun KartuBagian(
 }
 
 /** Satu kartu bahan di daftar master: harga, stok, tombol Ubah/Beli/Nonaktifkan. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun KartuBahan(
     bahan: BahanBaku,
@@ -1054,7 +1064,10 @@ private fun KartuBahan(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (bahan.stok <= bahan.stokMinimum) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 OutlinedButton(onClick = onUbah) { Text(stringResource(R.string.edit)) }
                 OutlinedButton(onClick = onBeli) { Text(stringResource(R.string.bahan_beli)) }
                 OutlinedButton(onClick = onNonaktif) { Text(stringResource(R.string.bahan_nonaktif)) }
