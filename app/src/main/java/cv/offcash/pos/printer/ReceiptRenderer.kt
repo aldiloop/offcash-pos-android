@@ -148,7 +148,7 @@ object ReceiptRenderer {
      * garis selebar kertas. Bila garis terpotong/terlipat ke baris berikutnya, profil kertas salah.
      */
     fun halamanUji(namaPrinter: String?, kolom: Int): List<ElemenStruk> = listOf(
-        ElemenStruk.Teks("OffCash POS", Rata.TENGAH, tebal = true, ganda = true),
+        ElemenStruk.Teks("OffCash", Rata.TENGAH, tebal = true, ganda = true),
         ElemenStruk.Teks("Tes Cetak", Rata.TENGAH, tebal = true),
         ElemenStruk.Garis,
         ElemenStruk.KiriKanan("Printer", namaPrinter ?: "-"),
@@ -169,7 +169,7 @@ object ReceiptRenderer {
 
     /** Struk contoh untuk "Tes Cetak Struk" (R46-AC5): tata letak sama dengan struk asli. */
     fun strukContoh(waktu: String): DataStruk = DataStruk(
-        namaOutlet = "OffCash POS",
+        namaOutlet = "OffCash",
         alamatOutlet = "Struk contoh",
         nomorStruk = "TES-0001",
         waktu = waktu,

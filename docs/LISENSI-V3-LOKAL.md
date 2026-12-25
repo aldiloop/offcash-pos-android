@@ -65,3 +65,15 @@ PREMIUM pada instalasi uji terpisah. QR memerlukan ZXing sesuai petunjuk generat
    paket foto/printer belum menjadi satu transaksi dengan jurnal ini.
 4. Jangan mengaktifkan v3 untuk release sebelum pengujian perangkat dan review
    migrasi selesai. Periksa versi, tanda tangan dan kebijakan upgrade secara terpisah.
+
+## Kandidat prod OffCash 1.1.0 (vc10)
+
+Owner meminta APK prod bertanda tangan langsung (bukan demo/debug). Flag eksplisit
+`-PaktifkanPaketV3Release=true` mengaktifkan penerimaan v3 pada prodRelease saja.
+Default build tanpa flag tetap menolak v3; demo tidak berubah. Generator dan
+verifikasi tanda tangan tetap sama, tidak ada kunci baru. Workflow branch
+`offcash-prod-vc10` menguji lint dan unit test, membangun hanya prodRelease
+untuk artefak, memverifikasi tanda tangan dan batas ukuran. APK ini perlu pengujian
+perangkat sebelum dibagikan ke pelanggan: migrasi v2/v3, penggantian paket, izin
+peran, kamera fisik, dan crash recovery. Nama launcher prod adalah OffCash,
+versionCode 10, versionName 1.1.0.

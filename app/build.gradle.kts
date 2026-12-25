@@ -58,14 +58,15 @@ android {
         minSdk = 26
         targetSdk = 34
         buildConfigField("boolean", "UJI_PAKET", "false")
-        versionCode = 9
-        versionName = "1.0.0"
+        buildConfigField("boolean", "PAKET_V3_RELEASE", "false")
+        versionCode = 10
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // T1.7: hanya resource bahasa Indonesia + default yang dipertahankan
         resourceConfigurations += "id"
         // Label default; tiap flavor menimpa lewat manifestPlaceholders di bawah.
-        manifestPlaceholders["appLabel"] = "OffCash POS"
+        manifestPlaceholders["appLabel"] = "OffCash"
         // Kode aktivasi (hanya flavor prod; demo mengabaikannya). APK hanya berisi KUNCI
         // PUBLIK dari app/kunci-aktivasi-publik.txt (bisa memeriksa kode, tidak bisa
         // membuatnya). Selama masih BELUM_DIISI nilainya "" dan aktivasi selalu ditolak.
@@ -80,12 +81,12 @@ android {
         create("demo") {
             dimension = "versi"
             applicationIdSuffix = ".demo"
-            manifestPlaceholders["appLabel"] = "OffCash POS Demo"
+            manifestPlaceholders["appLabel"] = "OffCash Demo"
             buildConfigField("boolean", "IS_DEMO", "true")
         }
         create("prod") {
             dimension = "versi"
-            manifestPlaceholders["appLabel"] = "OffCash POS"
+            manifestPlaceholders["appLabel"] = "OffCash"
             buildConfigField("boolean", "IS_DEMO", "false")
         }
     }
@@ -155,6 +156,10 @@ android {
 
     buildTypes {
         release {
+            // Pemilik dapat membangun kandidat prod bertanda tangan untuk pengujian v3.
+            // Default tetap false; tidak mengubah kunci, tanda tangan, atau verifikasi kode.
+            val paketRilis = providers.gradleProperty("aktifkanPaketV3Release").orNull == "true"
+            buildConfigField("boolean", "PAKET_V3_RELEASE", paketRilis.toString())
             isMinifyEnabled = true          // R8 aktif — APK lebih kecil
             isShrinkResources = true
             proguardFiles(

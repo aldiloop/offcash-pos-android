@@ -121,7 +121,7 @@ object PerekamCrash {
         val waktu = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(waktuMs))
         val judul = if (asal == null) "CRASH — aplikasi berhenti" else "GALAT DITANGANI — $asal"
         return buildString {
-            appendLine("OffCash POS — laporan diagnosa")
+            appendLine("OffCash — laporan diagnosa")
             appendLine(judul)
             appendLine("Waktu    : $waktu")
             appendLine("Paket    : ${info.paket} ${info.versi} (kode ${info.kodeVersi})${if (info.demo) " [DEMO]" else ""}")

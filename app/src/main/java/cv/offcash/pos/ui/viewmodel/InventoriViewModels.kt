@@ -449,7 +449,7 @@ class PembelianViewModel(private val container: AppContainer) : ViewModel() {
         val po = repo.pembelian.ambilPo(poId) ?: return ""
         val namaSupplier = supplier.value.firstOrNull { it.id == po.supplierId }?.nama ?: po.supplierId
         val sb = StringBuilder()
-        sb.appendLine("Purchase Order — OffCash POS")
+        sb.appendLine("Purchase Order — OffCash")
         sb.appendLine("Supplier: $namaSupplier")
         sb.appendLine("Tanggal: " + TanggalFormatter.tanggal(po.tanggal))
         sb.appendLine("Status: " + po.status.name)

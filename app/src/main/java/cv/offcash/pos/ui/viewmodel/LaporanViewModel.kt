@@ -255,7 +255,7 @@ class LaporanViewModel(private val container: AppContainer) : ViewModel() {
         val s = _state.value
         val r = s.ringkasan ?: return ""
         val sb = StringBuilder()
-        sb.appendLine("Laporan OffCash POS — " + judulPeriode(s))
+        sb.appendLine("Laporan OffCash — " + judulPeriode(s))
         sb.appendLine("Omzet: " + RupiahFormatter.format(r.omzet))
         sb.appendLine("Laba kotor: " + RupiahFormatter.format(r.labaKotor))
         sb.appendLine("Laba bersih: " + RupiahFormatter.format(r.labaBersih))

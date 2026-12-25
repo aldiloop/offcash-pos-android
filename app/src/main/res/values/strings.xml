@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- OffCash POS — semua teks UI Bahasa Indonesia (R3-AC1, T2.5). Jangan menulis teks UI langsung di kode Compose. -->
+<!-- OffCash — semua teks UI Bahasa Indonesia (R3-AC1, T2.5). Jangan menulis teks UI langsung di kode Compose. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="id">
-    <string name="app_name" translatable="false">OffCash POS</string>
+    <string name="app_name" translatable="false">OffCash</string>
 
     <!-- Umum -->
     <string name="lanjut">Lanjut</string>
@@ -62,7 +62,7 @@
     <string name="kode_pemulihan_baru_tersimpan">Kode pemulihan sudah disimpan. Kode lama tidak berlaku lagi.</string>
     <string name="kode_pemulihan_gagal">Kode pemulihan belum bisa dibuat. Silakan coba lagi.</string>
     <string name="kode_pemulihan_bagikan_judul">Simpan kode pemulihan</string>
-    <string name="kode_pemulihan_teks_bagikan">Kode pemulihan PIN Owner OffCash POS: %1$s. Simpan di tempat aman di luar HP.</string>
+    <string name="kode_pemulihan_teks_bagikan">Kode pemulihan PIN Owner OffCash: %1$s. Simpan di tempat aman di luar HP.</string>
 
     <!-- Database tidak dapat dibuka (R40-AC5) -->
     <string name="db_terkunci_judul">Database tidak dapat dibuka di HP ini</string>
@@ -511,7 +511,7 @@
     <string name="printer_panduan_nomor">%1$d. %2$s</string>
     <string name="printer_panduan_1">Nyalakan printer dan pastikan kertas terpasang. Lampu Bluetooth biasanya berkedip.</string>
     <string name="printer_panduan_2">Buka Pengaturan Bluetooth HP, cari printer (contoh RPP02N, MTP-II, BlueTooth Printer), lalu pasangkan. Bila diminta PIN, coba 0000 atau 1234.</string>
-    <string name="printer_panduan_3">Android 12 ke atas: saat diminta, izinkan akses \"Perangkat di sekitar\". Bila terlanjur ditolak, buka Pengaturan HP → Aplikasi → OffCash POS → Izin → Perangkat di sekitar → Izinkan.</string>
+    <string name="printer_panduan_3">Android 12 ke atas: saat diminta, izinkan akses \"Perangkat di sekitar\". Bila terlanjur ditolak, buka Pengaturan HP → Aplikasi → OffCash → Izin → Perangkat di sekitar → Izinkan.</string>
     <string name="printer_panduan_4">Kembali ke layar ini, tekan Muat ulang, lalu pilih printer dari daftar.</string>
     <string name="printer_panduan_5">Pilih ukuran kertas 58 mm atau 80 mm, lalu tekan Tes Cetak dan Tes Cetak Struk.</string>
     <string name="printer_panduan_masalah_judul">Masih gagal?</string>
@@ -1152,7 +1152,7 @@
     <string name="hpp_rugi">Rugi</string>
 
     <!-- Kode aktivasi (hanya flavor prod) -->
-    <string name="aktivasi_judul">Aktivasi OffCash POS</string>
+    <string name="aktivasi_judul">Aktivasi OffCash</string>
     <string name="aktivasi_penjelasan">Aplikasi ini perlu diaktivasi di HP ini sebelum dipakai. Kirim ID perangkat di bawah ini ke penjual. Penjual akan membalas dengan kode aktivasi panjang (atau gambar QR). Salin kode itu lalu tekan Tempel kode, atau pindai QR-nya.</string>
     <string name="aktivasi_device_id">ID perangkat HP ini</string>
     <string name="aktivasi_salin_id">Salin ID</string>
@@ -1532,7 +1532,7 @@
     <string name="bantuan_jam_layanan">Jam layanan</string>
     <string name="bantuan_jam_catatan">Di luar jam layanan, pesan tetap diterima dan dibalas pada jam kerja berikutnya.</string>
     <string name="bantuan_wa_tombol">Chat WhatsApp Support</string>
-    <string name="bantuan_wa_pesan">Halo Support OffCash POS, saya butuh bantuan. (Versi aplikasi %1$s)</string>
+    <string name="bantuan_wa_pesan">Halo Support OffCash, saya butuh bantuan. (Versi aplikasi %1$s)</string>
     <string name="bantuan_wa_privasi">Pesan awal hanya berisi versi aplikasi. Jangan kirim PIN, password backup, atau kode pemulihan ke siapa pun.</string>
     <string name="bantuan_gagal_buka">Tidak ada aplikasi untuk membuka link ini.</string>
     <string name="bantuan_versi">Versi aplikasi: %1$s</string>
@@ -1545,7 +1545,7 @@
     <string name="produk_pilih_detail">Pilih produk di kiri untuk mengubah, atau ketuk Tambah Produk.</string>
     <string name="piutang_pilih">Pilih kasbon di kiri untuk mencatat cicilan atau menagih.</string>
     <!-- Layar jejak crash (diagnosis rilis tanpa ADB) -->
-    <string name="crash_judul">OffCash POS berhenti</string>
+    <string name="crash_judul">OffCash berhenti</string>
     <string name="crash_petunjuk">Potret layar ini lalu kirim ke tim support. Jejak yang sama tersimpan di berkas crash-offcash-pos.txt (menu Bantuan).</string>
     <string name="crash_salin">Salin</string>
     <string name="crash_tersalin">Jejak crash disalin</string>

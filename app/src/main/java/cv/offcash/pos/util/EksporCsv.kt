@@ -25,7 +25,7 @@ object EksporCsv {
         omzetHarian: List<OmzetHarian>,
     ): String = buildString {
         append('\uFEFF')
-        appendLine("OffCash POS - Laporan $judulPeriode")
+        appendLine("OffCash - Laporan $judulPeriode")
         appendLine()
         appendLine("Ringkasan")
         appendLine("Omzet;${ringkasan.omzet}")

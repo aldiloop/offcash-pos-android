@@ -38,7 +38,7 @@ class SettingsStore(
     private val perangkat: String = "",
     private val publik: String = BuildConfig.AKTIVASI_KUNCI_PUBLIK,
     private val demo: Boolean = BuildConfig.IS_DEMO,
-    private val terimaV3: Boolean = BuildConfig.DEBUG && !BuildConfig.IS_DEMO && BuildConfig.UJI_PAKET,
+    private val terimaV3: Boolean = !BuildConfig.IS_DEMO && ((BuildConfig.DEBUG && BuildConfig.UJI_PAKET) || (!BuildConfig.DEBUG && BuildConfig.PAKET_V3_RELEASE)),
 ) {
 
     constructor(context: Context) : this(context.applicationContext.dataStorePengaturan,
