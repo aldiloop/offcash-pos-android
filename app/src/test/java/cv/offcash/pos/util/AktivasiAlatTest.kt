@@ -117,6 +117,42 @@ class AktivasiAlatTest {
         assertEquals(tampil.stdout + tampil.stderr, 0, tampil.keluar)
     }
 
+    @Test
+    fun paketLintasVersi() {
+        val folder = tmp.newFolder("tes-paket")
+        wajibSukses(jalankan("buat-kunci", "--folder", folder.path), "kunci sementara")
+        val key = File(folder, "kunci-privat-aktivasi.pem").path
+        val pub = File(folder, "kunci-publik-aktivasi.txt")
+        val pk = pub.readText().trim()
+        fun buat(vararg args: String) = jalankan("buat-kode", deviceA, "--masa", "7h", "--kunci", key, *args)
+        fun baca(kode: String) = Aktivasi.bacaLintasVersi(deviceA, pk, kode).isi
+        assertNotEquals(0, buat("--tier", "INVALID").keluar)
+        val lama = checkNotNull(baca(ambilKode(buat())))
+        assertEquals(Aktivasi.Paket.WARISAN_V2, lama.paket)
+        assertTrue(lama.boleh(Fitur.MEJA, lama.terbitHari, 0, null))
+        for (tier in listOf("STANDARD", "PREMIUM")) {
+            val kode = ambilKode(buat("--tier", tier))
+            wajibSukses(jalankan("periksa", deviceA, kode, "--kunci-publik", pub.path), "periksa")
+            val isi = checkNotNull(baca(Aktivasi.formatTampil(kode)))
+            assertEquals(tier, isi.paket.name)
+            assertTrue(Aktivasi.bacaKode(deviceA, pk, kode).isi == null)
+            assertTrue(Aktivasi.bacaLintasVersi(deviceB, pk, kode).isi == null)
+            for (prefix in listOf("V3X", "", if (tier == "STANDARD") "V3P" else "V3S")) {
+                assertTrue(baca(prefix + kode.drop(3)) == null)
+            }
+            val akhir = checkNotNull(isi.berlakuSampaiHari)
+            assertTrue(isi.boleh(Fitur.KASIR, akhir + 3, 0, null))
+            assertFalse(isi.boleh(Fitur.KASIR, akhir + 4, 0, null))
+            assertFalse(isi.boleh(Fitur.KASIR, akhir, 0, 2 * Aktivasi.MS_PER_HARI))
+            for (f in listOf(Fitur.HPP_RESEP, Fitur.MEJA, Fitur.MULTI_OUTLET, Fitur.LAPORAN_LANJUT, Fitur.SYNC, Fitur.TEMA_CUSTOM)) {
+                assertEquals(tier == "PREMIUM", isi.boleh(f, akhir, 0, null))
+                assertFalse(isi.boleh(f, akhir + 4, 0, null))
+            }
+            for (f in listOf(Fitur.RIWAYAT, Fitur.STRUK, Fitur.REKONSILIASI, Fitur.EKSPOR, Fitur.BACKUP_LOKAL))
+                assertTrue(isi.boleh(f, akhir + 4, 0, null))
+        }
+    }
+
     private fun ambilKode(h: Hasil): String {
         val baris = checkNotNull(h.stdout.lines().firstOrNull { it.startsWith("KODE: ") }) {
             "Baris 'KODE: ' tidak ada:\n${h.stdout}"

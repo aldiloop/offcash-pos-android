@@ -10,7 +10,7 @@
 //
 //   java tools/aktivasi/BuatKodeAktivasi.java bantuan
 //   java tools/aktivasi/BuatKodeAktivasi.java buat-kunci [--folder FOLDER]
-//   java tools/aktivasi/BuatKodeAktivasi.java buat-kode <DEVICE_ID> --masa 7h|30h|1t|selamanya [--kunci FILE.pem] [--qr FILE.png]
+//   java tools/aktivasi/BuatKodeAktivasi.java buat-kode <DEVICE_ID> --masa 7h|30h|1t|selamanya [--tier STANDARD|PREMIUM] [--kunci FILE.pem] [--qr FILE.png]
 //   java tools/aktivasi/BuatKodeAktivasi.java periksa <DEVICE_ID> <KODE> [--kunci-publik FILE]
 //
 // Gambar QR (--qr) butuh ZXing core di classpath, contoh:
@@ -120,7 +120,7 @@ public class BuatKodeAktivasi {
         System.out.println("  buat-kunci [--folder FOLDER]");
         System.out.println("      Buat pasangan kunci baru (sekali saja). Hasil di FOLDER (bawaan: folder sekarang):");
         System.out.println("      " + FILE_PRIVAT + " (RAHASIA) dan " + FILE_PUBLIK + " (boleh dibagikan).");
-        System.out.println("  buat-kode <DEVICE_ID> --masa 7h|30h|1t|selamanya [--kunci FILE.pem] [--qr FILE.png]");
+        System.out.println("  buat-kode <DEVICE_ID> --masa 7h|30h|1t|selamanya [--tier STANDARD|PREMIUM] [--kunci FILE.pem] [--qr FILE.png]");
         System.out.println("      Buat kode aktivasi untuk Device ID dari layar aktivasi pembeli.");
         System.out.println("      --masa WAJIB: " + PILIHAN_MASA + ".");
         System.out.println("      Masa dihitung dari tanggal hari ini di komputer ini.");
@@ -199,7 +199,15 @@ public class BuatKodeAktivasi {
     // ---------------------------------------------------------------- buat-kode
 
     static int buatKode(String[] args) throws Exception {
-        Argumen a = Argumen.baca(args, 1, 1, "--kunci", "--qr", "--masa");
+        Argumen a = Argumen.baca(args, 1, 1, "--kunci", "--qr", "--masa", "--tier");
+        String tier = a.opsi("--tier", null);
+        String prefix = "";
+        if (tier != null) {
+            if ("STANDARD".equals(tier)) prefix = "V3S";
+            else if ("PREMIUM".equals(tier)) prefix = "V3P";
+            else throw new Gagal(2, "Tier harus STANDARD atau PREMIUM");
+            System.err.println("UJI LOKAL v3. Belum didukung aktivasi produksi.");
+        }
         String deviceId = cekDeviceId(a.posisi.get(0));
         // --masa dibaca sebelum kunci, supaya salah ketik masa langsung ditolak.
         Integer tambahHari = bacaMasa(a.opsi("--masa", null));
@@ -213,7 +221,7 @@ public class BuatKodeAktivasi {
 
         Signature tanda = Signature.getInstance(ALGORITMA);
         tanda.initSign(privat);
-        tanda.update(pesan(deviceId, terbit, berlaku));
+        tanda.update(pesanVersi(deviceId, terbit, berlaku, tier));
         byte[] mentah = derKeMentah(tanda.sign());
         byte[] data = new byte[PANJANG_DATA];
         data[0] = (byte) (terbit >> 8);
@@ -221,8 +229,8 @@ public class BuatKodeAktivasi {
         data[2] = (byte) (berlaku >> 8);
         data[3] = (byte) berlaku;
         System.arraycopy(mentah, 0, data, 4, PANJANG_TANDA_TANGAN);
-        String kode = enkode(data);
-        if (kode.length() != PANJANG_KODE) {
+        String kode = prefix + enkode(data);
+        if (kode.length() != PANJANG_KODE + prefix.length()) {
             throw new Gagal(1, "Panjang kode tidak sesuai (" + kode.length() + "), kode tidak dibuat.");
         }
 
@@ -258,7 +266,9 @@ public class BuatKodeAktivasi {
         System.out.println("Device ID: " + deviceId);
         System.out.println("Terbit: " + LocalDate.ofEpochDay(terbit));
         System.out.println(teksMasa);
+        if (tier != null) System.out.println("Paket: " + tier);
         System.out.println("KODE: " + kode);
+        if (tier != null) return 0; // Jangan buat pesan siap kirim untuk prototipe.
         System.out.println("Tampilan: " + tampil);
         System.out.println();
         System.out.println("Teks siap kirim (WhatsApp):");
@@ -343,6 +353,8 @@ public class BuatKodeAktivasi {
         long[] isi = verifikasi(publik, deviceId, kode);
         if (isi != null) {
             System.out.println("COCOK");
+            if (kode.length() == PANJANG_KODE + 3)
+                System.out.println("Paket: " + (kode.startsWith("V3S") ? "STANDARD" : "PREMIUM"));
             System.out.println("Terbit: " + LocalDate.ofEpochDay(isi[0]));
             System.out.println(teksMasa(isi[1]));
             if (isi[1] != HARI_SELAMANYA && isi[1] < LocalDate.now().toEpochDay()) {
@@ -351,13 +363,19 @@ public class BuatKodeAktivasi {
             return 0;
         }
         String alasan = kode.length() == 8 ? " (kode lama 8 karakter, tidak berlaku lagi)"
-                : kode.length() != PANJANG_KODE ? " (panjang " + kode.length() + ", seharusnya " + PANJANG_KODE + ")"
+                : kode.length() != PANJANG_KODE && kode.length() != PANJANG_KODE + 3 ? " (panjang tidak valid)"
                 : "";
         System.out.println("TIDAK COCOK" + alasan);
         return 1;
     }
 
     // ---------------------------------------------------------------- inti (sama dengan Aktivasi.kt)
+
+    static byte[] pesanVersi(String id, long issued, long until, String tier) {
+        if (tier == null) return pesan(id, issued, until);
+        return ("offcash-aktivasi-v3:" + tier + ":" + id.trim() + ":" + issued + ":" + until)
+                .getBytes(StandardCharsets.UTF_8);
+    }
 
     static byte[] pesan(String deviceId, long terbitHari, long berlakuSampaiHari) {
         return (AWALAN_PESAN + deviceId.trim() + ":" + terbitHari + ":" + berlakuSampaiHari)
@@ -395,7 +413,15 @@ public class BuatKodeAktivasi {
 
     /** Isi kode {terbitHari, berlakuSampaiHari (0 = selamanya)} bila tanda tangan sah, selain itu null. */
     static long[] verifikasi(PublicKey publik, String deviceId, String kode) {
-        byte[] data = dekode(normalisasiKode(kode));
+        String raw = normalisasiKode(kode);
+        String tier = null;
+        if (raw.length() == PANJANG_KODE + 3) {
+            if (raw.startsWith("V3S")) tier = "STANDARD";
+            else if (raw.startsWith("V3P")) tier = "PREMIUM";
+            else return null;
+            raw = raw.substring(3);
+        }
+        byte[] data = dekode(raw);
         if (data == null) return null;
         long terbit = ((data[0] & 0xFFL) << 8) | (data[1] & 0xFFL);
         long berlaku = ((data[2] & 0xFFL) << 8) | (data[3] & 0xFFL);
@@ -405,7 +431,7 @@ public class BuatKodeAktivasi {
         try {
             Signature s = Signature.getInstance(ALGORITMA);
             s.initVerify(publik);
-            s.update(pesan(deviceId, terbit, berlaku));
+            s.update(pesanVersi(deviceId, terbit, berlaku, tier));
             return s.verify(mentahKeDer(mentah)) ? new long[] {terbit, berlaku} : null;
         } catch (Exception e) {
             return null;

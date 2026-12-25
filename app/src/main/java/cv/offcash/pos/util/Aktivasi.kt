@@ -123,7 +123,8 @@ object Aktivasi {
      * Isi kode yang tanda tangannya sudah terbukti sah.
      * [berlakuSampaiHari] null berarti selamanya; selain itu hari terakhir (ikut dihitung).
      */
-    data class IsiKode(val terbitHari: Long, val berlakuSampaiHari: Long?)
+    enum class Paket { WARISAN_V2, STANDARD, PREMIUM }
+    data class IsiKode(val terbitHari: Long, val berlakuSampaiHari: Long?, val paket: Paket = Paket.WARISAN_V2)
 
     /** Hasil [bacaKode]: [isi] hanya terisi bila [hasil] = [HasilPeriksa.BERHASIL]. */
     data class HasilKode(val hasil: HasilPeriksa, val isi: IsiKode?)
@@ -188,7 +189,14 @@ object Aktivasi {
      * isinya bila sah. Urutan pemeriksaan sengaja tetap supaya pesan ke pengguna konsisten.
      * Fungsi ini TIDAK memeriksa tanggal; itu tugas [bolehGanti] dan [statusMasa].
      */
-    fun bacaKode(deviceId: String, kunciPublikBase64: String, kode: String): HasilKode {
+    fun bacaKode(deviceId: String, kunciPublikBase64: String, kode: String): HasilKode =
+        verifikasiKode(deviceId, kunciPublikBase64, kode, false)
+
+    /** Hanya untuk integrasi lokal. Jalur aktivasi produksi tetap menolak v3. */
+    internal fun bacaLintasVersi(deviceId: String, kunci: String, kode: String): HasilKode =
+        verifikasiKode(deviceId, kunci, kode, true)
+
+    private fun verifikasiKode(deviceId: String, kunciPublikBase64: String, kode: String, izinkanV3: Boolean): HasilKode {
         if (deviceId.isBlank()) return gagal(HasilPeriksa.DEVICE_ID_KOSONG)
         val kunci = bacaKunciPublik(kunciPublikBase64) ?: return gagal(HasilPeriksa.KUNCI_BELUM_DIPASANG)
         val bersih = normalisasiKode(kode)
@@ -196,7 +204,14 @@ object Aktivasi {
         if (bersih.length == PANJANG_KODE_LAMA && bersih.all { it in ALFABET_KODE }) {
             return gagal(HasilPeriksa.KODE_LAMA)
         }
-        val data = dekode(bersih) ?: return gagal(HasilPeriksa.FORMAT_SALAH)
+        val paket = when {
+            bersih.length == PANJANG_KODE -> Paket.WARISAN_V2
+            !izinkanV3 || bersih.length != PANJANG_KODE + 3 -> return gagal(HasilPeriksa.FORMAT_SALAH)
+            bersih.startsWith("V3S") -> Paket.STANDARD
+            bersih.startsWith("V3P") -> Paket.PREMIUM
+            else -> return gagal(HasilPeriksa.FORMAT_SALAH)
+        }
+        val data = dekode(bersih.takeLast(PANJANG_KODE)) ?: return gagal(HasilPeriksa.FORMAT_SALAH)
         val terbit = ((data[0].toLong() and 0xFF) shl 8) or (data[1].toLong() and 0xFF)
         val berlaku = ((data[2].toLong() and 0xFF) shl 8) or (data[3].toLong() and 0xFF)
         if (berlaku != HARI_SELAMANYA && berlaku < terbit) return gagal(HasilPeriksa.FORMAT_SALAH)
@@ -204,11 +219,13 @@ object Aktivasi {
         return try {
             val verifikasi = Signature.getInstance(ALGORITMA)
             verifikasi.initVerify(kunci)
-            verifikasi.update(pesan(deviceId, terbit, berlaku))
+            val payload = if (paket == Paket.WARISAN_V2) pesan(deviceId, terbit, berlaku)
+                else "offcash-aktivasi-v3:${paket.name}:${deviceId.trim()}:$terbit:$berlaku".toByteArray(Charsets.UTF_8)
+            verifikasi.update(payload)
             if (verifikasi.verify(mentahKeDer(mentah))) {
                 HasilKode(
                     HasilPeriksa.BERHASIL,
-                    IsiKode(terbit, if (berlaku == HARI_SELAMANYA) null else berlaku),
+                    IsiKode(terbit, if (berlaku == HARI_SELAMANYA) null else berlaku, paket),
                 )
             } else {
                 gagal(HasilPeriksa.TIDAK_COCOK)
