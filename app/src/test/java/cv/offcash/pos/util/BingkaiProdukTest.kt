@@ -54,4 +54,15 @@ class BingkaiProdukTest {
         assertFalse(k.terima("12345678"))
         assertTrue(k.terima("12345678"))
     }
+
+    @Test fun digitPemeriksaRusakTidakDijual() {
+        val writer = com.google.zxing.oned.EAN13Writer()
+        val garis = writer.encode(ean)
+        writer.encode("4006381333931").copyInto(garis, 85, 85, 92)
+        val data = frame(false)
+        for (y in 415 until 585) for (x in 0 until 475) {
+            data[y * 640 + 82 + x] = if (garis[x / 5]) 0 else (-1).toByte()
+        }
+        assertNull(BingkaiProduk().baca(ByteBuffer.wrap(data), 640, 1, Bidang(0,0,640,1000), 0))
+    }
 }

@@ -88,6 +88,13 @@ fun SinkronisasiScreen(
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     var lanjutan by rememberSaveable { mutableStateOf(false) }
+    var kodeCabut by remember { mutableStateOf("") }
+    var cabut by remember { mutableStateOf(false) }
+    if (cabut) cv.offcash.pos.ui.screens.auth.PinUlang("Cabut akses HP $kodeCabut", { cabut = false }) {
+        cabut = false
+        vm.cabut(kodeCabut)
+        kodeCabut = ""
+    }
     var dialogPairing by remember { mutableStateOf(false) }
     val undangan by vm.undangan.collectAsStateWithLifecycle()
 
@@ -219,6 +226,14 @@ fun SinkronisasiScreen(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                             if (state.sedangPairing) CircularProgressIndicator(Modifier.size(24.dp))
                             else Text(stringResource(R.string.sync_pair_undang))
+                        }
+                        if (!state.perangkatTambahan) {
+                            OutlinedTextField(kodeCabut, { kodeCabut = it.uppercase().take(2) },
+                                singleLine = true, label = { Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.sync_kode_cabut)) })
+                            TextButton(onClick = { cabut = true }, enabled = !state.sedangPairing &&
+                                kodeCabut != state.kode && kodeCabut.matches(Regex("[A-Z0-9]{2}"))) {
+                                Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.sync_cabut))
+                            }
                         }
                         Text(stringResource(if (state.perangkatTambahan) R.string.sync_pair_hp_tambahan else R.string.sync_pair_undang_info), style = MaterialTheme.typography.bodySmall)
                     }

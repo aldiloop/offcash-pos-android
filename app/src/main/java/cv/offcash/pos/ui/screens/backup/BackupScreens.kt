@@ -175,6 +175,7 @@ fun BackupScreen(
         ) { Text(stringResource(R.string.db_terkunci_pulihkan)) }
 
         HorizontalDivider()
+        DrivePanel()
         BagianPengingat(
             aturan = aturan,
             notifDiizinkan = notifDiizinkan,
@@ -480,6 +481,7 @@ fun PulihkanScreen(
         TeksPesan(s.pesan)
         when (s.tahap) {
             TahapPulihkan.PILIH_FILE -> {
+                DrivePanel(vm::fileDrive)
                 Text(stringResource(R.string.pulihkan_penjelasan), style = MaterialTheme.typography.bodyMedium)
                 Button(
                     onClick = { pilihFile.launch(arrayOf(MIME_POSBAK, "*/*")) },

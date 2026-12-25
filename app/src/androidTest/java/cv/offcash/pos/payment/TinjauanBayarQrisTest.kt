@@ -94,7 +94,7 @@ class TinjauanBayarQrisTest {
     /** Uang QRIS masuk saat stok sudah habis → stok kurang tidak boleh membuat uang "hilang". */
     private suspend fun duniaStokHabisSudahDibayar(): Dunia {
         val w = siapkan(stok = 1)
-        w.d.produkDao().tambahStok("p1", -1, 2L)
+        w.d.produkDao().tambahStok("p1", -1)
         val hasil = w.verifier.verifikasi(w.paymentId, gatewaySukses(), "kasir-1", false)
         assertEquals(StatusGateway.SUCCESS, hasil.statusAkhir)
         assertFalse(hasil.lunas)
@@ -114,7 +114,7 @@ class TinjauanBayarQrisTest {
         assertTrue(w.d.auditDao().daftarAudit(o).any { it.aksi == AksiAudit.BAYAR_PERLU_TINJAU && it.refId == w.orderId })
         assertEquals(1, w.repo.laporan.observePerluTinjauBayar(o).first().size)
         // Barang baru masuk ke keranjang BARU, bukan ke order yang sudah dibayar.
-        w.d.produkDao().tambahStok("p1", 5, 3L)
+        w.d.produkDao().tambahStok("p1", 5)
         val baru = (w.repo.kasir.keranjang.tambahProduk(o, "kasir-1", "p1", false) as HasilKeranjang.Berhasil).orderId
         assertTrue(baru != w.orderId)
     }

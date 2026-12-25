@@ -96,6 +96,17 @@ class Service:
     def revoke(self,store,code):
         with self.connect() as db:
             return db.execute("UPDATE devices SET revoked=1 WHERE store_id=? AND code=?",(store,code)).rowcount
+    def revoke_secondary(self,db,dev,body):
+        if not dev["can_invite"]: raise Problem(403,"Hanya perangkat utama")
+        code=body.get("deviceCode")
+        if not isinstance(code,str) or not re.fullmatch(r"[A-Z0-9]{2}",code):
+            raise Problem(400,"Kode perangkat tidak valid")
+        n=db.execute("UPDATE devices SET revoked=1 WHERE store_id=? AND code=? AND can_invite=0",
+                     (dev["store_id"],code)).rowcount
+        if not n: raise Problem(404,"Perangkat tambahan tidak ditemukan")
+        db.execute("UPDATE invites SET used=1 WHERE store_id=?",(dev["store_id"],))
+        return {"revoked":True,"deviceCode":code}
+
     def auth(self,db,environ):
         raw = environ.get("HTTP_AUTHORIZATION","")
         device = environ.get("HTTP_X_DEVICE_ID","")
@@ -198,6 +209,11 @@ class Service:
             if not ident(eid): raise Problem(400,"ID perubahan tidak valid")
             try:
                 typ,eid,out,t,op,p=self.validate_change(c)
+                if not dev["can_invite"]:
+                    if typ == "outlets" or (out and out not in self.outlets(db,store)):
+                        raise ValueError("Outlet bukan milik perangkat")
+                    if typ == "users":
+                        raise ValueError("Pengguna dikelola perangkat utama")
                 # An open shift is deliberately local; drain legacy queued entries
                 # without propagating them. Closing the shift sends the final record.
                 if typ=="shifts" and op=="UPSERT" and json.loads(p).get("selesai") is None:
@@ -207,6 +223,8 @@ class Service:
                     if old["outlet"]!=out: raise ValueError("Record tidak boleh berganti outlet")
                     if old["updated"]==t and (old["operation"],old["payload"])!=(op,p):
                         raise ValueError("Konflik versi sama; tinjau data")
+                    if old["updated"] > t and (old["operation"],old["payload"]) != (op,p):
+                        raise ValueError("Versi server lebih baru")
                     if old["updated"]>=t:
                         accepted.append(eid); continue
                 db.execute("INSERT INTO records VALUES(?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET updated=excluded.updated,operation=excluded.operation,payload=excluded.payload",(store,typ,eid,out,t,op,p))
@@ -215,7 +233,7 @@ class Service:
             except (ValueError,TypeError,RecursionError) as exc:
                 # Never return raw payload or credentials.
                 rejected.append({"entityId":eid,"alasan":str(exc) if isinstance(exc,ValueError) and str(exc) in {
-                    "Perubahan bukan objek","Tipe, ID, atau outlet tidak valid","ID outlet tidak cocok","Waktu perubahan tidak valid","Operasi tidak diizinkan","Payload tidak aman","Identitas payload tidak cocok","Hanya transaksi final","Payload terlalu besar","Record tidak boleh berganti outlet","Konflik versi sama; tinjau data"} else "Payload tidak valid"})
+                    "Outlet bukan milik perangkat","Pengguna dikelola perangkat utama","Versi server lebih baru","Perubahan bukan objek","Tipe, ID, atau outlet tidak valid","ID outlet tidak cocok","Waktu perubahan tidak valid","Operasi tidak diizinkan","Payload tidak aman","Identitas payload tidak cocok","Hanya transaksi final","Payload terlalu besar","Record tidak boleh berganti outlet","Konflik versi sama; tinjau data"} else "Payload tidak valid"})
         return {"accepted":accepted,"rejected":rejected,"serverTime":now()}
     def pull(self,db,dev,environ):
         q=parse_qs(environ.get("QUERY_STRING",""),keep_blank_values=True)
@@ -250,10 +268,11 @@ class Service:
                 if path=="/v1/pairing/redeem" and method=="POST":
                     status,out=self.redeem(db,environ,self.read(environ))
                 else:
-                    if (method,path) not in {("GET","/v1/health"),("POST","/v1/pairing/invite"),("POST","/v1/sync/push"),("GET","/v1/sync/pull")}:
+                    if (method,path) not in {("GET","/v1/health"),("POST","/v1/pairing/invite"),("POST","/v1/pairing/revoke"),("POST","/v1/sync/push"),("GET","/v1/sync/pull")}:
                         raise Problem(404,"Endpoint tidak tersedia")
                     dev,device=self.auth(db,environ)
                     if path=="/v1/health": out={"ok":True,"serverTime":now(),"deviceCode":dev["code"],"pairing":True}
+                    elif path=="/v1/pairing/revoke": out=self.revoke_secondary(db,dev,self.read(environ))
                     elif path=="/v1/pairing/invite": status,out=self.invite(db,dev,self.read(environ))
                     elif path=="/v1/sync/push": out=self.push(db,dev,device,self.read(environ))
                     else: out=self.pull(db,dev,environ)

@@ -112,6 +112,17 @@ class PengaturanViewModel(private val container: AppContainer) : ViewModel() {
 
     val peran: StateFlow<Peran?> = sesi.peranAktif
 
+    val menitKunci = settings.timeoutSesiMenit
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 15)
+
+    fun aturKunci(menit: Int) {
+        if (menit !in listOf(0, 5, 15, 30, 60, 120)) return
+        viewModelScope.launch {
+            if (sesi.userIdTerautentikasi() != null && sesi.peranAktif.value == Peran.OWNER)
+                settings.setTimeoutSesiMenit(menit)
+        }
+    }
+
     /** Jumlah entri antrean sync yang belum terkirim (T10.5). */
     val jumlahPending: StateFlow<Int> = repo.db.syncDao().observeJumlahPending()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)

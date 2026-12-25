@@ -60,4 +60,15 @@ class PairingSyncTest {
         assertEquals(HasilPairing.Gagal.INPUT, api.sambung("http://sync.example.com", kode, "hp2", outlet))
         assertEquals(5, h.permintaan.size)
     }
+
+    @Test fun pencabutanHarusDikonfirmasiUntukHpTujuan() = runBlocking {
+        val h = HttpClientPalsu()
+        val api = PairingSyncApi(h)
+        val k = KonfigurasiSync(url, token, "hp1", "A1")
+        h.antre(h.ok(200, """{"revoked":true,"deviceCode":"B2"}"""),
+            h.ok(200, """{"revoked":true,"deviceCode":"B1"}"""))
+        org.junit.Assert.assertFalse(api.cabut(k, "A1"))
+        org.junit.Assert.assertFalse(api.cabut(k, "B1"))
+        org.junit.Assert.assertTrue(api.cabut(k, "B1"))
+    }
 }

@@ -157,18 +157,21 @@ class PrinterManager(context: Context) {
             socket = s
             coroutineScope {
                 // connect() memblokir dan tidak dapat dibatalkan; menutup socket membuatnya gagal.
-                val pengawas = launch {
+                val habis = java.util.concurrent.atomic.AtomicBoolean(false)
+                val pengawas = launch(Dispatchers.Default, start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
                     delay(TIMEOUT_KONEKSI_MS)
+                    habis.set(true)
                     runCatching { s.close() }
                 }
                 try {
                     s.connect()
+                    s.outputStream.write(data)
+                    s.outputStream.flush()
                 } finally {
                     pengawas.cancel()
                 }
+                if (habis.get()) throw IOException("Printer timeout")
             }
-            s.outputStream.write(data)
-            s.outputStream.flush()
             // Beri waktu printer menerima buffer sebelum socket ditutup.
             delay(JEDA_SEBELUM_TUTUP_MS)
             HasilCetak.Berhasil

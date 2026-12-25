@@ -305,7 +305,7 @@ object ReceiptRenderer {
         }
         val awalSpasi = kiri.takeWhile { it == ' ' }
         val baris = bungkus(kiri, lebar).toMutableList()
-        if (awalSpasi.isNotEmpty() && baris.isNotEmpty()) baris[0] = awalSpasi + baris[0]
+        if (awalSpasi.isNotEmpty() && baris.isNotEmpty()) baris[0] = awalSpasi.take((lebar - baris[0].length).coerceAtLeast(0)) + baris[0]
         val akhir = baris.last()
         return if (akhir.length + 1 + kanan.length <= lebar) {
             baris.dropLast(1) + (akhir + " ".repeat(lebar - akhir.length - kanan.length) + kanan)

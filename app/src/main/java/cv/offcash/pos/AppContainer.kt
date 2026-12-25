@@ -80,8 +80,9 @@ class AppContainer(context: Context) {
     val secureStore: SecureStore = EncryptedPrefsSecureStore(appContext)
     val kredensial = KredensialStore(secureStore)
     val databaseKeyProvider = DatabaseKeyProvider(secureStore)
-    val databaseManager = DatabaseManager(appContext, secureStore, databaseKeyProvider)
     val settingsStore = SettingsStore(appContext)
+    val databaseManager = DatabaseManager(appContext, secureStore, databaseKeyProvider, metadata = settingsStore::terapkanMetadata)
+    val kunciPertukaran = kotlinx.coroutines.sync.Mutex()
 
     /** Masa berlaku aktivasi (prod); demo selalu boleh berjualan. */
     val penjagaAktivasi = PenjagaAktivasi(settingsStore, BuildConfig.IS_DEMO)
@@ -158,7 +159,14 @@ class AppContainer(context: Context) {
 
     /** Antrekan backup otomatis bila aktif. true = dijadwalkan. */
     suspend fun jadwalkanBackupOtomatisBilaAktif(): Boolean {
-        if (!backupOtomatis.aktif()) return false
+        val drive = cv.offcash.pos.backup.DriveBackup
+        val antre = runCatching {
+            if (drive.aktif && secureStore.ada(drive.PEMILIK) && settingsStore.premium()) {
+                drive.jadwalkan(this)
+                true
+            } else false
+        }.getOrDefault(false)
+        if (!backupOtomatis.aktif()) return antre
         BackupOtomatis.jadwalkan(appContext)
         return true
     }

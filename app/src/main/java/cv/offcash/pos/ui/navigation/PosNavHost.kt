@@ -239,6 +239,7 @@ fun PosNavHost(
                 // keranjang bawah.
                 Row(Modifier.fillMaxSize()) {
                     KatalogKasir(
+                    tambahDariKode = { navController.navigate(TujuanRute.produkBaru(it)) },
                         onKeranjang = {},
                         onScan = { navController.navigate(Rute.SCAN.path) },
                         onDitahan = { navController.navigate(Rute.DITAHAN.path) },
@@ -256,6 +257,7 @@ fun PosNavHost(
             } else {
                 var keranjangBuka by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
                 KatalogKasir(
+                    tambahDariKode = { navController.navigate(TujuanRute.produkBaru(it)) },
                     onKeranjang = { keranjangBuka = true },
                     onScan = { navController.navigate(Rute.SCAN.path) },
                     onDitahan = { navController.navigate(Rute.DITAHAN.path) },
@@ -501,21 +503,11 @@ fun PosNavHost(
     }
     }
     }
-    // F2: keluar akun wajib dikonfirmasi dulu.
-    if (tampilKonfirmasiKeluar) {
-        AlertDialog(
-            onDismissRequest = { tampilKonfirmasiKeluar = false },
-            title = { Text(stringResource(R.string.keluar_konfirmasi_judul)) },
-            text = { Text(stringResource(R.string.keluar_konfirmasi_teks)) },
-            confirmButton = {
-                TextButton(onClick = { tampilKonfirmasiKeluar = false; navVm.keluar() }) {
-                    Text(stringResource(R.string.keluar), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { tampilKonfirmasiKeluar = false }) { Text(stringResource(R.string.batal)) }
-            },
-        )
+    if (tampilKonfirmasiKeluar && sesiAktif != null) {
+        cv.offcash.pos.ui.screens.auth.PinUlang("PIN untuk keluar", { tampilKonfirmasiKeluar = false }) {
+            tampilKonfirmasiKeluar = false
+            navVm.keluar()
+        }
     }
 
     // Pengingat tutup shift (R26-AC8): konfirmasi dulu, tidak pernah menutup shift sendiri.
@@ -562,6 +554,11 @@ private fun NavGraphBuilder.composableTerjaga(
 ) {
     composable(rute.path) { backStack ->
         val peran by sesi.peranAktif.collectAsStateWithLifecycle()
+        val sensitif = rute in setOf(Rute.LAPORAN, Rute.LAPORAN_PAJAK, Rute.CEK_MUTASI,
+            Rute.BACKUP, Rute.PAKET_BACKUP, Rute.SINKRONISASI, Rute.OUTLET, Rute.PEMBAYARAN,
+            Rute.IMPOR_PRODUK, Rute.KEAMANAN_AKUN)
+        val kembali = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+        var lolos by remember(backStack, peran) { mutableStateOf(false) }
         when {
             peran == null -> {
                 LaunchedEffect(Unit) { keLogin() }
@@ -573,6 +570,9 @@ private fun NavGraphBuilder.composableTerjaga(
                 teksTombol = null,
                 onTombol = {},
             )
+            sensitif && !lolos -> cv.offcash.pos.ui.screens.auth.PinUlang(
+                "Konfirmasi PIN", { kembali?.onBackPressed() ?: keLogin() }
+            ) { lolos = true }
             else -> {
                 val masa = LocalMasaAktivasi.current
                 val status = masa.status

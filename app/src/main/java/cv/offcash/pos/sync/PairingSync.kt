@@ -60,6 +60,17 @@ internal class PairingSyncApi(private val http: HttpClient) {
     private fun outletSama(obj: Map<String, Any?>, lokal: List<String>): Boolean =
         (obj["outletIds"] as? List<*>)?.let { it.size == lokal.size && it.all { id -> id is String } && it.toSet() == lokal.toSet() } == true
 
+    suspend fun cabut(k: KonfigurasiSync, kode: String): Boolean {
+        val url = KodePairing.server(k.urlDasar) ?: return false
+        if (kode == k.kodePerangkat || !kode.matches(Regex("[A-Z0-9]{2}"))) return false
+        val respon = http.post("$url/v1/pairing/revoke",
+            mapOf("Authorization" to "Bearer ${k.token}", "X-Device-Id" to k.deviceId),
+            JsonSederhana.tulis(mapOf("deviceCode" to kode))) as? HasilHttp.Ok ?: return false
+        if (!respon.respon.sukses) return false
+        val obj = JsonSederhana.parseObjekAman(respon.respon.isi) ?: return false
+        return JsonSederhana.str(obj, "deviceCode") == kode && JsonSederhana.bool(obj, "revoked") == true
+    }
+
     suspend fun undang(konfigurasi: KonfigurasiSync, outlet: List<String>): HasilPairing {
         val url = KodePairing.server(konfigurasi.urlDasar) ?: return HasilPairing.Gagal.INPUT
         if (outlet.isEmpty()) return HasilPairing.Gagal.OUTLET

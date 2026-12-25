@@ -75,6 +75,7 @@ class BackupRestorer(
     )
 
     private val mutex = Mutex()
+    private var terakhir: Pratinjau? = null
 
     private val fileSementara: File get() = context.getDatabasePath(NAMA_SEMENTARA)
 
@@ -87,9 +88,11 @@ class BackupRestorer(
         ukuran: Long?,
         password: CharArray,
         namaFile: String?,
+        ownerDrive: String? = null,
         progres: (Float) -> Unit = {},
     ): HasilSiapkan = mutex.withLock {
         withContext(Dispatchers.IO) {
+            terakhir = null
             hapusSementara()
             val modeTerkunci = databaseManager.database == null
             val kunci: ByteArray = if (modeTerkunci) {
@@ -104,7 +107,8 @@ class BackupRestorer(
             }
             var berhasil = false
             try {
-                val hasil = muatKeSementara(bukaInput, ukuran, password, namaFile, kunci, modeTerkunci, progres)
+                val hasil = muatKeSementara(bukaInput, ukuran, password, namaFile, kunci, modeTerkunci, ownerDrive, progres)
+                terakhir = (hasil as? HasilSiapkan.Siap)?.pratinjau
                 berhasil = hasil is HasilSiapkan.Siap
                 hasil
             } catch (e: SkemaLebihBaruException) {
@@ -130,6 +134,7 @@ class BackupRestorer(
         namaFile: String?,
         kunci: ByteArray,
         modeTerkunci: Boolean,
+        ownerDrive: String?,
         progres: (Float) -> Unit,
     ): HasilSiapkan {
         val (helper, passphrase) = bukaHelperSementara(kunci)
@@ -163,7 +168,16 @@ class BackupRestorer(
                 "SELECT id, mode FROM outlets WHERE deletedAt IS NULL ORDER BY createdAt LIMIT 1"
             ).use { c -> if (c.moveToFirst()) c.getString(0) to c.getString(1) else null }
                 ?: throw PosbakRusakException("tanpa outlet")
-            val rahasia = penerima.rahasia.filterKeys { k ->
+            // Drive tidak membawa kredensial. Owner lokal menyetujui pemakaian PIN
+            // saat ini pada satu-satunya Owner aktif dalam cadangan terverifikasi.
+            val rahasia = if (ownerDrive != null) {
+                check(!modeTerkunci && penerima.rahasia.isEmpty())
+                val tujuan = sdb.query("SELECT id FROM users WHERE peran='OWNER' AND aktif=1 AND deletedAt IS NULL").use {
+                    check(it.count == 1 && it.moveToFirst())
+                    it.getString(0)
+                }
+                mapOf(KredensialStore.kunciPin(tujuan) to checkNotNull(kredensial.ambilHashPin(ownerDrive)))
+            } else penerima.rahasia.filterKeys { k ->
                 KredensialStore.userIdDari(k)?.let { it in idPengguna } == true
             }
 
@@ -246,7 +260,8 @@ class BackupRestorer(
         mutex.withLock {
             if (konfirmasi != KONFIRMASI) return@withLock HasilTerapkan.KonfirmasiSalah
             withContext(Dispatchers.IO) {
-                if (!fileSementara.isFile) return@withContext HasilTerapkan.Gagal
+                if (p !== terakhir || !fileSementara.isFile) return@withContext HasilTerapkan.Gagal
+                terakhir = null
                 val kunciBaru = p.kunciSementara
                 val hasil = if (kunciBaru != null) terapkanSaatTerkunci(p, kunciBaru) else terapkanNormal(p)
                 if (hasil == HasilTerapkan.Berhasil) setelahBerhasil(p, pelakuId, pelakuNama)
@@ -261,13 +276,18 @@ class BackupRestorer(
             while (c.moveToNext()) idLama.add(c.getString(0))
         }
         // Simpan nilai lama untuk rollback, lalu tulis rahasia backup lebih dulu.
-        val kunciTerdampak = (p.rahasia.keys + p.idPenggunaBackup.flatMap {
+        val kunciTerdampak = (p.rahasia.keys + (p.idPenggunaBackup + idLama).flatMap {
             listOf(KredensialStore.kunciPin(it), KredensialStore.kunciKode(it))
         }).filter { KredensialStore.bolehDibackup(it) }
-        val nilai = kunciTerdampak.associateWith { p.rahasia[it] }
+        val nilai = kunciTerdampak.associateWith { p.rahasia[it] } + mapOf(
+            DatabaseManager.META_RESTORE to metadata(p),
+            cv.offcash.pos.sync.KonfigurasiSyncStore.KUNCI_TOKEN to null,
+            DriveBackup.PEMILIK to null, DriveBackup.AKUN to null, DriveBackup.SANDI to null,
+            DriveBackup.STATUS to null, DriveBackup.TERAKHIR to null,
+        )
         if (!databaseManager.pulihkanNormal(fileSementara, nilai)) return HasilTerapkan.Gagal
         // Kredensial pengguna lama yang tidak ada di backup tidak berlaku lagi.
-        for (id in idLama - p.idPenggunaBackup) kredensial.hapusSemuaMilik(id)
+        for (id in idLama - p.idPenggunaBackup) runCatching { kredensial.hapusSemuaMilik(id) }
         return HasilTerapkan.Berhasil
     }
 
@@ -301,14 +321,14 @@ class BackupRestorer(
         }
     }
 
-    private suspend fun setelahBerhasil(p: Pratinjau, pelakuId: String?, pelakuNama: String?) {
+    private fun metadata(p: Pratinjau): String {
         val mode = ModeUsaha.entries.firstOrNull { it.name == p.modeOutletAktif } ?: ModeUsaha.RETAIL
-        settings.setOutletAktif(p.outletAktifId, mode, pemulihan = true)
-        settings.setOnboardingSelesai(true)
-        settings.setBackupTerakhir(p.manifest.dibuatPada)
-        // Backup bisa dari versi lama (HPP menu hanya bahan): tanda direset, lalu PulihkanViewModel
-        // langsung memanggil AppContainer.hitungUlangHppSekali (cadangan: start berikutnya).
-        settings.setHppLengkapSelesai(false)
+        return "${p.manifest.dibuatPada}|${mode.name}|${p.outletAktifId}"
+    }
+
+    private suspend fun setelahBerhasil(p: Pratinjau, pelakuId: String?, pelakuNama: String?) {
+        if (p.kunciSementara == null) databaseManager.selesaikanMetadata()
+        else settings.terapkanMetadata(metadata(p))
         val db = databaseManager.database ?: return
         val t = jam.sekarang()
         val adaPelaku = pelakuId != null && pelakuId in p.idPenggunaBackup
@@ -332,6 +352,8 @@ class BackupRestorer(
     suspend fun batalkan(p: Pratinjau?) = mutex.withLock {
         withContext(Dispatchers.IO) {
             p?.kunciSementara?.fill(0)
+            if (p !== terakhir) return@withContext
+            terakhir = null
             hapusSementara()
         }
     }

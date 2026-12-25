@@ -100,6 +100,34 @@ fun PengaturanScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val peran by vm.peran.collectAsStateWithLifecycle()
+    val menit by vm.menitKunci.collectAsStateWithLifecycle()
+    var pilihWaktu by remember { mutableStateOf(false) }
+    var konfirmasi by remember { mutableStateOf<Int?>(null) }
+    fun label(n: Int) = if (n == 0) "Mati" else "$n menit"
+    if (peran == cv.offcash.pos.data.Peran.OWNER) {
+        if (pilihWaktu) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pilihWaktu = false },
+            title = { Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.waktu_kunci)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.waktu_kunci_off))
+                    for (n in listOf(5, 15, 30, 60, 120, 0)) {
+                        androidx.compose.material3.TextButton(onClick = {
+                            pilihWaktu = false
+                            if (n != menit) konfirmasi = n
+                        }, modifier = Modifier.fillMaxWidth()) { Text(label(n)) }
+                    }
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { pilihWaktu = false }) { Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.aksi_batal_vc)) } }
+        )
+        konfirmasi?.let { n ->
+            cv.offcash.pos.ui.screens.auth.PinUlang("Kunci otomatis · " + label(n), { konfirmasi = null }) {
+                konfirmasi = null
+                vm.aturKunci(n)
+            }
+        }
+    }
     val temaGelap by vm.temaGelap.collectAsStateWithLifecycle()
     val jumlahPending by vm.jumlahPending.collectAsStateWithLifecycle()
     val syncTerakhir by vm.syncTerakhir.collectAsStateWithLifecycle()
@@ -382,6 +410,11 @@ fun PengaturanScreen(
                         )
                         HorizontalDivider(color = skema.outlineVariant.copy(alpha = 0.5f))
                     }
+                    if (peran == cv.offcash.pos.data.Peran.OWNER) BarisPengaturan(
+                        ikon = Icons.Filled.Key,
+                        judul = androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.waktu_kunci_label, label(menit)),
+                        onKlik = { pilihWaktu = true },
+                    )
                     BarisPengaturan(
                         ikon = Icons.Filled.Key,
                         judul = stringResource(R.string.ganti_pin_judul),

@@ -41,7 +41,7 @@ class SessionManagerTest {
         assertTrue(sesi.terkunci.value)
         // Sesi (dan keranjang yang terikat padanya) tetap ada saat terkunci.
         assertEquals("k1", sesi.sesi.value?.userId)
-        sesi.bukaKunci()
+        sesi.bukaSetelahPin(sesi.sesi.value!!, kasir)
         assertFalse(sesi.terkunci.value)
     }
 
@@ -52,7 +52,7 @@ class SessionManagerTest {
         assertEquals("k1", sesi.userIdTerautentikasi())
         sesi.kunciSekarang()
         assertNull(sesi.userIdTerautentikasi())
-        sesi.bukaKunci()
+        sesi.bukaSetelahPin(sesi.sesi.value!!, kasir)
         assertEquals("k1", sesi.userIdTerautentikasi())
         sesi.keluar()
         assertNull(sesi.userIdTerautentikasi())
@@ -64,5 +64,39 @@ class SessionManagerTest {
         assertNull(sesi.sesi.value)
         assertNull(sesi.peranAktif.value)
         assertFalse(sesi.terkunci.value)
+    }
+
+    @Test fun sentuhSetelahBatasDanAksesLangsungTetapTerkunci() {
+        val m = SessionManager(scope, flowOf(15), Jam { t })
+        m.masuk(kasir)
+        t += 899999
+        assertEquals("k1", m.userIdTerautentikasi())
+        t++
+        m.catatAktivitas()
+        assertNull(m.userIdTerautentikasi())
+        assertTrue(m.terkunci.value)
+    }
+
+    @Test fun matiTetapBisaDikunciDanPinSesiLamaTidakBisaMembuka() {
+        val m = SessionManager(scope, flowOf(0), Jam { t })
+        m.masuk(kasir)
+        val awal = m.sesi.value!!
+        t += 99999999
+        assertEquals("k1", m.userIdTerautentikasi())
+        m.keluar()
+        m.masuk(kasir)
+        m.kunciSekarang()
+        m.bukaSetelahPin(awal, kasir)
+        assertNull(m.userIdTerautentikasi())
+        m.bukaSetelahPin(m.sesi.value!!, kasir.copy(aktif = false))
+        assertNull(m.sesi.value)
+    }
+
+    @Test fun jamMundurMengunciDanSesiBaruTidakLoginOtomatis() {
+        t = 5000
+        sesi.masuk(kasir)
+        t--
+        assertNull(sesi.userIdTerautentikasi())
+        assertNull(SessionManager(scope, flowOf(0), Jam { t }).userIdTerautentikasi())
     }
 }

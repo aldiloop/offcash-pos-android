@@ -404,12 +404,13 @@ fun DialogPin(
     onHapus: () -> Unit,
     onOk: () -> Unit,
     onBatal: () -> Unit,
+    minimum: Int = 6,
     isiTambahan: @Composable () -> Unit = {},
 ) {
     val ringkas = LocalUkuranLayar.current.ringkas
     Dialog(onDismissRequest = onBatal, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val isi: @Composable () -> Unit = {
-            IsiDialogPin(judul, pesanAtas, panjangPin, pesan, sedangProses, onAngka, onHapus, onOk, onBatal, ringkas, isiTambahan)
+            IsiDialogPin(judul, pesanAtas, panjangPin, pesan, sedangProses, onAngka, onHapus, onOk, onBatal, ringkas, minimum, isiTambahan)
         }
         if (ringkas) {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { isi() }
@@ -435,6 +436,7 @@ private fun IsiDialogPin(
     onOk: () -> Unit,
     onBatal: () -> Unit,
     penuh: Boolean,
+    minimum: Int,
     isiTambahan: @Composable () -> Unit,
 ) {
     Column(if (penuh) Modifier.fillMaxSize() else Modifier) {
@@ -485,7 +487,7 @@ private fun IsiDialogPin(
             )
             Button(
                 onClick = onOk,
-                enabled = !sedangProses && panjangPin >= 6,
+                enabled = !sedangProses && panjangPin >= minimum,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) { Text(stringResource(R.string.ok)) }
         }

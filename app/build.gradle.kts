@@ -59,6 +59,9 @@ android {
         targetSdk = 34
         buildConfigField("boolean", "UJI_PAKET", "false")
         buildConfigField("boolean", "PAKET_V3_RELEASE", "false")
+        val driveClient = providers.gradleProperty("offcashDriveWebClient").orNull.orEmpty()
+        require(driveClient.isEmpty() || driveClient.matches(Regex("[0-9]+-[A-Za-z0-9_-]+[.]apps[.]googleusercontent[.]com")))
+        buildConfigField("String", "DRIVE_CLIENT", "\"$driveClient\"")
         versionCode = 10
         versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -221,6 +224,12 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
+
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("com.google.android.gms:play-services-auth:21.2.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
     // Compose Material 3 + Navigation + Lifecycle
     implementation("androidx.core:core-ktx:1.13.1")

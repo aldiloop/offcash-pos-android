@@ -318,4 +318,15 @@ class PemrosesAntreanTest {
         assertFalse(payload.contains("\"stok\":"))
         assertTrue(payload.contains("\"hargaJual\":10000"))
     }
+
+    @Test fun revisiGandaTidakSalingMenghapus() {
+        val akses = AksesPalsu(listOf(entri(1, "p"), entri(2, "p")))
+        val api = FakeSyncApi { batch ->
+            if (batch.first().id == 1L) HasilKirim.Berhasil else HasilKirim.Sementara("timeout")
+        }
+        val hasil = prosesDengan(akses, api)
+        assertEquals(1, hasil.terkirim)
+        assertEquals(listOf(2L), akses.antrean.map { it.id })
+        assertEquals(2, api.terkirim.size)
+    }
 }

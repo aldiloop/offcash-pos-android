@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.sync.withLock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cv.offcash.pos.AppContainer
@@ -82,7 +83,7 @@ class BackupViewModel(private val container: AppContainer, private val app: Appl
     val aturan: StateFlow<AturanPengingat> = settings.aturanPengingat
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AturanPengingat())
 
-    private fun bolehBackup(): Boolean = RoleGuard.boleh(container.sessionManager.peranAktif.value, Permission.BACKUP_RESTORE)
+    private fun bolehBackup(): Boolean = container.sessionManager.userIdTerautentikasi() != null && RoleGuard.boleh(container.sessionManager.peranAktif.value, Permission.BACKUP_RESTORE)
 
     fun bukaDialog() {
         if (!bolehBackup()) {
@@ -127,7 +128,7 @@ class BackupViewModel(private val container: AppContainer, private val app: Appl
     fun lokasiDipilih(uri: Uri?) {
         val pw = password
         password = null
-        if (uri == null || pw == null) {
+        if (uri == null || pw == null || !bolehBackup()) {
             pw?.fill('\u0000')
             return
         }
@@ -392,15 +393,31 @@ class PulihkanViewModel(private val container: AppContainer, private val app: Ap
 
     private suspend fun bolehPulihkan(): Boolean {
         if (container.databaseManager.database == null) return true
-        if (container.sessionManager.peranAktif.value == Peran.OWNER) return true
+        if (container.sessionManager.peranAktif.value == Peran.OWNER) return container.sessionManager.userIdTerautentikasi() != null
         return !container.settingsStore.onboardingSelesai.first()
     }
 
     /** Hasil `ACTION_OPEN_DOCUMENT` (R38-AC6). */
-    fun fileDipilih(dipilih: Uri?) {
+    private var drive: String? = null
+    private var sesiDrive: Any? = null
+    private suspend fun pemilikDrive(email: String): String {
+        val d = cv.offcash.pos.backup.DriveBackup
+        val id = d.pemilik(container)
+        check(container.secureStore.ambilString(d.AKUN)?.let { it == email } != false)
+        check(sesiDrive === container.sessionManager.sesi.value)
+        return id
+    }
+    fun fileDrive(uri: Uri, email: String) = pilih(uri, email)
+    fun fileDipilih(dipilih: Uri?) = pilih(dipilih, null)
+
+    private fun pilih(dipilih: Uri?, akunDrive: String?) {
         if (dipilih == null) return
+        val asal = container.sessionManager.sesi.value
         viewModelScope.launch {
             val (nama, besar) = withContext(Dispatchers.IO) { infoFile(dipilih) }
+            sesiDrive = asal
+            tambahanPaket = null
+            drive = akunDrive
             uri = dipilih
             ukuran = besar
             _state.update { it.copy(tahap = TahapPulihkan.PASSWORD, namaFile = nama, pesan = null) }
@@ -468,11 +485,12 @@ class PulihkanViewModel(private val container: AppContainer, private val app: Ap
                         ukuran = if (filePaket != null) null else ukuran,
                         password = pw,
                         namaFile = _state.value.namaFile,
+                        ownerDrive = drive?.let { pemilikDrive(it) },
                         progres = { p -> _state.update { it.copy(progres = p) } },
                     )
-                } finally {
-                    pw.fill('\u0000')
-                }
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { BackupRestorer.HasilSiapkan.PasswordSalahAtauRusak }
+                finally { pw.fill(0.toChar()) }
                 if (dibersihkan && h is BackupRestorer.HasilSiapkan.Siap) restorer.batalkan(h.pratinjau)
                 h
             }
@@ -513,12 +531,25 @@ class PulihkanViewModel(private val container: AppContainer, private val app: Ap
             }
             val sesi = container.sessionManager.sesi.value
             val hasil = try {
-                restorer.terapkan(p, konfirmasi, sesi?.userId, sesi?.nama)
+                withContext(NonCancellable) {
+                    container.kunciPertukaran.withLock {
+                        cv.offcash.pos.backup.DriveBackup.mutex.withLock {
+                            check(bolehPulihkan() && sesi === container.sessionManager.sesi.value)
+                            drive?.let { check(pemilikDrive(it) == sesi?.userId) }
+                            container.settingsStore.setSyncAktif(false)
+                            cv.offcash.pos.sync.PenyediaSyncApi.perbarui(null, container.httpClient)
+                            restorer.terapkan(p, konfirmasi, sesi?.userId, sesi?.nama)
+                        }
+                    }
+                }
             } catch (e: Exception) {
+                container.sessionManager.keluar()
                 BackupRestorer.HasilTerapkan.Gagal
             }
             when (hasil) {
                 BackupRestorer.HasilTerapkan.Berhasil -> {
+                    container.sessionManager.keluar()
+                    container.perbaruiSync()
                     pratinjau = null
                     tambahanPaket?.let { t -> runCatching { cv.offcash.pos.backup.PaketBackupAndroid.pasangTambahan(app, container, t) } }
                     tambahanPaket = null
@@ -527,15 +558,13 @@ class PulihkanViewModel(private val container: AppContainer, private val app: Ap
                     // HPP lengkap sekarang, jangan tunggu start berikutnya, supaya penjualan setelah
                     // restore langsung memakai HPP lengkap. Gagal = dicoba lagi saat start berikutnya.
                     container.hitungUlangHppSekali()
-                    // Semua sesi keluar; login memakai PIN dari backup (R38-AC9).
-                    container.sessionManager.keluar()
                     _state.update { it.copy(tahap = TahapPulihkan.BERHASIL, pesan = null) }
                 }
                 BackupRestorer.HasilTerapkan.KonfirmasiSalah ->
                     _state.update { it.copy(tahap = TahapPulihkan.KONFIRMASI) }
                 BackupRestorer.HasilTerapkan.Gagal -> {
                     pratinjau = null
-                    _state.update { it.copy(tahap = TahapPulihkan.PILIH_FILE, pesan = Pesan(R.string.pulihkan_gagal_data_utuh)) }
+                    _state.update { it.copy(tahap = TahapPulihkan.PILIH_FILE, pesan = Pesan(R.string.pulihkan_err_tinjau)) }
                 }
             }
         }

@@ -30,6 +30,7 @@ class DatabaseManager(
     private val secureStore: SecureStore,
     private val keyProvider: DatabaseKeyProvider,
     private val migrator: PlaintextDbMigrator = PlaintextDbMigrator(),
+    private val metadata: (suspend (String) -> Unit)? = null,
 ) {
     sealed interface Status {
         data class Siap(val db: AppDatabase) : Status
@@ -78,11 +79,23 @@ class DatabaseManager(
         }
     }
 
+    internal suspend fun selesaikanMetadata() {
+        val simpan = metadata ?: return
+        val nilai = secureStore.ambilString(META_RESTORE) ?: return
+        simpan(nilai)
+        secureStore.hapus(META_RESTORE)
+    }
+
     suspend fun buka(): Status = mutex.withLock {
         withContext(Dispatchers.IO) {
-            database?.let { return@withContext Status.Siap(it) }
-            try { jurnal.pulihkan() } catch (e: Exception) { return@withContext gagal("restore", e) }
-            bukaAman()
+            if (database == null) {
+                try { jurnal.pulihkan() } catch (e: Exception) { return@withContext gagal("restore", e) }
+            }
+            val status = database?.let { Status.Siap(it) } ?: bukaAman()
+            if (status is Status.Siap) {
+                try { selesaikanMetadata() } catch (e: Exception) { return@withContext gagal("metadata", e) }
+            }
+            status
         }
     }
 
@@ -228,6 +241,7 @@ class DatabaseManager(
     }
 
     companion object {
+        internal const val META_RESTORE = "metadata_restore_v1"
         private val PENDAMPING = listOf("", "-wal", "-shm", "-journal")
 
         @Volatile

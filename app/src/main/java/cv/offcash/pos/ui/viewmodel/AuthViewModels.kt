@@ -321,7 +321,7 @@ class KunciSesiViewModel(private val container: AppContainer) : ViewModel() {
             }
             when (hasil) {
                 is AuthRepository.HasilMasuk.Berhasil -> {
-                    container.sessionManager.bukaKunci()
+                    container.sessionManager.bukaSetelahPin(sesi, hasil.user)
                     _state.value = KunciSesiState()
                 }
                 is AuthRepository.HasilMasuk.Salah ->
@@ -329,6 +329,7 @@ class KunciSesiViewModel(private val container: AppContainer) : ViewModel() {
                 is AuthRepository.HasilMasuk.Terkunci ->
                     _state.update { it.copy(sedangProses = false, pesan = pesanTerkunci(hasil.sisaMs)) }
                 else -> {
+                    if (container.sessionManager.sesi.value !== sesi) return@launch
                     // Akun dinonaktifkan/PIN hilang selama sesi: keluar ke layar login.
                     container.sessionManager.keluar()
                     _state.value = KunciSesiState()
@@ -786,15 +787,23 @@ class PersetujuanViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(PersetujuanState())
     val state: StateFlow<PersetujuanState> = _state.asStateFlow()
 
+    private var putaran = 0L
+    private var asal: cv.offcash.pos.ui.navigation.Sesi? = null
+
     fun muat() {
+        reset()
+        val giliran = putaran
+        asal = container.sessionManager.sesi.value
         viewModelScope.launch {
             val outletId = container.settingsStore.ambilOutletAktifId()
             val daftar = container.repositori.auth.penyetuju(outletId)
+            if (putaran != giliran) return@launch
             _state.value = PersetujuanState(penyetuju = daftar, terpilih = daftar.singleOrNull())
         }
     }
 
     fun pilih(u: User) {
+        if (_state.value.sedangProses) return
         buffer.bersihkan()
         _state.update { it.copy(terpilih = u, panjangPin = 0, pesan = null) }
     }
@@ -821,6 +830,7 @@ class PersetujuanViewModel(private val container: AppContainer) : ViewModel() {
     fun ok() {
         val u = _state.value.terpilih ?: return
         if (buffer.panjang < 6 || _state.value.sedangProses) return
+        val giliran = putaran
         val pin = buffer.ambilDanBersihkan()
         _state.update { it.copy(sedangProses = true, panjangPin = 0) }
         viewModelScope.launch {
@@ -829,6 +839,8 @@ class PersetujuanViewModel(private val container: AppContainer) : ViewModel() {
             } finally {
                 pin.fill('\u0000')
             }
+            if (giliran != putaran) return@launch
+            if (!aktif()) { reset(); return@launch }
             _state.update {
                 when (hasil) {
                     is AuthRepository.HasilPersetujuan.Disetujui -> it.copy(sedangProses = false, disetujuiOleh = hasil.approver)
@@ -840,7 +852,18 @@ class PersetujuanViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    private fun aktif() = asal != null && container.sessionManager.sesi.value === asal &&
+        container.sessionManager.userIdTerautentikasi() != null
+
+    fun ambil(user: User): Boolean {
+        val sah = aktif() && _state.value.disetujuiOleh === user
+        reset()
+        return sah
+    }
+
     fun reset() {
+        putaran++
+        asal = null
         buffer.bersihkan()
         _state.value = PersetujuanState()
     }

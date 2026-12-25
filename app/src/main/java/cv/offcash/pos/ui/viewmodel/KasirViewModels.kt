@@ -208,7 +208,7 @@ class CartViewModel(private val container: AppContainer) : ViewModel() {
 
     private suspend fun konteks(): Pair<String, String>? {
         val o = settings.outletAktifId.first() ?: return null
-        val u = sesi.sesi.value?.userId ?: return null
+        val u = sesi.userIdTerautentikasi() ?: return null
         return o to u
     }
 
@@ -251,6 +251,14 @@ class CartViewModel(private val container: AppContainer) : ViewModel() {
         tanganiHasil(repo.kasir.keranjang.tambahProduk(o, u, p.id, settings.izinkanStokMinus.first(), jumlah = jumlah, modifier = modifier))
     }
 
+    fun cekBarcode(kode: String, belumAda: (String) -> Unit) = jalankan {
+        if (!RoleGuard.boleh(peran.value, Permission.KELOLA_INVENTORI)) return@jalankan
+        val outlet = konteks()?.first ?: return@jalankan
+        val p = repo.kasir.ambilProdukByBarcode(outlet, kode)
+        if (p == null) belumAda(kode)
+        else _pesan.value = Pesan(R.string.produk_barcode_duplikat)
+    }
+
     /** Barcode gun HID (R48-AC4): tambah langsung dan tampilkan hasilnya. */
     fun tambahBarcodeHid(kode: String, pilih: (Product) -> Unit) = jalankan {
         _pesan.value = when (val h = tambahBarcode(kode)) {
@@ -289,7 +297,7 @@ class CartViewModel(private val container: AppContainer) : ViewModel() {
         return when (val h = repo.kasir.keranjang.tambahProduk(o, u, p.id, settings.izinkanStokMinus.first(),
             jumlah = jumlah, modifier = pilihan?.second)) {
             is HasilKeranjang.Berhasil -> HasilScan.Ditambahkan(p.nama)
-            HasilKeranjang.ProdukTidakTersedia -> HasilScan.TidakDikenal(kode)
+            HasilKeranjang.ProdukTidakTersedia -> HasilScan.Ditolak(Pesan(R.string.kasir_produk_tidak_tersedia))
             else -> HasilScan.Ditolak(pesanKeranjang(h) ?: Pesan(R.string.galat_umum))
         }
     }
@@ -343,7 +351,7 @@ class CartViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Hapus transaksi ditahan (status VOID) + AuditLog dengan nama pengguna (R8-AC4). */
     fun hapusDitahan(heldId: String) {
-        val u = sesi.sesi.value?.userId ?: return
+        val u = sesi.userIdTerautentikasi() ?: return
         if (!RoleGuard.boleh(sesi.peranAktif.value, Permission.TRANSAKSI)) return
         // Scope proses: pembatalan yang dikonfirmasi saat layar ditutup (jeda "Urungkan") tetap tersimpan.
         container.appScope.launch {
@@ -558,7 +566,7 @@ class CheckoutViewModel(
 
     fun splitBayar(nonTunai: Long, metode: MetodeBayar, diterimaTunai: Long) {
         val order = keranjang.value ?: return
-        val kasir = sesi.sesi.value?.userId ?: return
+        val kasir = sesi.userIdTerautentikasi() ?: return
         if (_state.value.sedangProses || metode == MetodeBayar.CASH) return
         _state.update { it.copy(sedangProses = true, pesan = null) }
         viewModelScope.launch {
@@ -654,7 +662,7 @@ class CheckoutViewModel(
      */
     fun catatKasbon(hariTempo: Int?, penyetujuId: String? = null) {
         val order = keranjang.value ?: return
-        val kasir = sesi.sesi.value?.userId ?: return
+        val kasir = sesi.userIdTerautentikasi() ?: return
         if (_state.value.sedangProses) return
         _state.update { it.copy(sedangProses = true, pesan = null, kasbonButuhPersetujuan = null) }
         viewModelScope.launch {
@@ -702,7 +710,7 @@ class CheckoutViewModel(
 
     fun bayar() {
         val order = keranjang.value ?: return
-        val kasir = sesi.sesi.value?.userId ?: return
+        val kasir = sesi.userIdTerautentikasi() ?: return
         val diterima = _state.value.diterima ?: return
         if (_state.value.sedangProses) return
         _state.update { it.copy(sedangProses = true, pesan = null) }
@@ -818,7 +826,7 @@ class CheckoutViewModel(
         penyetujuId: String?,
     ) {
         val order = keranjang.value ?: return
-        val kasir = sesi.sesi.value?.userId ?: return
+        val kasir = sesi.userIdTerautentikasi() ?: return
         if (_state.value.sedangProses) return
         _state.update { it.copy(sedangProses = true, pesan = null) }
         viewModelScope.launch {
@@ -972,7 +980,7 @@ class StrukViewModel(
     fun bolehTandaiRefund(): Boolean = RoleGuard.boleh(sesi.peranAktif.value, Permission.TANDAI_CEK_MUTASI)
 
     fun tandaiRefundTerverifikasi() {
-        val u = sesi.sesi.value?.userId ?: return
+        val u = sesi.userIdTerautentikasi() ?: return
         viewModelScope.launch {
             val h = runCatching { repo.kasir.checkout.tandaiRefundTerverifikasi(orderId, u) }.getOrNull()
             _pesan.value = pesanVoidRetur(h, R.string.refund_terverifikasi_berhasil)
@@ -995,7 +1003,7 @@ class StrukViewModel(
     fun keputusanVoidRetur(): Keputusan = RoleGuard.cek(sesi.peranAktif.value, Permission.VOID_RETUR)
 
     fun void(alasan: String, penyetujuId: String?) {
-        val u = sesi.sesi.value?.userId ?: return
+        val u = sesi.userIdTerautentikasi() ?: return
         viewModelScope.launch {
             val h = runCatching { repo.kasir.checkout.void(orderId, u, penyetujuId, alasan) }.getOrNull()
             if (h is HasilVoidRetur.Berhasil) repo.billMeja.kosongkanMejaUntukOrder(orderId)
@@ -1004,7 +1012,7 @@ class StrukViewModel(
     }
 
     fun retur(qty: Map<String, Int>, alasan: String, penyetujuId: String?) {
-        val u = sesi.sesi.value?.userId ?: return
+        val u = sesi.userIdTerautentikasi() ?: return
         viewModelScope.launch {
             val h = runCatching { repo.kasir.checkout.retur(orderId, u, penyetujuId, qty, alasan) }.getOrNull()
             _pesan.value = pesanVoidRetur(h, R.string.retur_berhasil)
@@ -1013,7 +1021,7 @@ class StrukViewModel(
 
     /** Tukar barang sejenis (R48-AC4), tanpa uang kembali. */
     fun tukar(qty: Map<String, Int>, alasan: String, penyetujuId: String?) {
-        val u = sesi.sesi.value?.userId ?: return
+        val u = sesi.userIdTerautentikasi() ?: return
         viewModelScope.launch {
             val h = runCatching { repo.kasir.checkout.tukar(orderId, u, penyetujuId, qty, alasan) }.getOrNull()
             _pesan.value = pesanVoidRetur(h, R.string.tukar_berhasil)

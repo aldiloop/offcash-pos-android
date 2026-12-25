@@ -136,9 +136,11 @@ fun KatalogKasir(
     /** false di split-pane tablet: keranjang sudah selalu terlihat di panel kanan (R50-AC3). */
     tampilBilahKeranjang: Boolean = true,
     modifier: Modifier = Modifier,
+    tambahDariKode: ((String) -> Unit)? = null,
     katalog: KatalogViewModel = viewModel(factory = KatalogViewModel.Factory),
     cart: CartViewModel = viewModel(factory = CartViewModel.Factory),
 ) {
+    val peran by cart.peran.collectAsStateWithLifecycle()
     val kata by katalog.kata.collectAsStateWithLifecycle()
     val kategori by katalog.kategori.collectAsStateWithLifecycle()
     val terpilih by katalog.kategoriTerpilih.collectAsStateWithLifecycle()
@@ -216,6 +218,10 @@ fun KatalogKasir(
             tambahBesarAktif = { p -> mode == ModeUsaha.RETAIL && p.isiSatuanBesar > 1 },
             onTambahBesar = { p -> cart.tambah(p, satuanBesar = true) },
             modeUsaha = mode,
+            onBaru = if (tambahDariKode != null && cv.offcash.pos.data.RoleGuard.boleh(peran,
+                    cv.offcash.pos.data.Permission.KELOLA_INVENTORI)) {
+                { kode -> cart.cekBarcode(kode, tambahDariKode) }
+            } else null,
         )
     }
 
@@ -268,6 +274,7 @@ internal fun KasirIsi(
     onTambahBesar: (Product) -> Unit,
     modifier: Modifier = Modifier,
     modeUsaha: ModeUsaha = ModeUsaha.RETAIL,
+    onBaru: ((String) -> Unit)? = null,
 ) {
     var urutan by rememberSaveable { mutableStateOf(0) }
     var menuUrut by remember { mutableStateOf(false) }
@@ -449,7 +456,7 @@ internal fun KasirIsi(
 
         Box(Modifier.weight(1f)) {
             if (produkTampil.isEmpty()) {
-                KeadaanKosongKasir(kata, onHapusCari = { hanyaFavorit = false; pilihKategori(null); ubahKata("") })
+                KeadaanKosongKasir(kata, onBaru, onHapusCari = { hanyaFavorit = false; pilihKategori(null); ubahKata("") })
             } else {
                 Column(Modifier.fillMaxSize()) {
                     Text(
@@ -489,7 +496,7 @@ internal fun KasirIsi(
 
 /** Keadaan kosong kasir (design kasir-pencarian-kosong.png): ikon + pesan + aksi hapus cari. */
 @Composable
-private fun KeadaanKosongKasir(kata: String, onHapusCari: () -> Unit) {
+private fun KeadaanKosongKasir(kata: String, onBaru: ((String) -> Unit)?, onHapusCari: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -509,6 +516,9 @@ private fun KeadaanKosongKasir(kata: String, onHapusCari: () -> Unit) {
             modifier = Modifier.padding(vertical = 12.dp),
         )
         if (kata.isNotBlank()) {
+            if (onBaru != null && kata.trim().length <= 64 && cv.offcash.pos.util.DekoderBarcode.barcodeValid(kata)) {
+                androidx.compose.material3.Button(onClick = { onBaru(kata.trim()) }) { Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.barcode_baru_aksi)) }
+            }
             OutlinedButton(onClick = onHapusCari, shape = CircleShape, modifier = Modifier.heightIn(min = 44.dp)) {
                 Text(stringResource(R.string.kasir_hapus_cari))
             }

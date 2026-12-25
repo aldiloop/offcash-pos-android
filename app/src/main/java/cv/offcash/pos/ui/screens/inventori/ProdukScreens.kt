@@ -566,7 +566,8 @@ private fun FormProdukTerhubung(
             hitungHppPorsiProduk(it, ada.caraHitungHpp, ada.hasilBatchPorsi, ada.biayaTenagaKerja, overheadPorsi(ada)).total
         }
     } else null
-    val onSimpan: (IsianProduk, Boolean) -> Unit = { i, bukaResep ->
+    var tertunda by remember(ada?.id) { mutableStateOf<Pair<IsianProduk, Boolean>?>(null) }
+    val simpan: (IsianProduk, Boolean) -> Unit = { i, bukaResep ->
         vm.simpanProduk(
             ada, i.nama, i.hargaJual, i.hpp, i.stok, i.stokMinimum, i.barcode, i.sku,
             i.categoryId, i.tipe, i.lacakStok, i.biayaLain,
@@ -576,6 +577,15 @@ private fun FormProdukTerhubung(
             },
         )
         // Tahan form sampai repo benar-benar berhasil agar input tidak hilang saat ditolak.
+    }
+    val onSimpan: (IsianProduk, Boolean) -> Unit = { i, buka ->
+        if (ada != null && i.hargaJual != ada.hargaJual) tertunda = i to buka else simpan(i, buka)
+    }
+    tertunda?.let { (i, buka) ->
+        cv.offcash.pos.ui.screens.auth.PinUlang("Konfirmasi perubahan harga", { tertunda = null }) {
+            tertunda = null
+            simpan(i, buka)
+        }
     }
     if (tertanam) {
         // key: isian form direset saat produk lain dipilih.

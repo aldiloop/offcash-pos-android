@@ -150,6 +150,27 @@ interface PromoDao {
 
 @Dao
 interface SyncDao {
+    @Query("UPDATE vouchers SET syncStatus = 'SYNCED' WHERE id = :id AND updatedAt = :updatedAt AND syncStatus = 'PENDING'")
+    suspend fun tandaiVoucherSynced(id: String, updatedAt: Long)
+
+    @Query("UPDATE promos SET syncStatus = 'SYNCED' WHERE id = :id AND updatedAt = :updatedAt AND syncStatus = 'PENDING'")
+    suspend fun tandaiPromoSynced(id: String, updatedAt: Long)
+
+    @Query("UPDATE expenses SET syncStatus = 'SYNCED' WHERE id = :id AND updatedAt = :updatedAt AND syncStatus = 'PENDING'")
+    suspend fun tandaiExpenseSynced(id: String, updatedAt: Long)
+
+    @Query("UPDATE shifts SET syncStatus = 'SYNCED' WHERE id = :id AND updatedAt = :updatedAt AND syncStatus = 'PENDING'")
+    suspend fun tandaiShiftSynced(id: String, updatedAt: Long)
+
+    @Query("UPDATE purchase_order_items SET syncStatus = 'SYNCED' WHERE id = :id AND updatedAt = :updatedAt AND syncStatus = 'PENDING'")
+    suspend fun tandaiPurchaseOrderItemSynced(id: String, updatedAt: Long)
+
+    @Query("UPDATE purchase_orders SET syncStatus = 'SYNCED' WHERE id = :id AND updatedAt = :updatedAt AND syncStatus = 'PENDING'")
+    suspend fun tandaiPurchaseOrderSynced(id: String, updatedAt: Long)
+
+    @Query("UPDATE suppliers SET syncStatus = 'SYNCED' WHERE id = :id AND updatedAt = :updatedAt AND syncStatus = 'PENDING'")
+    suspend fun tandaiSupplierSynced(id: String, updatedAt: Long)
+
     @Insert
     suspend fun antrekan(item: SyncQueue): Long
 

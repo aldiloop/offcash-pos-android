@@ -303,11 +303,13 @@ fun DialogPersetujuanManager(
     vm: PersetujuanViewModel = viewModel(key = "persetujuan-manager", factory = PersetujuanViewModel.Factory),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { vm.muat() }
+    androidx.compose.runtime.DisposableEffect(vm) {
+        vm.muat()
+        onDispose { vm.reset() }
+    }
     LaunchedEffect(s.disetujuiOleh) {
         s.disetujuiOleh?.let {
-            vm.reset()
-            onDisetujui(it)
+            if (vm.ambil(it)) onDisetujui(it)
         }
     }
     DialogPin(

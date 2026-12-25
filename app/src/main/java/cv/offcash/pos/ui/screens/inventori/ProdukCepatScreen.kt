@@ -32,19 +32,43 @@ fun ProdukCepatScreen(
     onKembali: () -> Unit,
     vm: ProdukViewModel = viewModel(factory = ProdukViewModel.Factory),
 ) {
+    val sedang by vm.sedangMenyimpan.collectAsStateWithLifecycle()
+    val pesan by vm.pesan.collectAsStateWithLifecycle()
+    val konteks = LocalContext.current
+    FormProdukCepat(barcodeAwal, sedang, pesan, onKembali) { nama, harga, modal, stok, barcode ->
+        vm.simpanProduk(
+            ada = null, nama = nama, hargaJual = harga,
+            hpp = modal, stok = stok,
+            stokMinimum = 0, barcode = barcode.trim(), sku = null, categoryId = null,
+            tipe = TipeProduk.RETAIL, lacakStok = true, biayaLain = 0L,
+            setelahTersimpan = {
+                android.widget.Toast.makeText(konteks, R.string.scan_produk_cepat_tersimpan,
+                    android.widget.Toast.LENGTH_SHORT).show()
+                onKembali()
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FormProdukCepat(
+    barcodeAwal: String,
+    sedang: Boolean,
+    pesan: cv.offcash.pos.ui.screens.auth.Pesan?,
+    onKembali: () -> Unit,
+    simpan: (String, Long, Long, Int, String) -> Unit,
+) {
     var nama by rememberSaveable { mutableStateOf("") }
     var harga by rememberSaveable { mutableStateOf("") }
     var stok by rememberSaveable { mutableStateOf("0") }
     var modal by rememberSaveable { mutableStateOf("") }
     var barcode by rememberSaveable(barcodeAwal) { mutableStateOf(barcodeAwal) }
-    val sedang by vm.sedangMenyimpan.collectAsStateWithLifecycle()
-    val pesan by vm.pesan.collectAsStateWithLifecycle()
-    val valid = nama.isNotBlank() && harga.toLongOrNull()?.let { it > 0 && it <= 10_000_000_000L } == true &&
+    val valid = nama.trim().length in 1..60 && harga.toLongOrNull()?.let { it > 0 && it <= 10_000_000_000L } == true &&
         stok.toIntOrNull()?.let { it in 0..1_000_000_000 } == true &&
         (modal.isBlank() || modal.toLongOrNull()?.let { it in 0L..10_000_000_000L } == true) &&
         DekoderBarcode.barcodeValid(barcode) && barcode.length <= 64
     BackHandler(enabled = sedang) {}
-    val konteks = LocalContext.current
     Scaffold(
         topBar = {
             TopAppBar(
@@ -61,17 +85,7 @@ fun ProdukCepatScreen(
                 Button(
                     enabled = valid && !sedang,
                     onClick = {
-                        vm.simpanProduk(
-                            ada = null, nama = nama, hargaJual = harga.toLongOrNull() ?: return@Button,
-                            hpp = modal.toLongOrNull() ?: 0L, stok = stok.toIntOrNull() ?: return@Button,
-                            stokMinimum = 0, barcode = barcode.trim(), sku = null, categoryId = null,
-                            tipe = TipeProduk.RETAIL, lacakStok = true, biayaLain = 0L,
-                            setelahTersimpan = {
-                                android.widget.Toast.makeText(konteks, R.string.scan_produk_cepat_tersimpan,
-                                    android.widget.Toast.LENGTH_SHORT).show()
-                                onKembali()
-                            },
-                        )
+                        simpan(nama.trim(), harga.toLong(), modal.toLongOrNull() ?: 0L, stok.toInt(), barcode.trim())
                     },
                     modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp),
                 ) { Text(stringResource(R.string.simpan)) }
@@ -83,17 +97,17 @@ fun ProdukCepatScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.scan_produk_cepat_info), style = MaterialTheme.typography.bodyMedium)
-            OutlinedTextField(barcode, { barcode = it.take(64) }, modifier = Modifier.fillMaxWidth(),
+            OutlinedTextField(barcode, { barcode = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.produk_barcode)) }, singleLine = true, enabled = !sedang)
             OutlinedTextField(nama, { nama = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.produk_nama)) }, singleLine = true, enabled = !sedang)
-            OutlinedTextField(harga, { harga = it.filter(Char::isDigit).take(11) }, modifier = Modifier.fillMaxWidth(),
+            OutlinedTextField(harga, { harga = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.produk_harga_jual)) }, singleLine = true, enabled = !sedang,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-            OutlinedTextField(stok, { stok = it.filter(Char::isDigit).take(10) }, modifier = Modifier.fillMaxWidth(),
+            OutlinedTextField(stok, { stok = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.scan_produk_cepat_stock)) }, singleLine = true, enabled = !sedang,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-            OutlinedTextField(modal, { modal = it.filter(Char::isDigit).take(11) }, modifier = Modifier.fillMaxWidth(),
+            OutlinedTextField(modal, { modal = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.scan_produk_cepat_hpp)) }, singleLine = true, enabled = !sedang,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             pesan?.let { Text(teksPesan(it), color = if (it.galat) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }

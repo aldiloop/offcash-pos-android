@@ -98,4 +98,28 @@ class PaketDataStoreTest {
             assertTrue(s.premium())
         } finally { scope.coroutineContext.job.cancelAndJoin() }
     }
+
+    @Test fun metadataUlangAmanDanTidakMenghidupkanSync() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        try {
+            val db = PreferenceDataStoreFactory.create(scope = scope) { temp.root.resolve("meta.preferences_pb") }
+            val s = SettingsStore(db, "hp", pk, false, true)
+            assertEquals(15, s.timeoutSesiMenit.first())
+            s.setTimeoutSesiMenit(0)
+            s.setSyncAktif(true)
+            repeat(2) { s.terapkanMetadata("12345|RETAIL|toko") }
+            assertFalse(s.syncAktif.first())
+            assertEquals("toko", s.outletAktifId.first())
+            assertEquals(12345L, s.backupTerakhir.first())
+            assertTrue(s.onboardingSelesai.first())
+            assertEquals(0, s.timeoutSesiMenit.first())
+            assertTrue(runCatching { s.terapkanMetadata("0|tidak_valid|lain") }.isFailure)
+            assertEquals("toko", s.outletAktifId.first())
+        } finally { scope.cancel() }
+    }
+
+    @Test fun driveTanpaKonfigurasiTertutup() {
+        if (cv.offcash.pos.BuildConfig.DRIVE_CLIENT.isEmpty() || cv.offcash.pos.BuildConfig.IS_DEMO)
+            assertFalse(cv.offcash.pos.backup.DriveBackup.aktif)
+    }
 }

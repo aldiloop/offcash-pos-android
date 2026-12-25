@@ -385,6 +385,13 @@ fun StrukScreen(
         }
     }
 
+    var pinSendiri by remember { mutableStateOf<(() -> Unit)?>(null) }
+    pinSendiri?.let { aksi ->
+        cv.offcash.pos.ui.screens.auth.PinUlang("Konfirmasi pembatalan atau retur", { pinSendiri = null }) {
+            pinSendiri = null
+            aksi()
+        }
+    }
     if (dialogVoid) {
         val nomorVoid = order?.nomorStruk.orEmpty()
         val totalVoid = data?.total ?: order?.total ?: 0L
@@ -393,7 +400,7 @@ fun StrukScreen(
             pesan = stringResource(R.string.void_pesan_spesifik, nomorVoid, RupiahFormatter.format(totalVoid)),
             onKonfirmasi = { alasan ->
                 dialogVoid = false
-                if (vm.keputusanVoidRetur() == Keputusan.DIIZINKAN) vm.void(alasan, null)
+                if (vm.keputusanVoidRetur() == Keputusan.DIIZINKAN) pinSendiri = { vm.void(alasan, null) }
                 else { alasanTertunda = alasan; minta = AksiTerbatas.VOID }
             },
             onBatal = { dialogVoid = false },
@@ -409,8 +416,8 @@ fun StrukScreen(
                 // Retur/tukar wajib PIN Pemilik bila pelaku bukan Pemilik (R48-AC4).
                 when {
                     !vm.pemilik() -> { qtyTertunda = qty; alasanTertunda = alasan; minta = if (tukar) AksiTerbatas.TUKAR else AksiTerbatas.RETUR }
-                    tukar -> vm.tukar(qty, alasan, null)
-                    else -> vm.retur(qty, alasan, null)
+                    tukar -> pinSendiri = { vm.tukar(qty, alasan, null) }
+                    else -> pinSendiri = { vm.retur(qty, alasan, null) }
                 }
             },
             onBatal = { dialogRetur = false },

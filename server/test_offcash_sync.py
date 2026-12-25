@@ -121,4 +121,32 @@ class SyncTest(unittest.TestCase):
         self.assertNotIn(self.a["token"],raw)
         self.assertNotIn(i["code"],raw)
 
+    def test_primary_only_revoke_and_cancel_invites(self):
+        self.seed()
+        _,paired=self.redeem(self.invite())
+        another=self.invite()
+        def revoke(owner,device,code):
+            return self.req("POST","/v1/pairing/revoke",owner,device,{"deviceCode":code})[0]
+        short=paired["deviceCode"]
+        self.assertEqual(revoke(paired,"hp-dua",short),403)
+        self.assertEqual(revoke(self.b,"hp-b",short),404)
+        self.assertEqual(revoke(self.a,self.dev,self.a["deviceCode"]),404)
+        self.assertEqual(revoke(self.a,self.dev,short),200)
+        self.assertEqual(self.req("GET","/v1/health",paired,"hp-dua")[0],401)
+        self.assertEqual(self.redeem(another,"hp-lain")[0],404)
+
+    def test_secondary_cannot_create_outlets_or_change_users(self):
+        self.seed()
+        _,paired=self.redeem(self.invite())
+        items=[self.change("outlets","B","B"),self.change("users","u",""),self.change("products","p","B")]
+        self.assertEqual(len(self.push(items,paired,"hp-dua")[1]["rejected"]),3)
+
+    def test_divergent_older_change_not_acknowledged(self):
+        self.seed()
+        c=self.change("products","p","out-A",nama="A")
+        self.push([c])
+        c["updatedAt"]-=1
+        c["payload"]["nama"]="B"
+        self.assertEqual(self.push([c])[1]["accepted"],[])
+
 if __name__=="__main__": unittest.main()

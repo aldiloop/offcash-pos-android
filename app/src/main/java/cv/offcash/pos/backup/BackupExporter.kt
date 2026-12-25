@@ -38,6 +38,7 @@ class BackupExporter(
     suspend fun ekspor(
         tujuan: OutputStream,
         password: CharArray,
+        drive: Boolean = false,
         progres: (Float) -> Unit = {},
     ): ManifestBackup = withContext(Dispatchers.IO) {
         val db = databaseManager.database ?: error("Database belum dibuka")
@@ -54,14 +55,15 @@ class BackupExporter(
                     var ditulis = 0L
                     for (t in tabel) {
                         penulis.mulaiTabel(t.keSkema())
-                        SkemaDb.bacaBaris(sdb, t) { nilai ->
+                        // Antrean bersifat lokal dan dapat menyertakan pesan galat server.
+                        if (!drive || t.nama !in setOf("sync_queue", "sync_cursor", "sync_cursors")) SkemaDb.bacaBaris(sdb, t) { nilai ->
                             penulis.tulisBaris(nilai)
                             ditulis++
                             if (ditulis % 500L == 0L) progres(ditulis.toFloat() / total)
                         }
                         penulis.selesaiTabel()
                     }
-                    penulis.tulisRahasia(kredensial.rahasiaUntukBackup(idPengguna(sdb)))
+                    penulis.tulisRahasia(if (drive) emptyMap() else kredensial.rahasiaUntukBackup(idPengguna(sdb)))
                     penulis.selesai(versiApp, daftarOutlet(sdb))
                 }
             )

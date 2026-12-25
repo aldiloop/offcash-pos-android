@@ -152,7 +152,9 @@ class ProdukViewModel(private val container: AppContainer) : ViewModel() {
                     ada, nama, hargaJual, hpp, stok, stokMinimum, barcode, sku,
                     categoryId, tipe, lacakStok, biayaLain, setelahTersimpan,
                 )
-            } finally {
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { _pesan.value = Pesan(R.string.galat_umum) }
+            finally {
                 _sedangMenyimpan.value = false
             }
         }
@@ -174,8 +176,18 @@ class ProdukViewModel(private val container: AppContainer) : ViewModel() {
         biayaLain: Long,
         setelahTersimpan: ((String) -> Unit)?,
     ) {
+        val sesi = container.sessionManager
+        if (sesi.userIdTerautentikasi() == null ||
+            !cv.offcash.pos.data.RoleGuard.boleh(sesi.peranAktif.value, cv.offcash.pos.data.Permission.KELOLA_INVENTORI)) {
+            _pesan.value = Pesan(R.string.akses_ditolak_pesan)
+            return
+        }
         val outlet = settings.outletAktifId.first()
             ?: container.repositori.db.outletDao().ambilPertama()?.id ?: return
+        if (ada == null && !barcode.isNullOrBlank() && repo.kasir.ambilProdukByBarcode(outlet, barcode) != null) {
+            _pesan.value = Pesan(R.string.produk_barcode_duplikat)
+            return
+        }
         // Product.categoryId non-null: tanpa kategori dipilih, pakai kategori pertama,
         // atau buat kategori "Umum" bila belum ada (T14.2).
         val katId = categoryId ?: run {

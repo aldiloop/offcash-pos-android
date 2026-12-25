@@ -24,7 +24,7 @@ data class BarisHarga(
     val diskonItem: Long = 0,
 ) {
     /** Nilai baris setelah diskon item, minimal 0. */
-    val nilai: Long get() = (harga * qty - diskonItem).coerceAtLeast(0)
+    val nilai: Long get() = Math.subtractExact(Math.multiplyExact(harga, qty.toLong()), diskonItem).coerceAtLeast(0)
 }
 
 /** Rincian hasil hitung; disalin ke kolom Order (subtotal, diskonPromo, …, total). */
@@ -89,7 +89,7 @@ class PriceCalculator(
 
     fun hitung(baris: List<BarisHarga>): RincianHarga {
         val aktif = baris.filter { it.qty > 0 }
-        val subtotal = aktif.sumOf { it.nilai }
+        val subtotal = aktif.fold(0L) { acc, barisHarga -> Math.addExact(acc, barisHarga.nilai) }
         var sisa = subtotal
         fun terapkan(langkah: LangkahPotongan): Long {
             val p = langkah.potongan(aktif, sisa).coerceIn(0L, sisa)
@@ -102,10 +102,12 @@ class PriceCalculator(
         val p3 = terapkan(voucher)
         val p4 = terapkan(poin)
         // R45: service lalu pajak, setelah semua potongan.
-        val service = sisa * biaya.servicePersen / 100
-        val pajak = (sisa + service) * biaya.pajakPersen / 100
+        fun persen(n: Long, p: Int) = n / 100 * p + n % 100 * p / 100
+        val service = persen(sisa, biaya.servicePersen)
+        val pajak = persen(Math.addExact(sisa, service), biaya.pajakPersen)
+        val dasar = Math.addExact(Math.addExact(sisa, service), pajak)
         // R48-AC3: pembulatan total terakhir (contoh ke Rp100/Rp500 terdekat).
-        val bulat = Pembulatan.selisih(sisa + service + pajak, biaya.pembulatan)
+        val bulat = Pembulatan.selisih(dasar, biaya.pembulatan)
         return RincianHarga(
             subtotal = subtotal,
             potonganPromo = p1,
@@ -115,7 +117,7 @@ class PriceCalculator(
             service = service,
             pajak = pajak,
             pembulatan = bulat,
-            total = sisa + service + pajak + bulat,
+            total = Math.addExact(dasar, bulat),
         )
     }
 
@@ -129,6 +131,7 @@ class PriceCalculator(
          */
         fun proporsi(nilai: Long, total: Long, subtotal: Long): Long {
             if (subtotal <= 0 || nilai <= 0 || total <= 0) return 0
+            if (nilai >= subtotal) return total
             return (java.math.BigInteger.valueOf(nilai) * java.math.BigInteger.valueOf(total) /
                 java.math.BigInteger.valueOf(subtotal)).toLong().coerceAtMost(total)
         }

@@ -19,7 +19,7 @@ data class Sesi(val userId: String, val nama: String, val peran: Peran, val outl
 /**
  * Sesi login (T5.5, R25-AC5). Satu instance per proses (AppContainer).
  *
- * - Kunci otomatis setelah tidak ada sentuhan selama timeout (default 5 menit, dari SettingsStore).
+ * - Kunci otomatis setelah tidak ada sentuhan selama timeout (default 15 menit, dari SettingsStore).
  * - Kunci TIDAK menghapus sesi maupun layar di bawahnya: MainActivity menampilkan layar PIN di
  *   atas NavHost sehingga keranjang dan isian layar tetap ada.
  * - [keluar] menghapus sesi (contoh setelah restore backup, R38-AC9); navigasi kembali ke login.
@@ -52,7 +52,11 @@ class SessionManager(
 
     init {
         scope.launch {
-            timeoutMenit.collect { menit -> timeoutMs = menit.coerceIn(1, 120) * 60_000L }
+            timeoutMenit.collect { menit -> timeoutMs = when (menit) {
+                0 -> Long.MAX_VALUE
+                in 1..120 -> menit * 60_000L
+                else -> TIMEOUT_DEFAULT_MS
+            } }
         }
     }
 
@@ -60,7 +64,7 @@ class SessionManager(
         _sesi.value = Sesi(user.id, user.nama, user.peran, user.outletId)
         _peran.value = user.peran
         _terkunci.value = false
-        catatAktivitas()
+        aktivitasTerakhir = jamMonoton.sekarang()
         mulaiPemantau()
     }
 
@@ -68,12 +72,26 @@ class SessionManager(
      * Identitas pelaku untuk otorisasi di repository (perbaikan C-01): id pengguna yang login
      * lewat verifikasi PIN dan sesinya tidak terkunci; null bila tanpa sesi atau terkunci.
      */
-    fun userIdTerautentikasi(): String? = _sesi.value?.userId?.takeIf { !_terkunci.value }
+    fun userIdTerautentikasi(): String? {
+        periksaTimeout()
+        return _sesi.value?.userId?.takeIf { !_terkunci.value }
+    }
+
+    fun masihAktif(awal: Sesi, user: User): Boolean =
+        userIdTerautentikasi() == awal.userId && _sesi.value === awal && cocok(awal, user)
+
+    private fun cocok(awal: Sesi, user: User) = user.id == awal.userId && user.peran == awal.peran &&
+        user.outletId == awal.outletId && user.aktif && user.deletedAt == null
+
+    fun bukaSetelahPin(awal: Sesi, user: User) {
+        if (_sesi.value !== awal || !_terkunci.value) return
+        if (cocok(awal, user)) bukaKunci() else keluar()
+    }
 
     /** Buka kunci setelah PIN pengguna yang sama cocok. */
-    fun bukaKunci() {
+    private fun bukaKunci() {
         _terkunci.value = false
-        catatAktivitas()
+        aktivitasTerakhir = jamMonoton.sekarang()
     }
 
     fun kunciSekarang() {
@@ -88,9 +106,11 @@ class SessionManager(
         _terkunci.value = false
     }
 
-    /** Dipanggil setiap interaksi pengguna (MainActivity.onUserInteraction). Murah: satu tulis. */
+    /** Dipanggil setiap interaksi pengguna (MainActivity.onUserInteraction). Periksa sebelum memperbarui waktu agar sentuhan terlambat tidak memperpanjang sesi. */
     fun catatAktivitas() {
-        aktivitasTerakhir = jamMonoton.sekarang()
+        if (_sesi.value == null || _terkunci.value) return
+        val t = jamMonoton.sekarang()
+        if (harusDikunci(t)) kunciSekarang() else aktivitasTerakhir = t
     }
 
     /** Kunci bila sudah melewati timeout. Dipanggil berkala dan saat aplikasi kembali ke depan. */
@@ -100,7 +120,7 @@ class SessionManager(
         }
     }
 
-    internal fun harusDikunci(sekarang: Long): Boolean = sekarang - aktivitasTerakhir >= timeoutMs
+    internal fun harusDikunci(sekarang: Long): Boolean = sekarang < aktivitasTerakhir || sekarang - aktivitasTerakhir >= timeoutMs
 
     private fun mulaiPemantau() {
         pemantau?.cancel()
@@ -113,7 +133,7 @@ class SessionManager(
     }
 
     companion object {
-        const val TIMEOUT_DEFAULT_MS = 5 * 60_000L
+        const val TIMEOUT_DEFAULT_MS = 15 * 60_000L
         private const val INTERVAL_PERIKSA_MS = 5_000L
     }
 }

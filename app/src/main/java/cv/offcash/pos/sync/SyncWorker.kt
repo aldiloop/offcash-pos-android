@@ -1,5 +1,7 @@
 package cv.offcash.pos.sync
 
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -63,6 +65,13 @@ class RoomAksesAntrean(private val db: AppDatabase) : AksesAntrean {
             PayloadSync.CUSTOMER -> db.pelangganDao().tandaiPelangganSynced(entityId, updatedAt)
             PayloadSync.POINT_LEDGER -> db.pelangganDao().tandaiLedgerSynced(entityId, updatedAt)
             PayloadSync.USER -> db.userDao().tandaiSynced(entityId, updatedAt)
+            PayloadSync.SUPPLIER -> dao.tandaiSupplierSynced(entityId, updatedAt)
+            PayloadSync.PURCHASE_ORDER -> dao.tandaiPurchaseOrderSynced(entityId, updatedAt)
+            PayloadSync.PURCHASE_ORDER_ITEM -> dao.tandaiPurchaseOrderItemSynced(entityId, updatedAt)
+            PayloadSync.SHIFT -> dao.tandaiShiftSynced(entityId, updatedAt)
+            PayloadSync.EXPENSE -> dao.tandaiExpenseSynced(entityId, updatedAt)
+            PayloadSync.PROMO -> dao.tandaiPromoSynced(entityId, updatedAt)
+            PayloadSync.VOUCHER -> dao.tandaiVoucherSynced(entityId, updatedAt)
             // Tipe tak dikenal (misal dari versi lama): abaikan, antrean tetap dihapus karena
             // server sudah menerimanya — jangan gagalkan seluruh batch karenanya.
             else -> Unit
@@ -115,7 +124,10 @@ class PemrosesAntrean(
         fun ringkas(dilewati: Boolean = false, gagalSementara: Boolean = false, tokenDitolak: Boolean = false) =
             RingkasanProses(terkirim, dilewati, gagalSementara, ditolak, tokenDitolak)
         while (true) {
-            val batch = akses.ambilBatch(BATAS_BATCH)
+            // Jawaban server hanya merujuk entityId. Jangan campur dua revisi
+            // atau tipe dengan ID sama dalam request yang sama.
+            val ids = HashSet<String>()
+            val batch = akses.ambilBatch(BATAS_BATCH).takeWhile { ids.add(it.entityId) }
             if (batch.isEmpty()) return ringkas()
             if (batch.any { it.id in sudahDiproses }) return ringkas(gagalSementara = true)
             batch.forEach { sudahDiproses += it.id }
@@ -197,10 +209,17 @@ class SyncWorker(appContext: Context, params: WorkerParameters) : CoroutineWorke
 
     override suspend fun doWork(): Result {
         val container = (applicationContext as OffCashPosApp).container
+        return container.kunciPertukaran.withLock { satuSiklus(container) }
+    }
+
+    private suspend fun satuSiklus(container: cv.offcash.pos.AppContainer): Result {
+        if (!container.settingsStore.syncAktif.first()) return Result.success()
         container.penjagaAktivasi.catatWaktuTertinggi()
         if (!container.settingsStore.premium()) return Result.success()
         val status = container.databaseManager.buka()
         val db = (status as? DatabaseManager.Status.Siap)?.db ?: return Result.success()
+        if (!container.settingsStore.syncAktif.first()) return Result.success()
+        container.terapkanSyncSekarang()
         val api = PenyediaSyncApi.api
         val akses = RoomAksesAntrean(db)
         val ringkasan = try {
@@ -217,7 +236,7 @@ class SyncWorker(appContext: Context, params: WorkerParameters) : CoroutineWorke
         var pullDiterapkan = 0
         // Pull (T10A.4): hanya bila ada server aktif; push dulu, lalu pull per outlet sampai
         // hasMore=false (R43-AC2). NoOp tidak pull.
-        if (api is RestSyncApi && !tokenDitolak) {
+        if (api is RestSyncApi && !tokenDitolak && !gagalSementara) {
             try {
                 val pull = SiklusPull(api, PenerapPull(db)).jalankan()
                 pullDiterapkan = pull.diterapkan
@@ -228,6 +247,10 @@ class SyncWorker(appContext: Context, params: WorkerParameters) : CoroutineWorke
             } catch (e: Exception) {
                 gagalSementara = true
             }
+        }
+        if (tokenDitolak) {
+            container.settingsStore.setSyncAktif(false)
+            container.terapkanSyncSekarang()
         }
         val sekarang = System.currentTimeMillis()
         if (ringkasan.terkirim > 0 || pullDiterapkan > 0) {

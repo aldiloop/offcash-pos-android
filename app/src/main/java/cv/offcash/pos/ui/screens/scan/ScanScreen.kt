@@ -104,6 +104,7 @@ fun ScanScreen(
     var status by remember { mutableStateOf(StatusIzin.BELUM_DICEK) }
     var hasil by remember { mutableStateOf<Pesan?>(null) }
     var tidakDikenal by rememberSaveable { mutableStateOf<String?>(null) }
+    var jeda by rememberSaveable { mutableStateOf(false) }
     var manual by rememberSaveable { mutableStateOf("") }
     var sedangProses by remember { mutableStateOf(false) }
     val nada = remember { runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70) }.getOrNull() }
@@ -135,6 +136,7 @@ fun ScanScreen(
     fun proses(kode: String, dariManual: Boolean = false,
         pilihan: Pair<cv.offcash.pos.data.Product, cv.offcash.pos.util.PilihModifier.Hasil?>? = null, jumlah: Int = 1) {
         val bersih = kode.trim()
+        if (!dariManual && (jeda || manual.isNotEmpty())) return
         if (sedangProses || tidakDikenal != null || opsi != null) return
         if (!DekoderBarcode.barcodeValid(bersih)) {
             if (dariManual) hasil = Pesan(R.string.scan_invalid)
@@ -205,7 +207,9 @@ fun ScanScreen(
                         .background(Color.Black),
                     contentAlignment = Alignment.Center,
                 ) {
-                    BarcodeScanner(
+                    if (jeda) {
+                        Button(onClick = { jeda = false }) { Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.barcode_lanjut)) }
+                    } else BarcodeScanner(
                         onKode = { proses(it) },
                         modifier = Modifier.fillMaxSize(),
                         onGalat = { hasil = Pesan(R.string.scan_camera_error) },
@@ -216,7 +220,7 @@ fun ScanScreen(
                         shape = RoundedCornerShape(50),
                     ) {
                         Text(
-                            stringResource(R.string.scan_aktif),
+                            if (jeda) "Scan dijeda" else stringResource(R.string.scan_aktif),
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             color = Color.White,
                             style = MaterialTheme.typography.labelLarge,
@@ -300,7 +304,7 @@ fun ScanScreen(
             },
             confirmButton = {
                 if (bolehTambah) {
-                    Button(onClick = { tidakDikenal = null; manual = ""; onTambahProduk(kode) }) {
+                    Button(onClick = { jeda = true; tidakDikenal = null; manual = ""; onTambahProduk(kode) }) {
                         Text(stringResource(R.string.scan_tambah_produk_baru))
                     }
                 }

@@ -121,12 +121,14 @@ class MainActivity : ComponentActivity() {
                             val terkunci by sessionManager.terkunci.collectAsState()
                             val aktif = sesi
                             val tertutup = terkunci && aktif != null
-                            Box(Modifier.fillMaxSize()) {
-                                // Saat terkunci, isi di bawah tidak terbaca pembaca layar.
-                                Box(if (tertutup) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize()) {
+                            // Lepaskan pula Dialog, kamera dan callback sensitif selama terkunci.
+                            val layar = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                            if (tertutup && aktif != null) {
+                                KunciSesiOverlay(namaPengguna = aktif.nama)
+                            } else {
+                                layar.SaveableStateProvider("navigasi") {
                                     PosNavHost(ruteAwal = s.ruteAwal, sesi = sessionManager)
                                 }
-                                if (terkunci && aktif != null) KunciSesiOverlay(namaPengguna = aktif.nama)
                             }
                         }
                     }

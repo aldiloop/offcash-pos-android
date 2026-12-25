@@ -101,9 +101,9 @@ class PenerapPullTest {
         val mutasiA = StockMovement(id = "mA", outletId = "o1", productId = "p1", jenis = JenisMutasiStok.SALE, qty = -3, refId = "oA", createdAt = 1000L, updatedAt = 1000L)
         val mutasiB = StockMovement(id = "mB", outletId = "o1", productId = "p1", jenis = JenisMutasiStok.SALE, qty = -4, refId = "oB", createdAt = 1000L, updatedAt = 1000L)
         dbA.stokDao().insert(mutasiA)
-        dbA.produkDao().setStok("p1", 7, 1000L)
+        dbA.produkDao().setStok("p1", 7)
         dbB.stokDao().insert(mutasiB)
-        dbB.produkDao().setStok("p1", 6, 1000L)
+        dbB.produkDao().setStok("p1", 6)
 
         // A push, B pull perubahan A → stok B = 10 − 3 − 4 = 3.
         val httpA = HttpClientPalsu()

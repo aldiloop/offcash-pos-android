@@ -281,6 +281,29 @@ class SettingsStore(
         )
     }
 
+    /** Satu transaksi DataStore, aman diulang saat proses mati setelah komit SQLCipher. */
+    internal suspend fun terapkanMetadata(teks: String) {
+        val bagian = teks.split('|', limit = 3)
+        val waktu = bagian[0].toLong()
+        val mode = ModeUsaha.valueOf(bagian[1])
+        val id = bagian[2].also { require(it.isNotBlank()) }
+        dataStore.edit {
+            it[OUTLET_AKTIF] = id
+            it[MODE] = mode.name
+            it[ONBOARDING_SELESAI] = true
+            it[BACKUP_TERAKHIR] = waktu
+            it.remove(PENGINGAT_TUNDA)
+            it[HPP_LENGKAP_SELESAI] = false
+            it[SYNC_AKTIF] = false
+            it[SYNC_PERANGKAT_TAMBAHAN] = false
+            it.remove(SYNC_TERAKHIR)
+            it.remove(SYNC_URL)
+            it.remove(SYNC_KODE)
+            it.remove(SYNC_STATUS)
+            it.remove(SYNC_DITOLAK)
+        }
+    }
+
     suspend fun setBackupTerakhir(waktu: Long) {
         dataStore.edit {
             it[BACKUP_TERAKHIR] = waktu
@@ -406,7 +429,7 @@ class SettingsStore(
     }
 
     suspend fun setTimeoutSesiMenit(menit: Int) {
-        require(menit in 1..120) { "Timeout sesi 1–120 menit" }
+        require(menit in 0..120) { "Timeout sesi 0–120 menit" }
         dataStore.edit { it[TIMEOUT_SESI] = menit }
     }
 
@@ -530,7 +553,7 @@ class SettingsStore(
     companion object {
         private val STRUK_NAMA_KASIR = stringPreferencesKey("struk_nama_kasir")
         private val STRUK_PESAN_BAWAH = stringPreferencesKey("struk_pesan_bawah")
-        const val TIMEOUT_SESI_DEFAULT = 5
+        const val TIMEOUT_SESI_DEFAULT = 15
         /** Batas default konfirmasi manual (R39-AC8). */
         const val BATAS_MANUAL_DEFAULT = 500_000L
         /** Keputusan Owner 3: total kasbon aktif per pelanggan tanpa persetujuan Manager. */

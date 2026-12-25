@@ -129,7 +129,7 @@ class MejaDanStokIntegritasTest {
     fun h05EditHargaDenganFormBasiTidakMenimpaStok() = runBlocking {
         val (repo, d) = siapkan()
         val diForm = d.produkDao().ambil("p1")!!
-        d.produkDao().tambahStok("p1", -3, 3L) // terjual saat form terbuka
+        d.produkDao().tambahStok("p1", -3) // terjual saat form terbuka
         assertEquals(HasilSimpan.Berhasil, repo.produk.simpanProdukLengkap(diForm.copy(hargaJual = 55_000, stok = 10)))
         val p = d.produkDao().ambil("p1")!!
         assertEquals(7, p.stok)

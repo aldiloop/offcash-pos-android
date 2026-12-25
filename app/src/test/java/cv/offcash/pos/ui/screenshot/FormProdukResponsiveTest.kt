@@ -55,4 +55,31 @@ class FormProdukResponsiveTest {
         assertTrue(modal.fetchSemanticsNode().boundsInRoot.top > harga.fetchSemanticsNode().boundsInRoot.top)
         compose.rekam("form-produk-font-besar")
     }
+
+    @Test fun tambahCepatDenganBarcode() {
+        val hasil = mutableListOf<List<Any>>()
+        compose.setContent {
+            OffCashPosTheme {
+                CompositionLocalProvider(LocalDensity provides Density(1f, 1.4f)) {
+                    cv.offcash.pos.ui.screens.inventori.FormProdukCepat("8997225843067", false, null, {}) {
+                            nama, harga, modal, stok, barcode ->
+                        hasil.add(listOf(nama, harga, modal, stok, barcode))
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("8997225843067").performScrollTo().assertIsDisplayed()
+        val input = compose.onAllNodes(hasSetTextAction())
+        input[1].performScrollTo().performTextReplacement("Kopi")
+        input[2].performScrollTo().performTextReplacement("10000000001")
+        val simpan = compose.onNodeWithText("Simpan")
+        simpan.assertIsNotEnabled()
+        input[2].performTextReplacement("12500")
+        input[3].performScrollTo().performTextReplacement("4")
+        simpan.assertIsDisplayed().assertIsEnabled()
+        compose.rekam("produk-cepat-barcode")
+        assertTrue(hasil.isEmpty())
+        simpan.performClick()
+        compose.runOnIdle { assertEquals(listOf("Kopi", 12500L, 0L, 4, "8997225843067"), hasil.single()) }
+    }
 }
