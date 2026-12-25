@@ -390,12 +390,9 @@ fun PosNavHost(
             PrinterScreen(onKembali = { navController.popBackStack() })
         }
         composableTerjaga(Rute.PRODUK_BARU, sesi, { keAwal(Rute.LOGIN) }) { backStack ->
-            // Form produk lengkap (T14.2): barcode dari hasil scan sudah terisi di form.
-            ProdukScreen(
+            cv.offcash.pos.ui.screens.inventori.ProdukCepatScreen(
+                barcodeAwal = backStack.arguments?.getString("barcode").orEmpty(),
                 onKembali = { navController.popBackStack() },
-                onBuatPo = { navController.navigate(Rute.PEMBELIAN.path) },
-                barcodeAwal = backStack.arguments?.getString("barcode"),
-                onAturResep = { id -> navController.navigate(TujuanRute.hitungHppMenu(id)) },
             )
         }
         composableTerjaga(Rute.PENGATURAN, sesi, { keAwal(Rute.LOGIN) }) {

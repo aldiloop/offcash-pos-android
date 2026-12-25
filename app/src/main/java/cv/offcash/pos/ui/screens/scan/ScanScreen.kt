@@ -78,7 +78,6 @@ import cv.offcash.pos.ui.viewmodel.CartViewModel
 import cv.offcash.pos.ui.viewmodel.HasilScan
 import cv.offcash.pos.util.DekoderBarcode
 import cv.offcash.pos.util.Jam
-import cv.offcash.pos.util.PenstabilScan
 import cv.offcash.pos.util.PenyaringScan
 import kotlinx.coroutines.launch
 
@@ -102,7 +101,6 @@ fun ScanScreen(
     val scope = rememberCoroutineScope()
     val peran by vm.peran.collectAsStateWithLifecycle()
     val penyaring = remember { PenyaringScan(Jam { SystemClock.elapsedRealtime() }) }
-    val penstabil = remember { PenstabilScan(Jam { SystemClock.elapsedRealtime() }) }
     var status by remember { mutableStateOf(StatusIzin.BELUM_DICEK) }
     var hasil by remember { mutableStateOf<Pesan?>(null) }
     var tidakDikenal by rememberSaveable { mutableStateOf<String?>(null) }
@@ -150,18 +148,17 @@ fun ScanScreen(
                     is HasilScan.Pilih -> opsi = bersih to h.produk
                     is HasilScan.Ditambahkan -> {
                         penyaring.catatSukses(bersih)
-                        penstabil.reset()
                         runCatching { nada?.startTone(ToneGenerator.TONE_PROP_BEEP, 120) }
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         hasil = Pesan(R.string.scan_ditambahkan, h.nama, galat = false)
+                        if (dariManual) manual = ""
                     }
                     is HasilScan.TidakDikenal -> {
-                        if (dariManual || penstabil.periksaStabil(bersih)) {
-                            tidakDikenal = h.kode
-                        }
+                        // Kamera sudah mengonfirmasi dua frame berturut-turut sebelum callback.
+                        // Jangan menunggu callback kedua, karena KunciBidikan menahan barcode yang sama.
+                        tidakDikenal = h.kode
                     }
                     is HasilScan.Ditolak -> {
-                        penstabil.reset()
                         hasil = h.pesan
                     }
                 }
@@ -181,7 +178,6 @@ fun ScanScreen(
             return
         }
         proses(manual, dariManual = true)
-        manual = ""
     }
 
     // Stitch terbaru: top bar terang, kamera di kartu gelap mengisi sisa tinggi, input manual sebaris di bawahnya.
@@ -226,21 +222,14 @@ fun ScanScreen(
                             style = MaterialTheme.typography.labelLarge,
                         )
                     }
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 66.dp, start = 12.dp, end = 12.dp),
+                        color = Color.Black.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(12.dp),
                     ) {
-                        Box(
-                            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1.7f)
-                                .border(2.dp, Color.White, RoundedCornerShape(12.dp)),
-                        )
-                        Text(
-                            stringResource(R.string.scan_arah_kamera),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                        )
+                        Text(stringResource(R.string.scan_bidik_fokus),
+                            modifier = Modifier.padding(10.dp), color = Color.White,
+                            style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                     }
                 }
                 StatusIzin.PERLU_RASIONAL -> KartuIzin(
@@ -303,10 +292,15 @@ fun ScanScreen(
         AlertDialog(
             onDismissRequest = { tidakDikenal = null },
             title = { Text(stringResource(R.string.scan_tidak_dikenal_judul)) },
-            text = { Text(stringResource(R.string.scan_tidak_dikenal_pesan, kode)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.scan_tidak_dikenal_pesan, kode))
+                    if (!bolehTambah) Text(stringResource(R.string.scan_tambah_minta_owner), style = MaterialTheme.typography.bodySmall)
+                }
+            },
             confirmButton = {
                 if (bolehTambah) {
-                    TextButton(onClick = { tidakDikenal = null; onTambahProduk(kode) }) {
+                    Button(onClick = { tidakDikenal = null; manual = ""; onTambahProduk(kode) }) {
                         Text(stringResource(R.string.scan_tambah_produk_baru))
                     }
                 }

@@ -51,17 +51,30 @@ class BingkaiProduk(private val qr: Boolean = false) {
 }
 
 /** Tahan kode selama masih di depan lensa. Jangan hitung satu frame buram sebagai barang baru. */
-class KunciBidikan {
+class KunciBidikan(private val konfirmasi: Int = 2, private val kosongMinimum: Int = 5) {
     private var terakhir: String? = null
+    private var calon: String? = null
+    private var beruntun = 0
     private var kosong = 0
+
     fun terima(kode: String?): Boolean {
         if (kode == null) {
-            if (++kosong >= 5) terakhir = null
+            calon = null
+            beruntun = 0
+            if (++kosong >= kosongMinimum) terakhir = null
             return false
         }
         kosong = 0
-        if (terakhir == kode) return false
+        if (kode == terakhir) {
+            calon = null
+            beruntun = 0
+            return false
+        }
+        if (kode != calon) { calon = kode; beruntun = 0 }
+        if (++beruntun < konfirmasi) return false
         terakhir = kode
+        calon = null
+        beruntun = 0
         return true
     }
 }

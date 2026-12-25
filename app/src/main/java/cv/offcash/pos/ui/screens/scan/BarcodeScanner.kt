@@ -2,6 +2,9 @@ package cv.offcash.pos.ui.screens.scan
 
 import android.content.Context
 import android.util.Size
+import android.util.Rational
+import android.view.Surface
+import androidx.camera.core.ViewPort
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
@@ -25,6 +28,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
+import cv.offcash.pos.R
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -81,8 +86,9 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier,
             runCatching {
                 val p = future.get()
                 provider = p
-                val viewport = requireNotNull(view.viewPort)
-                val rotasi = view.display.rotation
+                val rotasi = view.display?.rotation ?: Surface.ROTATION_0
+                val viewport = view.viewPort ?: ViewPort.Builder(Rational(ukuran.width, ukuran.height), rotasi)
+                    .setScaleType(ViewPort.FILL_CENTER).build()
                 preview.targetRotation = rotasi
                 analisis.targetRotation = rotasi
                 preview.setSurfaceProvider(view.surfaceProvider)
@@ -110,7 +116,7 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier,
         onDispose {
             aktif = false
             analisis.clearAnalyzer()
-            provider?.unbind(preview, analisis)
+            runCatching { provider?.unbind(preview, analisis) }
             kamera = null
             lampu = false
             executor.shutdown()
@@ -135,7 +141,7 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier,
                 hasil.addListener({
                     if (cam === kamera) runCatching { hasil.get(); lampu = nyalakan }.onFailure { galat() }
                 }, utama)
-            }) { Text(if (lampu) "Matikan senter" else "Senter") }
+            }) { Text(stringResource(if (lampu) R.string.scan_senter_mati else R.string.scan_senter)) }
         }
     }
 }

@@ -135,6 +135,7 @@ internal fun IsiFormProduk(
     var katId by remember { mutableStateOf(ada?.categoryId) }
     var lacak by remember { mutableStateOf(ada?.lacakStok ?: true) }
     var lainnyaBuka by remember { mutableStateOf(!barcodeAwal.isNullOrBlank()) }
+    var scanBarcode by remember { mutableStateOf(false) }
 
     val menu = tipe == TipeProduk.MENU
     val pakaiResep = menu && modalResep != null
@@ -330,6 +331,10 @@ internal fun IsiFormProduk(
                             }
                             if (lainnyaBuka) {
                                 OutlinedTextField(value = barcode, onValueChange = { barcode = it }, label = { Text(stringResource(R.string.produk_barcode)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedButton(
+                                    onClick = { scanBarcode = true },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                ) { Text(stringResource(R.string.scan_judul)) }
                                 OutlinedTextField(value = sku, onValueChange = { sku = it }, label = { Text(stringResource(R.string.produk_sku)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             }
                         }
@@ -337,6 +342,12 @@ internal fun IsiFormProduk(
                 }
             }
         }
+    }
+    if (scanBarcode) {
+        TangkapBarcodeProdukDialog(
+            onKode = { barcode = it; scanBarcode = false },
+            onTutup = { scanBarcode = false },
+        )
     }
 }
 

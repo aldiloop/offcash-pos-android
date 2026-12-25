@@ -1623,4 +1623,14 @@
     <string name="paket_premium">Premium</string>
     <string name="butuh_premium">Fitur ini memerlukan paket Premium aktif.</string>
     <string name="lihat_paket">Lihat paket dan perpanjang</string>
+    <string name="scan_senter">Senter</string>
+    <string name="scan_senter_mati">Matikan senter</string>
+    <string name="scan_bidik_fokus">Susun barcode di dalam kotak. Ketuk untuk fokus.</string>
+    <string name="scan_tambah_minta_owner">Minta Owner atau Manager untuk menambahkan produk ini.</string>
+    <string name="scan_produk_cepat">Tambah produk dari barcode</string>
+    <string name="scan_produk_cepat_info">Barcode sudah terisi. Lengkapi harga dan stok, lalu simpan ke daftar produk.</string>
+    <string name="scan_produk_cepat_hpp">Modal per unit (opsional)</string>
+    <string name="scan_produk_cepat_validasi">Nama, harga, dan stok harus valid.</string>
+    <string name="scan_produk_cepat_tersimpan">Produk disimpan. Pindai lagi jika ingin menambah ke keranjang.</string>
+    <string name="scan_produk_cepat_stock">Stok awal</string>
 </resources>
