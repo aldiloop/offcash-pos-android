@@ -281,6 +281,7 @@ fun AktivasiScreen(
                 var sudahTerbaca by remember { mutableStateOf(false) }
                 Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                     BarcodeScanner(
+                        qr = true,
                         onKode = { teks ->
                             if (sudahTerbaca) return@BarcodeScanner
                             if (!Aktivasi.miripKode(teks)) {

@@ -17,11 +17,11 @@ import com.google.zxing.common.HybridBinarizer
  *
  * Tidak thread-safe: satu instance per analyzer (CameraX memanggil analyzer di satu thread).
  */
-class DekoderBarcode {
+class DekoderBarcode(private val qr: Boolean = false) {
     private val reader = MultiFormatReader().apply {
         setHints(
             mapOf(
-                DecodeHintType.POSSIBLE_FORMATS to FORMAT_DIDUKUNG,
+                DecodeHintType.POSSIBLE_FORMATS to (if (qr) listOf(BarcodeFormat.QR_CODE) else FORMAT_DIDUKUNG.filterNot { it == BarcodeFormat.QR_CODE }),
                 DecodeHintType.TRY_HARDER to true,
             )
         )
