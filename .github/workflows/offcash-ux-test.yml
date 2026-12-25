@@ -1,0 +1,33 @@
+name: OffCash UX test APK
+on:
+  push:
+    branches: [offcash-ux-theme-vc10]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+      - name: Check source
+        run: |
+          bash scripts/pindai-secret.sh
+          bash scripts/cek-string-hardcode.sh
+      - name: Build debug demo APK
+        run: ./gradlew :app:assembleDemoDebug --no-daemon --stacktrace
+      - name: Upload debug demo APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: offcash-ux-vc10-demo-debug
+          path: app/build/outputs/apk/demo/debug/*.apk
+          if-no-files-found: error
+      - name: Unit tests
+        run: ./gradlew :app:testDemoDebugUnitTest --no-daemon --stacktrace
