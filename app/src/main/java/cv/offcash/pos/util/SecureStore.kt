@@ -85,7 +85,7 @@ class EncryptedPrefsSecureStore(private val context: Context) : SecureStore {
         simpanString(kunci, Base64.getEncoder().encodeToString(nilai))
 
     override fun hapus(kunci: String) {
-        baca { prefs().edit().remove(kunci).commit() }
+        baca { check(prefs().edit().remove(kunci).commit()) }
     }
 
     override fun ada(kunci: String): Boolean = baca { prefs().contains(kunci) }

@@ -53,9 +53,35 @@ class DatabaseManager(
 
     private val fileDb: File get() = context.getDatabasePath(AppDatabase.NAMA_FILE)
 
+    private val jurnal get() = cv.offcash.pos.backup.JurnalPulih(fileDb, secureStore::ambilString, { k, v ->
+        if (v == null) secureStore.hapus(k) else secureStore.simpanString(k, v)
+    })
+
+    internal suspend fun pulihkanNormal(baru: File, nilai: Map<String, String?>): Boolean = mutex.withLock {
+        withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+            val aktif = database ?: return@withContext false
+            aktif.close()
+            database = null
+            val transaksi = jurnal
+            try {
+                transaksi.pasang(baru, nilai)
+                check(bukaAman() is Status.Siap)
+                transaksi.selesai()
+                true
+            } catch (e: Exception) {
+                database?.close()
+                database = null
+                transaksi.pulihkan()
+                bukaAman()
+                false
+            }
+        }
+    }
+
     suspend fun buka(): Status = mutex.withLock {
         withContext(Dispatchers.IO) {
             database?.let { return@withContext Status.Siap(it) }
+            try { jurnal.pulihkan() } catch (e: Exception) { return@withContext gagal("restore", e) }
             bukaAman()
         }
     }

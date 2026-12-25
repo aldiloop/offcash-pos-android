@@ -264,30 +264,8 @@ class BackupRestorer(
         val kunciTerdampak = (p.rahasia.keys + p.idPenggunaBackup.flatMap {
             listOf(KredensialStore.kunciPin(it), KredensialStore.kunciKode(it))
         }).filter { KredensialStore.bolehDibackup(it) }
-        val nilaiLama = kunciTerdampak.associateWith { kredensial.ambilMentah(it) }
-        try {
-            for (k in kunciTerdampak) kredensial.simpanMentah(k, p.rahasia[k])
-        } catch (e: Exception) {
-            pulihkanRahasia(nilaiLama)
-            return HasilTerapkan.Gagal
-        }
-
-        val status = try {
-            databaseManager.gantiFile { fileDb -> tukarFile(fileDb) }
-        } catch (e: Exception) {
-            null
-        }
-        if (status !is DatabaseManager.Status.Siap) {
-            // Kembalikan DB lama (bila sempat ditukar) dan rahasia lama.
-            try {
-                databaseManager.gantiFile { fileDb -> kembalikanFileLama(fileDb) }
-            } catch (diabaikan: Exception) {
-            }
-            pulihkanRahasia(nilaiLama)
-            hapusSementara()
-            return HasilTerapkan.Gagal
-        }
-        hapusDenganPendamping(File(databaseManager.fileDatabase.path + AKHIRAN_LAMA))
+        val nilai = kunciTerdampak.associateWith { p.rahasia[it] }
+        if (!databaseManager.pulihkanNormal(fileSementara, nilai)) return HasilTerapkan.Gagal
         // Kredensial pengguna lama yang tidak ada di backup tidak berlaku lagi.
         for (id in idLama - p.idPenggunaBackup) kredensial.hapusSemuaMilik(id)
         return HasilTerapkan.Berhasil
@@ -312,20 +290,6 @@ class BackupRestorer(
     }
 
     /** DB aktif (+ -wal/-shm) → `.sebelum-pulihkan`, DB sementara → DB aktif. */
-    private fun tukarFile(fileDb: File) {
-        val dir = checkNotNull(fileDb.parentFile)
-        val lama = File(dir, fileDb.name + AKHIRAN_LAMA)
-        hapusDenganPendamping(lama)
-        for (a in PENDAMPING) {
-            val f = File(dir, fileDb.name + a)
-            if (f.exists()) check(f.renameTo(File(dir, lama.name + a))) { "gagal memindahkan file lama" }
-        }
-        if (!fileSementara.renameTo(fileDb)) {
-            kembalikanFileLama(fileDb)
-            error("gagal memasang file")
-        }
-    }
-
     private fun kembalikanFileLama(fileDb: File) {
         val dir = checkNotNull(fileDb.parentFile)
         val lama = File(dir, fileDb.name + AKHIRAN_LAMA)
@@ -334,15 +298,6 @@ class BackupRestorer(
         for (a in PENDAMPING) {
             val f = File(dir, lama.name + a)
             if (f.exists()) f.renameTo(File(dir, fileDb.name + a))
-        }
-    }
-
-    private fun pulihkanRahasia(nilaiLama: Map<String, String?>) {
-        for ((k, v) in nilaiLama) {
-            try {
-                kredensial.simpanMentah(k, v)
-            } catch (diabaikan: Exception) {
-            }
         }
     }
 
