@@ -1616,4 +1616,5 @@
     <string name="hpp_kurangi_porsi">Kurangi satu porsi</string>
     <string name="hpp_tambah_porsi">Tambah satu porsi</string>
     <string name="kasir_cari_ringkas">Cari produk</string>
+    <string name="pilih_modifier_dulu">Pesanan belum ditambahkan. Pilih opsi wajib melalui katalog kasir.</string>
 </resources>

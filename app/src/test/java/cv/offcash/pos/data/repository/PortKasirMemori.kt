@@ -34,6 +34,8 @@ import cv.offcash.pos.data.Voucher
  * bersarang ikut transaksi terluar.
  */
 class PortKasirMemori : PortKasir {
+    val wajib = mutableSetOf<String>()
+    override suspend fun modifierSah(id: String, hasil: cv.offcash.pos.util.PilihModifier.Hasil?) = id !in wajib || hasil != null
     val outlet = linkedMapOf<String, Outlet>()
     val user = linkedMapOf<String, User>()
     val produk = linkedMapOf<String, Product>()

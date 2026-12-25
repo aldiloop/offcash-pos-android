@@ -295,6 +295,7 @@ class ProdukRepository(private val db: AppDatabase, private val jam: Jam = Jam.S
     suspend fun simpan(produk: Product): HasilSimpan = db.withTransaction {
         val barcode = produk.barcode?.trim()?.ifEmpty { null }
         if (barcode != null) {
+            db.produkDao().bebaskanBarcodeTerhapus(produk.outletId)
             val lain = db.produkDao().ambilByBarcode(produk.outletId, barcode)
             if (lain != null && lain.id != produk.id) {
                 return@withTransaction HasilSimpan.Ditolak(HasilSimpan.Alasan.BARCODE_DUPLIKAT)
@@ -326,6 +327,7 @@ class ProdukRepository(private val db: AppDatabase, private val jam: Jam = Jam.S
         val dao = db.produkDao()
         val kategori = dao.ambilKategori(outletId).associateBy { it.nama.trim().lowercase() }.toMutableMap()
         var urutan = (kategori.values.maxOfOrNull { it.urutan } ?: 0)
+        dao.bebaskanBarcodeTerhapus(outletId)
         val (namaAda, barcodeAda) = kunciDuplikat(outletId)
         val namaBaru = HashSet(namaAda)
         val barcodeBaru = HashSet(barcodeAda)
@@ -401,7 +403,7 @@ class ProdukRepository(private val db: AppDatabase, private val jam: Jam = Jam.S
             return@withTransaction nonaktifkanProduk(p)
         }
         val t = jam.sekarang()
-        val terhapus = p.copy(deletedAt = t, updatedAt = t, syncStatus = SyncStatus.PENDING)
+        val terhapus = p.copy(barcode = null, deletedAt = t, updatedAt = t, syncStatus = SyncStatus.PENDING)
         db.produkDao().upsert(terhapus)
         db.syncDao().antrekan(PayloadSync.produk(terhapus, t))
         HasilSimpan.Berhasil

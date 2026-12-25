@@ -65,6 +65,14 @@ class KurangiItemMejaTest {
         assertEquals(80_000L, total())
     }
 
+    @Test fun modifierWajibTidakBolehDilewati() = runBlocking {
+        port.wajib.add("p2")
+        val sebelum = port.item.toMap()
+        assertEquals(HasilKeranjang.PilihModifierDulu, keranjang.tambahProduk("o1",kasir,"p2",false))
+        assertEquals(HasilRonde.PilihModifierDulu, bill.tambahRonde(orderId,listOf(ItemRonde("p1",1),ItemRonde("p2",1))))
+        assertEquals(sebelum,port.item)
+    }
+
     private fun total() = port.order.getValue(orderId).total
     private fun itemProduk(productId: String): OrderItem = port.item.values.single { it.orderId == orderId && it.productId == productId }
     private fun terkirim() = itemProduk("p1")

@@ -20,6 +20,7 @@ sealed interface HasilKeranjang {
     data class Berhasil(val orderId: String) : HasilKeranjang
     /** Stok tidak cukup dan "Izinkan stok minus" mati (R7-AC4). [sisa] = stok tersedia. */
     data class StokKurang(val namaProduk: String, val sisa: Int) : HasilKeranjang
+    data object PilihModifierDulu : HasilKeranjang
     data object ProdukTidakTersedia : HasilKeranjang
     data object TidakDitemukan : HasilKeranjang
     data object KeranjangKosong : HasilKeranjang
@@ -80,6 +81,8 @@ class KeranjangUseCase(
         if (p == null || !p.aktif || p.deletedAt != null || p.outletId != outletId) {
             return@transaksi HasilKeranjang.ProdukTidakTersedia
         }
+        if ((modifier != null || port.ambilOutlet(outletId)?.mode == cv.offcash.pos.data.ModeUsaha.FNB) &&
+            !port.modifierSah(p.id, modifier)) return@transaksi HasilKeranjang.PilihModifierDulu
         if (satuanBesar && p.isiSatuanBesar <= 1) return@transaksi HasilKeranjang.ProdukTidakTersedia
         val faktor = if (satuanBesar) p.isiSatuanBesar else 1
         val t = jam.sekarang()
@@ -93,7 +96,7 @@ class KeranjangUseCase(
 
         // Satu baris per produk per satuan; produk yang sama menambah qty baris yang ada.
         val ada = items.firstOrNull {
-            it.productId == p.id && !it.rondeTerkirim && it.faktorSatuan == faktor && it.modifierKunci == modifier?.kunci
+            it.productId == p.id && !it.rondeTerkirim && it.faktorSatuan == faktor && it.modifierKunci == modifier?.kunci && (modifier == null || it.hargaSnapshot == p.hargaJual + modifier.tambahan)
         }
         if (ada != null) {
             val qtyBaru = ada.qty + jumlah

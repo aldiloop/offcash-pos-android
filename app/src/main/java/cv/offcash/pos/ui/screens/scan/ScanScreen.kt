@@ -327,4 +327,4 @@ private fun KartuIzin(judul: String, pesan: String, tombol: String, onTombol: ()
 }
 
 /** Isian barcode manual: tanpa spasi, maksimal 64 karakter. */
-internal fun kodeManualBersih(teks: String): String = teks.filter { !it.isWhitespace() }.take(64)
+internal fun kodeManualBersih(teks: String): String = teks

@@ -212,7 +212,7 @@ internal fun HitungHppIsi(
     onTambahBiaya: (Boolean, String) -> Unit,
     onUbahBiaya: (Boolean, Long, String, Long) -> Unit,
     onHapusBiaya: (Boolean, Long) -> Unit,
-    onSimpan: (String, Long, Long, Long) -> Unit,
+    onSimpan: (String, Long, Long, Long, String) -> Unit,
     onSimpanBahan: (BahanBaku?, String, String, String, Double, Long, Double, Double) -> Unit,    onBeliBahan: (BahanBaku, Double, Long) -> Unit,
     onNonaktifkanBahan: (BahanBaku) -> Unit,
     onPesanDitampilkan: () -> Unit,
@@ -280,7 +280,8 @@ internal fun HitungHppIsi(
     val biayaLainPorsi = tenagaPorsi + overheadPorsi
 
     val menuBaru = menuTerpilihId == null
-    val bisaSimpan = draftBaris.isNotEmpty() && (!menuBaru || namaMenuBaru.isNotBlank())
+    val jumlahValid = cv.offcash.pos.util.jumlahProduksiValid(jumlahTeks) == draftHasilBatch
+    val bisaSimpan = jumlahValid && draftBaris.isNotEmpty() && (!menuBaru || namaMenuBaru.isNotBlank())
 
     Scaffold(
         topBar = {
@@ -357,7 +358,7 @@ internal fun HitungHppIsi(
                                 }
                             }
                             Button(
-                                onClick = { onSimpan(namaMenuBaru, tenagaPorsi, overheadPorsi, hargaFinal) },
+                                onClick = { onSimpan(namaMenuBaru, tenagaPorsi, overheadPorsi, hargaFinal, jumlahTeks) },
                                 enabled = bisaSimpan && !sedangMenyimpan,
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
@@ -465,10 +466,10 @@ internal fun HitungHppIsi(
                                 modifier = Modifier.heightIn(min = 48.dp),
                             ) { Icon(Icons.Filled.Remove, stringResource(R.string.hpp_kurangi_porsi)) }
                             OutlinedTextField(
-                                value = jumlahTeks,
+                                value = jumlahTeks, isError = !jumlahValid,
                                 onValueChange = {
-                                    jumlahTeks = it.filter(Char::isDigit).take(5)
-                                    jumlahTeks.toIntOrNull()?.takeIf { n -> n > 0 }?.let { n -> onSetJumlahProduksi(n) }
+                                    jumlahTeks = it
+                                    cv.offcash.pos.util.jumlahProduksiValid(it)?.let { n -> onSetJumlahProduksi(n) }
                                 },
                                 label = { Text(stringResource(R.string.hpp_jumlah_produksi)) },
                                 singleLine = true,

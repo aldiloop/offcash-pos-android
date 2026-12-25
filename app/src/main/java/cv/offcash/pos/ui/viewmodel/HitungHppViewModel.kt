@@ -317,7 +317,9 @@ class HitungHppViewModel(private val container: AppContainer) : ViewModel() {
      * Resep lama yang tidak ada di draft dihapus; qty batch dibagi hasil porsi
      * sebelum disimpan supaya stok kasir tetap terpotong per porsi.
      */
-    fun simpanKeProduk(namaBaru: String, tenagaKerja: Long, overhead: Long, hargaJual: Long) {
+    fun simpanKeProduk(namaBaru: String, tenagaKerja: Long, overhead: Long, hargaJual: Long, jumlah: String) {
+        val porsinya = cv.offcash.pos.util.jumlahProduksiValid(jumlah) ?: return
+        if (porsinya != _draftHasilBatch.value) return
         // F5: tolak panggilan kedua selama simpan pertama berjalan (cegah menu ganda dari ketukan ganda).
         if (_sedangMenyimpan.value) return
         _sedangMenyimpan.value = true
@@ -339,7 +341,7 @@ class HitungHppViewModel(private val container: AppContainer) : ViewModel() {
                     ?: container.repositori.db.outletDao().ambilPertama()?.id ?: return@launch
                 val t = System.currentTimeMillis()
                 val cara = _draftCara.value
-                val hasil = _draftHasilBatch.value.coerceAtLeast(1)
+                val hasil = porsinya.takeIf { it == _draftHasilBatch.value } ?: return@launch
                 val tk = tenagaKerja.coerceAtLeast(0)
                 val oh = overhead.coerceAtLeast(0)
                 val harga = hargaJual.coerceAtLeast(0)

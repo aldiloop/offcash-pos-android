@@ -55,7 +55,7 @@ internal suspend fun rapikanStatusMeja(port: PortKasir, meja: PortMeja, tableId:
 }
 
 /** Satu baris pesanan dalam satu ronde. */
-data class ItemRonde(val productId: String, val qty: Int, val catatan: String? = null)
+data class ItemRonde(val productId: String, val qty: Int, val catatan: String? = null, val modifier: cv.offcash.pos.util.PilihModifier.Hasil? = null)
 
 sealed interface HasilBukaBill {
     data class Berhasil(val order: Order) : HasilBukaBill
@@ -67,6 +67,7 @@ sealed interface HasilRonde {
     data class Berhasil(val orderId: String, val ronde: Int) : HasilRonde
     data object TidakDitemukan : HasilRonde
     data class StokKurang(val namaProduk: String, val sisa: Int) : HasilRonde
+    data object PilihModifierDulu : HasilRonde
     data object QtyTidakValid : HasilRonde
 }
 
@@ -151,17 +152,23 @@ class BillMejaUseCase(
         if (items.isEmpty() || items.any { it.qty <= 0 }) return@transaksi HasilRonde.QtyTidakValid
         val t = jam.sekarang()
         val ronde = (port.ambilItem(orderId).maxOfOrNull { it.ronde } ?: 0) + 1
-        for (item in items) {
+        val siap = items.map { item ->
             val produk = port.ambilProduk(item.productId) ?: return@transaksi HasilRonde.TidakDitemukan
+            if (produk.outletId != order.outletId || !produk.aktif || produk.deletedAt != null) return@transaksi HasilRonde.TidakDitemukan
+            if (!port.modifierSah(produk.id, item.modifier)) return@transaksi HasilRonde.PilihModifierDulu
             KeranjangUseCase.cekStok(produk, item.qty, izinkanStokMinus)?.let {
                 val kurang = it as? HasilKeranjang.StokKurang
                 return@transaksi HasilRonde.StokKurang(kurang?.namaProduk ?: produk.nama, kurang?.sisa ?: 0)
             }
+            item to produk
+        }
+        for ((item, produk) in siap) {
             port.simpanItem(
                 OrderItem(
                     id = idBaru(), outletId = order.outletId, orderId = order.id,
                     productId = produk.id, namaSnapshot = produk.nama,
-                    hargaSnapshot = produk.hargaJual, hppSnapshot = produk.hpp,
+                    hargaSnapshot = produk.hargaJual + (item.modifier?.tambahan ?: 0),
+                    modifierKunci = item.modifier?.kunci, modifierTeks = item.modifier?.teks, hppSnapshot = produk.hpp,
                     qty = item.qty, ronde = ronde, catatan = item.catatan,
                     createdAt = t, updatedAt = t,
                 )

@@ -258,7 +258,7 @@ fun OffCashPosTheme(
 internal fun warnaAksen(rgb: Int, malam: Boolean): Color {
     var warna = Color(0xFF000000L or rgb.toLong())
     if (malam) {
-        while ((warna.luminance() + .05f) / .05f < 4.5f) warna = lerp(warna, Color.White, .12f)
+        while ((warna.luminance() + .05f) / (Color(0xFF23283C).luminance() + .05f) < 4.5f) warna = lerp(warna, Color.White, .12f)
     } else {
         while (1.05f / (warna.luminance() + .05f) < 4.5f) warna = lerp(warna, Color.Black, .12f)
     }

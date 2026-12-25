@@ -192,7 +192,7 @@ class PenerapPull(private val db: AppDatabase) : PenyimpanPull {
             PayloadSync.PRODUCT -> {
                 val l = db.produkDao().ambil(c.entityId) ?: return false
                 if (!boleh(l.outletId, l.updatedAt)) return false
-                db.produkDao().upsert(l.copy(deletedAt = waktu, updatedAt = waktu, syncStatus = SyncStatus.SYNCED))
+                db.produkDao().upsert(l.copy(barcode = null, deletedAt = waktu, updatedAt = waktu, syncStatus = SyncStatus.SYNCED))
             }
             PayloadSync.CATEGORY -> {
                 val l = db.produkDao().ambilKategoriById(c.entityId) ?: return false
@@ -286,6 +286,7 @@ class PenerapPull(private val db: AppDatabase) : PenyimpanPull {
             syncStatus = SyncStatus.SYNCED,
             deletedAt = null,
         )
+        db.produkDao().bebaskanBarcodeTerhapus(produk.outletId)
         db.produkDao().upsert(produk)
         produkTerpengaruh += c.entityId
         return true

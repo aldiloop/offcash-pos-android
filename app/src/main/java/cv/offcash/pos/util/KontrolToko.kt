@@ -129,6 +129,13 @@ object PilihModifier {
         else -> pilihanGrup
     }
 
+    /** Hitung ulang seluruh pilihan dari sumber harga di dalam transaksi. */
+    fun cocok(grup: List<Grup>, hasil: Hasil?): Boolean {
+        val ids = hasil?.kunci?.split(",")?.toSet().orEmpty()
+        val pilihan = grup.associate { g -> g.id to g.opsi.map { it.id }.filter { it in ids }.toSet() }
+        return valid(grup, pilihan) && ringkas(grup, pilihan) == hasil
+    }
+
     fun ringkas(grup: List<Grup>, pilihan: Map<String, Set<String>>): Hasil? {
         val bagian = grup.mapNotNull { g ->
             val o = g.opsi.filter { it.id in pilihan[g.id].orEmpty() }

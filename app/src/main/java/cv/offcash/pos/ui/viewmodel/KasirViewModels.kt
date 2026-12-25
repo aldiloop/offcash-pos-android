@@ -410,6 +410,7 @@ class CartViewModel(private val container: AppContainer) : ViewModel() {
         fun pesanKeranjang(h: HasilKeranjang): Pesan? = when (h) {
             is HasilKeranjang.Berhasil -> null
             is HasilKeranjang.StokKurang -> Pesan(R.string.kasir_stok_kurang, h.sisa)
+            HasilKeranjang.PilihModifierDulu -> Pesan(R.string.pilih_modifier_dulu)
             HasilKeranjang.ProdukTidakTersedia -> Pesan(R.string.kasir_produk_tidak_tersedia)
             HasilKeranjang.TidakDitemukan -> Pesan(R.string.kasir_tidak_ditemukan)
             HasilKeranjang.KeranjangKosong -> Pesan(R.string.kasir_keranjang_kosong)

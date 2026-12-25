@@ -163,6 +163,9 @@ interface ProdukDao {
     @Query("SELECT * FROM products WHERE outletId = :outletId AND barcode = :barcode AND deletedAt IS NULL")
     suspend fun ambilByBarcode(outletId: String, barcode: String): Product?
 
+    @Query("UPDATE products SET barcode = NULL WHERE outletId = :outletId AND deletedAt IS NOT NULL AND barcode IS NOT NULL")
+    suspend fun bebaskanBarcodeTerhapus(outletId: String)
+
     @Query("SELECT COUNT(*) FROM products WHERE outletId = :outletId AND tipe = :tipe AND deletedAt IS NULL")
     suspend fun jumlah(outletId: String, tipe: TipeProduk): Int
 

@@ -129,6 +129,7 @@ class MejaViewModel(
                 is HasilRonde.Berhasil -> _pesan.value = Pesan(R.string.meja_ronde_ditambah, h.ronde, galat = false)
                 is HasilRonde.StokKurang -> _pesan.value = Pesan(R.string.kasir_stok_kurang, h.sisa)
                 HasilRonde.TidakDitemukan -> _pesan.value = Pesan(R.string.kasir_tidak_ditemukan)
+                HasilRonde.PilihModifierDulu -> _pesan.value = Pesan(R.string.pilih_modifier_dulu)
                 HasilRonde.QtyTidakValid -> _pesan.value = Pesan(R.string.kasir_qty_tidak_valid)
             }
         }

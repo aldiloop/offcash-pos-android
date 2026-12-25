@@ -45,6 +45,7 @@ interface PortKasir {
 
     suspend fun ambilOutlet(id: String): Outlet?
     suspend fun ambilUser(id: String): User?
+    suspend fun modifierSah(id: String, hasil: cv.offcash.pos.util.PilihModifier.Hasil?): Boolean
     suspend fun ambilProduk(id: String): Product?
 
     suspend fun ambilOrder(id: String): Order?
@@ -118,6 +119,16 @@ class RoomPortKasir(private val db: AppDatabase) : PortKasir {
 
     override suspend fun ambilOutlet(id: String) = db.outletDao().ambil(id)
     override suspend fun ambilUser(id: String) = db.userDao().ambil(id)
+    override suspend fun modifierSah(id: String, hasil: cv.offcash.pos.util.PilihModifier.Hasil?): Boolean {
+        val dao = db.tokoDao()
+        val grup = dao.grupModifier(id)
+        if (grup.isEmpty()) return hasil == null
+        val opsi = dao.opsiModifier(grup.map { it.id }).groupBy { it.groupId }
+        return cv.offcash.pos.util.PilihModifier.cocok(grup.map { g ->
+            cv.offcash.pos.util.PilihModifier.Grup(g.id, g.nama, g.wajib, g.maksPilih,
+                opsi[g.id].orEmpty().map { cv.offcash.pos.util.PilihModifier.Opsi(it.id, it.nama, it.tambahanHarga) })
+        }, hasil)
+    }
     override suspend fun ambilProduk(id: String) = db.produkDao().ambil(id)
 
     override suspend fun ambilOrder(id: String) = db.orderDao().ambilOrder(id)
