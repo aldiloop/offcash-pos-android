@@ -105,7 +105,7 @@ class KalkulatorTransaksi(
             if (v != null) port.simpanTerpakaiVoucher(vid, v.terpakai + 1, t)
         }
         val saldo = port.saldoPoin(customerId)
-        db.pelangganDao().simpanCachePoin(customerId, saldo, t)
+        db.pelangganDao().simpanCachePoin(customerId, saldo)
     }
 
     /** Pembalikan efek PAID saat void (T19.5, T20.5): poin diperoleh/ditukar dibatalkan,
@@ -123,7 +123,7 @@ class KalkulatorTransaksi(
                 port.antrekanSync(PayloadSync.ledger(balik, t))
             }
             val saldo = port.saldoPoin(customerId)
-            db.pelangganDao().simpanCachePoin(customerId, saldo, t)
+            db.pelangganDao().simpanCachePoin(customerId, saldo)
         }
         order.voucherId?.let { vid ->
             val v = port.ambilVoucherById(vid)

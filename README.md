@@ -266,7 +266,7 @@ Saat onboarding, Owner menerima **kode pemulihan 12 karakter** yang ditampilkan
 ## Kontrak API sync (R43-AC1)
 
 Sinkronisasi antar perangkat memakai backend REST milik Owner (bukan Firebase).
-Aplikasi hanya klien; server disediakan Owner sendiri. Konfigurasi di
+Backend calon rilis tersedia di [server/README.md](server/README.md), belum di-host. Konfigurasi awal di
 **Pengaturan → Sinkronisasi**: URL `https://…`, token Bearer, kode perangkat 2 huruf.
 
 Header semua request: `Authorization: Bearer <token>`, `Content-Type: application/json`.

@@ -180,16 +180,16 @@ interface ProdukDao {
     suspend fun upsert(produk: Product)
 
     @Query(
-        "UPDATE products SET stok = stok + :delta, updatedAt = :waktu, syncStatus = 'PENDING' WHERE id = :id"
+        "UPDATE products SET stok = stok + :delta WHERE id = :id"
     )
-    suspend fun tambahStok(id: String, delta: Int, waktu: Long)
+    suspend fun tambahStok(id: String, delta: Int)
 
     @Query("UPDATE products SET syncStatus = 'SYNCED' WHERE id = :id AND updatedAt = :updatedAt AND syncStatus = 'PENDING'")
     suspend fun tandaiProdukSynced(id: String, updatedAt: Long)
 
     /** Set nilai stok absolut hasil hitung ulang (stokAwal + Σ mutasi) setelah pull (T10A.7, R43-AC6). */
-    @Query("UPDATE products SET stok = :stok, updatedAt = :waktu WHERE id = :id")
-    suspend fun setStok(id: String, stok: Int, waktu: Long)
+    @Query("UPDATE products SET stok = :stok WHERE id = :id")
+    suspend fun setStok(id: String, stok: Int)
 
     @Query("UPDATE categories SET syncStatus = 'SYNCED' WHERE id = :id AND updatedAt = :updatedAt AND syncStatus = 'PENDING'")
     suspend fun tandaiKategoriSynced(id: String, updatedAt: Long)

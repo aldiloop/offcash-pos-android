@@ -11,6 +11,12 @@ import cv.offcash.pos.sync.HasilTesKoneksi
 import cv.offcash.pos.sync.PemrosesAntrean
 import cv.offcash.pos.sync.PendaftaranAwal
 import cv.offcash.pos.sync.RestSyncApi
+import cv.offcash.pos.sync.KodePairing
+import cv.offcash.pos.sync.HasilPairing
+import cv.offcash.pos.sync.PairingSyncApi
+import cv.offcash.pos.sync.KonfigurasiSync
+import cv.offcash.pos.util.idBaru
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +41,8 @@ data class SinkronisasiState(
     val tampilHapus: Boolean = false,
     val sedangKirimUlang: Boolean = false,
     val pesan: Int? = null,
+    val sedangPairing: Boolean = false,
+    val perangkatTambahan: Boolean = false,
 )
 
 data class SinkronisasiStatus(
@@ -66,6 +74,106 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _state = MutableStateFlow(SinkronisasiState())
     val state: StateFlow<SinkronisasiState> = _state.asStateFlow()
+    private val _undangan = MutableStateFlow<HasilPairing.Undangan?>(null)
+    internal val undangan = _undangan.asStateFlow()
+
+    fun tutupUndangan() { _undangan.value = null }
+    private fun pesanPairing(g: HasilPairing.Gagal): Int = when (g) {
+        HasilPairing.Gagal.INPUT -> R.string.sync_pair_input
+        HasilPairing.Gagal.OUTLET -> R.string.sync_pair_outlet
+        HasilPairing.Gagal.AKSES -> R.string.sync_pair_akses
+        HasilPairing.Gagal.KODE -> R.string.sync_pair_kode_gagal
+        HasilPairing.Gagal.BATAS -> R.string.sync_pair_batas
+        HasilPairing.Gagal.SERVER -> R.string.sync_pair_server
+        HasilPairing.Gagal.JARINGAN -> R.string.sync_pair_jaringan
+    }
+    private suspend fun bolehPairing() = boleh(Permission.PENGATURAN_SINKRONISASI) && settings.premium()
+    private suspend fun dataSiapPairing(): Boolean {
+        val db = container.repositori.db
+        return db.outletDao().daftarId().all { id ->
+            db.shiftDao().daftarShift(id).none { it.selesai == null } &&
+                db.orderDao().jumlahBillTerbuka(id) == 0
+        }
+    }
+
+    fun buatUndangan() {
+        if (_state.value.sedangPairing) return
+        _state.update { it.copy(sedangPairing = true) }
+        viewModelScope.launch {
+            try {
+                if (!bolehPairing() || !settings.syncAktif.first() || settings.syncPerangkatTambahan.first()) {
+                    _state.update { it.copy(pesan = R.string.sync_pair_akses) }; return@launch
+                }
+                if (!dataSiapPairing()) {
+                    _state.update { it.copy(pesan = R.string.sync_pair_shift) }; return@launch
+                }
+                val dao = container.repositori.db.syncDao()
+                if (dao.observeJumlahPending().first() != 0 || dao.observeJumlahDitolak().first() != 0) {
+                    _state.update { it.copy(pesan = R.string.sync_pair_pending) }; return@launch
+                }
+                val k = konfigurasiSync.baca() ?: run {
+                    _state.update { it.copy(pesan = R.string.sync_pair_server) }; return@launch
+                }
+                when (val hasil = PairingSyncApi(container.httpClient).undang(k, container.repositori.db.outletDao().daftarId())) {
+                    is HasilPairing.Undangan -> _undangan.value = hasil
+                    is HasilPairing.Gagal -> _state.update { it.copy(pesan = pesanPairing(hasil)) }
+                    else -> _state.update { it.copy(pesan = R.string.sync_pair_server) }
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { _state.update { it.copy(pesan = R.string.sync_pair_server) } }
+            finally { _state.update { it.copy(sedangPairing = false) } }
+        }
+    }
+
+    /** The server checks the exact outlet IDs before spending the invite. No local records
+     * are removed or re-registered with fresh timestamps; existing queue is preserved. */
+    fun sambungPairing(urlInput: String, kode: String) {
+        if (_state.value.sedangPairing || _state.value.sedangTes || _state.value.sedangAktifkan) return
+        val url = KodePairing.server(urlInput)
+        if (url == null || !KodePairing.valid(kode)) {
+            _state.update { it.copy(pesan = R.string.sync_pair_input) }; return
+        }
+        _state.update { it.copy(sedangPairing = true) }
+        viewModelScope.launch {
+            try {
+                if (!bolehPairing() || settings.syncAktif.first() || konfigurasiSync.empatTerakhirToken() != null) {
+                    _state.update { it.copy(pesan = R.string.sync_pair_akses) }; return@launch
+                }
+                if (!dataSiapPairing()) {
+                    _state.update { it.copy(pesan = R.string.sync_pair_shift) }; return@launch
+                }
+                val deviceId = settings.syncDeviceId.first() ?: idBaru().also { settings.setSyncDeviceId(it) }
+                val db = container.repositori.db
+                when (val hasil = PairingSyncApi(container.httpClient).sambung(url, kode, deviceId, db.outletDao().daftarId())) {
+                    is HasilPairing.Terhubung -> {
+                        // Never write credentials/reroute sync until the new token and device code
+                        // are confirmed, and role/entitlement is still valid.
+                        val k = KonfigurasiSync(url, hasil.token, deviceId, hasil.kodePerangkat)
+                        if (!bolehPairing() || RestSyncApi(container.httpClient, k, settings::premium).tesKoneksi() !is HasilTesKoneksi.Ok) {
+                            _state.update { it.copy(pesan = R.string.sync_pair_server) }; return@launch
+                        }
+                        if (!bolehPairing()) return@launch
+                        db.syncDao().resetCursorPairing()
+                        konfigurasiSync.simpanUrl(url)
+                        konfigurasiSync.simpanKode(hasil.kodePerangkat)
+                        konfigurasiSync.simpanToken(hasil.token)
+                        settings.setSyncPerangkatTambahan(true)
+                        settings.setSyncAktif(true)
+                        if (!settings.syncAktif.first()) throw IllegalStateException("Sync inactive")
+                        container.terapkanSyncSekarang()
+                        container.jadwalkanSyncSekali()
+                        _state.update { it.copy(url = url, kode = hasil.kodePerangkat, tokenInput = "",
+                            tokenTersimpan = konfigurasiSync.empatTerakhirToken(), aktif = true, perangkatTambahan = true,
+                            tesOk = true, pesan = R.string.sync_pair_berhasil) }
+                    }
+                    is HasilPairing.Gagal -> _state.update { it.copy(pesan = pesanPairing(hasil)) }
+                    else -> _state.update { it.copy(pesan = R.string.sync_pair_server) }
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { _state.update { it.copy(pesan = R.string.sync_pair_server) } }
+            finally { _state.update { it.copy(sedangPairing = false) } }
+        }
+    }
 
     // Jumlah ditolak + alasan dibaca langsung dari antrean (entri diparkir, R44-AC5).
     val status: StateFlow<SinkronisasiStatus> = kotlinx.coroutines.flow.combine(
@@ -86,9 +194,10 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
             val url = settings.syncUrl.first() ?: ""
             val kode = settings.syncKodePerangkat.first() ?: ""
             val aktif = settings.syncAktif.first()
+            val tambahan = settings.syncPerangkatTambahan.first()
             _state.update {
                 it.copy(
-                    url = url, kode = kode, aktif = aktif,
+                    url = url, kode = kode, aktif = aktif, perangkatTambahan = tambahan,
                     tokenTersimpan = konfigurasiSync.empatTerakhirToken(),
                 )
             }
@@ -112,6 +221,7 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Simpan URL/kode/token (tanpa mengaktifkan), lalu GET /v1/health (R44-AC1). */
     fun tesKoneksi() {
+        if (_state.value.aktif || _state.value.sedangPairing || !boleh(Permission.PENGATURAN_SINKRONISASI)) return
         val galat = validasi()
         if (galat != null) {
             _state.update { it.copy(pesan = galat) }
@@ -121,7 +231,7 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
         _state.update { it.copy(sedangTes = true, selisihJamMs = null) }
         viewModelScope.launch {
             try {
-                if (!settings.premium()) return@launch
+                if (!settings.premium()) { _state.update { it.copy(sedangTes = false, pesan = R.string.sync_pair_akses) }; return@launch }
                 val s = _state.value
                 konfigurasiSync.simpanUrl(s.url.trim().removeSuffix("/"))
                 konfigurasiSync.simpanKode(s.kode)
@@ -160,16 +270,16 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
             _state.update { it.copy(pesan = R.string.sync_tes_dulu) }
             return
         }
-        if (_state.value.sedangAktifkan) return
+        if (_state.value.sedangAktifkan || _state.value.sedangPairing || !boleh(Permission.PENGATURAN_SINKRONISASI)) return
         _state.update { it.copy(sedangAktifkan = true) }
         viewModelScope.launch {
             try {
-                if (!settings.premium()) return@launch
+                if (!settings.premium()) { _state.update { it.copy(sedangAktifkan = false, pesan = R.string.sync_pair_akses) }; return@launch }
                 val db = container.repositori.db
                 val jumlah = PendaftaranAwal(db).daftarkanSemua(System.currentTimeMillis())
                 settings.setSyncAktif(true)
                 settings.setSyncDitolak(0)
-                container.perbaruiSync()
+                container.terapkanSyncSekarang()
                 container.jadwalkanSyncSekali()
                 _state.update { it.copy(sedangAktifkan = false, aktif = true, jumlahDidaftarkan = jumlah, pesan = R.string.sync_aktifkan_selesai) }
             } catch (e: Exception) {
@@ -207,12 +317,13 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Hapus konfigurasi → kembali ke NoOp tanpa menghapus data lokal (R44-AC3). */
     fun hapusKonfigurasi() {
+        if (_state.value.sedangPairing || !boleh(Permission.PENGATURAN_SINKRONISASI)) return
         viewModelScope.launch {
             konfigurasiSync.hapus()
-            container.perbaruiSync()
+            container.terapkanSyncSekarang()
             _state.update {
                 it.copy(
-                    tampilHapus = false, aktif = false, tesOk = false,
+                    tampilHapus = false, aktif = false, tesOk = false, perangkatTambahan = false,
                     url = "", tokenInput = "", tokenTersimpan = null, kode = "",
                 )
             }

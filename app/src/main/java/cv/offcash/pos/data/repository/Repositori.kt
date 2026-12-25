@@ -467,7 +467,7 @@ class InventoryRepository(
             )
             db.stokDao().insert(mutasi)
             db.syncDao().antrekan(PayloadSync.mutasi(mutasi, t))
-            db.produkDao().tambahStok(p.id, delta, t)
+            db.produkDao().tambahStok(p.id, delta)
             audit.catat(p.outletId, userId, AksiAudit.PENYESUAIAN_STOK, refId = p.id, alasan = alasan.trim())
             HasilSimpan.Berhasil
         }
@@ -478,7 +478,7 @@ class InventoryRepository(
         val p = db.produkDao().ambil(productId) ?: return@withTransaction null
         // F10: sama dengan pull sync; dibatasi ke rentang Int, tidak "berputar" seperti toInt().
         val hasil = cv.offcash.pos.sync.AturanPull.stokCache(p.stokAwal, db.stokDao().totalMutasi(productId))
-        if (hasil != p.stok) db.produkDao().tambahStok(p.id, hasil - p.stok, jam.sekarang())
+        if (hasil != p.stok) db.produkDao().tambahStok(p.id, hasil - p.stok)
         hasil
     }
 }
@@ -692,7 +692,7 @@ class CrmRepository(private val db: AppDatabase, private val jam: Jam = Jam.SIST
             )
             db.pelangganDao().insertLedger(baris)
             db.syncDao().antrekan(PayloadSync.ledger(baris, t))
-            db.pelangganDao().simpanCachePoin(customerId, db.pelangganDao().saldoPoin(customerId), t)
+            db.pelangganDao().simpanCachePoin(customerId, db.pelangganDao().saldoPoin(customerId))
         }
     }
 
@@ -953,7 +953,7 @@ class PembelianRepository(
                         db.produkDao().upsert(produkBaru)
                         db.syncDao().antrekan(PayloadSync.produk(produkBaru, t))
                     }
-                    db.produkDao().tambahStok(p.id, diterima, t)
+                    db.produkDao().tambahStok(p.id, diterima)
                 }
             }
         }

@@ -133,12 +133,15 @@ class AppContainer(context: Context) {
     /** Terapkan konfigurasi sync terbaru ke [PenyediaSyncApi] (T10A.3). Dipanggil saat aplikasi
      *  start dan setiap kali Owner mengubah/menghapus konfigurasi sync. */
     fun perbaruiSync() {
-        appScope.launch {
-            val konfigurasi = konfigurasiSync.baca()
-            val aktif = settingsStore.syncAktif.first()
-            kodePerangkatAktif = if (aktif) konfigurasi?.kodePerangkat else null
-            PenyediaSyncApi.perbarui(if (aktif) konfigurasi else null, httpClient, settingsStore::premium)
-        }
+        appScope.launch { terapkanSyncSekarang() }
+    }
+
+    /** Pairing must install the API and receipt-device code before scheduling the first sync. */
+    suspend fun terapkanSyncSekarang() {
+        val konfigurasi = konfigurasiSync.baca()
+        val aktif = settingsStore.syncAktif.first()
+        kodePerangkatAktif = if (aktif) konfigurasi?.kodePerangkat else null
+        PenyediaSyncApi.perbarui(if (aktif) konfigurasi else null, httpClient, settingsStore::premium)
     }
 
     /** Pop-up pengingat → layar Shift langsung membuka dialog tutup shift (R26-AC8). */

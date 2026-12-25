@@ -67,6 +67,7 @@ class HttpClientNyata(
         return try {
             koneksi = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = metode
+                instanceFollowRedirects = false // URL/token tidak boleh diteruskan ke host lain.
                 connectTimeout = timeoutMs
                 readTimeout = timeoutMs
                 setRequestProperty("Accept", "application/json")

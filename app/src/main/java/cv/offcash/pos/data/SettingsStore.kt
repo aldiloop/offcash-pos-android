@@ -233,6 +233,10 @@ class SettingsStore(
 
     /** true hanya setelah "Tes Koneksi" berhasil (R44-AC2). */
     val syncAktif: Flow<Boolean> = dataStore.data.map { it[SYNC_AKTIF] ?: false }
+    /** HP tambahan tidak dapat membuat undangan pairing baru. */
+    val syncPerangkatTambahan: Flow<Boolean> = dataStore.data.map { it[SYNC_PERANGKAT_TAMBAHAN] ?: false }
+    suspend fun setSyncPerangkatTambahan(v: Boolean) { dataStore.edit { it[SYNC_PERANGKAT_TAMBAHAN] = v } }
+
 
     /** Status sync terakhir yang ditampilkan di Pengaturan (R44-AC5), tanpa data sensitif. */
     val syncStatusTerakhir: Flow<String?> = dataStore.data.map { it[SYNC_STATUS] }
@@ -563,6 +567,7 @@ class SettingsStore(
         private val TUTUP_SHIFT_TUNDA = longPreferencesKey("tutup_shift_tunda_sampai")
         private val SYNC_URL = stringPreferencesKey("sync_url")
         private val SYNC_KODE = stringPreferencesKey("sync_kode_perangkat")
+        private val SYNC_PERANGKAT_TAMBAHAN = booleanPreferencesKey("sync_perangkat_tambahan")
         private val SYNC_DEVICE_ID = stringPreferencesKey("sync_device_id")
         private val SYNC_AKTIF = booleanPreferencesKey("sync_aktif")
         private val SYNC_STATUS = stringPreferencesKey("sync_status_terakhir")

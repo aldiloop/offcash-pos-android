@@ -148,7 +148,7 @@ class RoomPortKasir(private val db: AppDatabase) : PortKasir {
     override suspend fun daftarPaymentManualGateway() = db.orderDao().daftarPaymentManualGateway()
 
     override suspend fun tambahMutasi(mutasi: StockMovement) = db.stokDao().insert(mutasi)
-    override suspend fun ubahStok(productId: String, delta: Int, waktu: Long) = db.produkDao().tambahStok(productId, delta, waktu)
+    override suspend fun ubahStok(productId: String, delta: Int, waktu: Long) = db.produkDao().tambahStok(productId, delta)
     override suspend fun tambahKas(kas: CashMovement) = db.shiftDao().insertKas(kas)
 
     override suspend fun ambilBahan(id: String) = db.bahanBakuDao().ambil(id)
@@ -176,7 +176,7 @@ class RoomPortKasir(private val db: AppDatabase) : PortKasir {
     override suspend fun saldoPoin(customerId: String) = db.pelangganDao().saldoPoin(customerId)
     override suspend fun tambahLedger(ledger: PointLedger) = db.pelangganDao().insertLedger(ledger)
     override suspend fun daftarLedgerOrder(orderId: String) = db.pelangganDao().daftarLedgerOrder(orderId)
-    override suspend fun simpanTerpakaiVoucher(id: String, terpakai: Int, waktu: Long) = db.promoDao().simpanTerpakai(id, terpakai, waktu)
+    override suspend fun simpanTerpakaiVoucher(id: String, terpakai: Int, waktu: Long) = db.promoDao().simpanTerpakai(id, terpakai)
 
     override suspend fun antrekanSync(item: SyncQueue) {
         db.syncDao().antrekan(item)

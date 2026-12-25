@@ -82,6 +82,10 @@ class RestSyncApi(
                     // dalam harus menjadi "Gagal", bukan crash (D4).
                     val isi = JsonSederhana.parseObjekAman(hasil.respon.isi)
                     val serverTime = isi?.let { JsonSederhana.num(it, "serverTime") }
+                    val kodeServer = isi?.let { JsonSederhana.str(it, "deviceCode") }
+                    if (kodeServer != null && kodeServer != konfigurasi.kodePerangkat) {
+                        return HasilTesKoneksi.Gagal("Kode perangkat tidak sesuai dengan server.")
+                    }
                     if (isi?.let { JsonSederhana.bool(it, "ok") } == true && serverTime != null) {
                         HasilTesKoneksi.Ok(serverTime, jamSekarangMs - serverTime)
                     } else {

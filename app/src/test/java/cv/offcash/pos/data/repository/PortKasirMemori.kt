@@ -133,7 +133,7 @@ class PortKasirMemori : PortKasir {
 
     override suspend fun tambahMutasi(mutasi: StockMovement) { this.mutasi += mutasi }
     override suspend fun ubahStok(productId: String, delta: Int, waktu: Long) {
-        produk[productId]?.let { produk[productId] = it.copy(stok = it.stok + delta, updatedAt = waktu) }
+        produk[productId]?.let { produk[productId] = it.copy(stok = it.stok + delta) }
     }
     override suspend fun tambahKas(kas: CashMovement) { this.kas += kas }
 
@@ -174,7 +174,7 @@ class PortKasirMemori : PortKasir {
     override suspend fun tambahLedger(ledger: PointLedger) { this.ledger += ledger }
     override suspend fun daftarLedgerOrder(orderId: String) = ledger.filter { it.orderId == orderId }
     override suspend fun simpanTerpakaiVoucher(id: String, terpakai: Int, waktu: Long) {
-        voucher[id]?.let { voucher[id] = it.copy(terpakai = terpakai, updatedAt = waktu) }
+        voucher[id]?.let { voucher[id] = it.copy(terpakai = terpakai) }
     }
 
     override suspend fun antrekanSync(item: SyncQueue) { sync += item }

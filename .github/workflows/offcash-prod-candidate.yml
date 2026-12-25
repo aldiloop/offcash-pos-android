@@ -23,6 +23,8 @@ jobs:
           bash scripts/cek-kunci-aktivasi.sh
           test -f app/kunci-aktivasi-publik.txt
           ! grep -q '^BELUM_DIISI$' app/kunci-aktivasi-publik.txt
+      - name: Backend pairing and sync tests
+        run: cd server && python3 -m unittest -v
       - name: Lint and regression tests (internal)
         run: ./gradlew :app:lintProdRelease :app:testDemoDebugUnitTest :app:testProdDebugUnitTest --no-daemon --stacktrace
       - name: Build signed OffCash production release

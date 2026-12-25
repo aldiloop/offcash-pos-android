@@ -52,6 +52,7 @@ class KonfigurasiSyncStore(
         settings.setSyncUrl(null)
         settings.setSyncKodePerangkat(null)
         settings.setSyncAktif(false)
+        settings.setSyncPerangkatTambahan(false)
         settings.setSyncStatus(null)
         settings.setSyncDitolak(0)
         secure.hapus(KUNCI_TOKEN)

@@ -84,8 +84,8 @@ interface PelangganDao {
     @Query("SELECT COALESCE(SUM(jumlah), 0) FROM point_ledger WHERE customerId = :customerId AND deletedAt IS NULL")
     suspend fun saldoPoin(customerId: String): Long
 
-    @Query("UPDATE customers SET poin = :poin, updatedAt = :waktu WHERE id = :id")
-    suspend fun simpanCachePoin(id: String, poin: Long, waktu: Long)
+    @Query("UPDATE customers SET poin = :poin WHERE id = :id")
+    suspend fun simpanCachePoin(id: String, poin: Long)
 
     @Query("UPDATE customers SET syncStatus = 'SYNCED' WHERE id = :id AND updatedAt = :updatedAt AND syncStatus = 'PENDING'")
     suspend fun tandaiPelangganSynced(id: String, updatedAt: Long)
@@ -138,8 +138,8 @@ interface PromoDao {
     @Query("SELECT COUNT(*) FROM orders WHERE voucherId = :voucherId AND status = 'PAID' AND deletedAt IS NULL")
     suspend fun jumlahPakaiVoucher(voucherId: String): Int
 
-    @Query("UPDATE vouchers SET terpakai = :terpakai, updatedAt = :waktu WHERE id = :id")
-    suspend fun simpanTerpakai(id: String, terpakai: Int, waktu: Long)
+    @Query("UPDATE vouchers SET terpakai = :terpakai WHERE id = :id")
+    suspend fun simpanTerpakai(id: String, terpakai: Int)
 
     @Query("SELECT * FROM promos WHERE id = :id")
     suspend fun ambilPromoById(id: String): Promo?
@@ -195,6 +195,9 @@ interface SyncDao {
 
     @Upsert
     suspend fun simpanCursor(cursor: SyncCursor)
+
+    @Query("DELETE FROM sync_cursors")
+    suspend fun resetCursorPairing()
 }
 
 @Dao

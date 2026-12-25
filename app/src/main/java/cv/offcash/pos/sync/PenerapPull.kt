@@ -111,15 +111,15 @@ class PenerapPull(private val db: AppDatabase) : PenyimpanPull {
             for (productId in produkTerpengaruh) {
                 val produk = db.produkDao().ambil(productId) ?: continue
                 val stok = AturanPull.stokCache(produk.stokAwal, db.stokDao().totalMutasi(productId))
-                db.produkDao().setStok(productId, stok, jamSekarang)
+                db.produkDao().setStok(productId, stok)
             }
             for (customerId in pelangganTerpengaruh) {
                 val poin = db.pelangganDao().saldoPoin(customerId)
-                db.pelangganDao().simpanCachePoin(customerId, poin, jamSekarang)
+                db.pelangganDao().simpanCachePoin(customerId, poin)
             }
             for (voucherId in voucherTerpengaruh) {
                 val terpakai = db.promoDao().jumlahPakaiVoucher(voucherId)
-                db.promoDao().simpanTerpakai(voucherId, terpakai, jamSekarang)
+                db.promoDao().simpanTerpakai(voucherId, terpakai)
             }
         }
         return HasilTerap(diterapkan, dilewati)
@@ -142,7 +142,7 @@ class PenerapPull(private val db: AppDatabase) : PenyimpanPull {
             PayloadSync.CATEGORY -> terapkanKategori(ditarik, c, p)
             PayloadSync.TABLE -> terapkanMeja(ditarik, c, p)
             PayloadSync.OUTLET -> terapkanOutlet(ditarik, c, p)
-            PayloadSync.CUSTOMER -> terapkanPelanggan(ditarik, c, p)
+            PayloadSync.CUSTOMER -> terapkanPelanggan(ditarik, c, p, pelangganTerpengaruh)
             PayloadSync.USER -> terapkanUser(ditarik, c, p)
             PayloadSync.ORDER -> terapkanOrder(ditarik, c, p, voucherTerpengaruh)
             PayloadSync.ORDER_ITEM -> terapkanItem(ditarik, c, p)
@@ -346,7 +346,7 @@ class PenerapPull(private val db: AppDatabase) : PenyimpanPull {
         return true
     }
 
-    private suspend fun terapkanPelanggan(ditarik: String, c: PerubahanSync, p: Map<String, Any?>): Boolean {
+    private suspend fun terapkanPelanggan(ditarik: String, c: PerubahanSync, p: Map<String, Any?>, pelangganTerpengaruh: MutableSet<String>): Boolean {
         val lokal = db.pelangganDao().ambil(c.entityId)
         if (!cocok(ditarik, c, lokal != null, lokal?.outletId)) return false
         if (!AturanPull.bolehTimpa(lokal?.updatedAt, c.updatedAt)) return false
@@ -364,6 +364,7 @@ class PenerapPull(private val db: AppDatabase) : PenyimpanPull {
                     updatedAt = c.updatedAt, syncStatus = SyncStatus.SYNCED, deletedAt = null,
                 )
         )
+        pelangganTerpengaruh += c.entityId
         return true
     }
 
@@ -671,6 +672,8 @@ class PenerapPull(private val db: AppDatabase) : PenyimpanPull {
     }
 
     private suspend fun terapkanShift(ditarik: String, c: PerubahanSync, p: Map<String, Any?>): Boolean {
+        // Shift aktif milik HP asal; hanya shift tertutup boleh muncul di HP lain.
+        if (n(p, "selesai") == null) return false
         val lokal = db.shiftDao().ambilShift(c.entityId)
         if (!cocok(ditarik, c, lokal != null, lokal?.outletId)) return false
         if (!AturanPull.bolehTimpa(lokal?.updatedAt, c.updatedAt)) return false

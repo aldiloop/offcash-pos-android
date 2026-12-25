@@ -239,7 +239,7 @@ class TokoRepository(private val db: AppDatabase, private val jam: Jam = Jam.SIS
                 )
                 db.stokDao().insert(m)
                 db.syncDao().antrekan(PayloadSync.mutasi(m, t))
-                db.produkDao().tambahStok(p.id, delta, t)
+                db.produkDao().tambahStok(p.id, delta)
                 audit(outletId, userId, AksiAudit.PENYESUAIAN_STOK, p.id, "opname; ${p.stok}->${e.stokFisik}", t, alasan = catatan)
             }
             audit(
