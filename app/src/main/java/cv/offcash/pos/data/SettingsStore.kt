@@ -53,8 +53,24 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
      */
     val temaGelap: Flow<Boolean> = dataStore.data.map { it[TEMA_GELAP] ?: false }
 
+    val pilihanTema: Flow<PilihanTema> = dataStore.data.map {
+        PilihanTema.dariSimpanan(it[TEMA_PALET], it[TEMA_UTAMA], it[TEMA_PENDUKUNG])
+    }
+
+    suspend fun setPilihanTema(pilihan: PilihanTema) {
+        dataStore.edit {
+            it[TEMA_PALET] = pilihan.palet.name
+            it[TEMA_UTAMA] = pilihan.customUtama
+            it[TEMA_PENDUKUNG] = pilihan.customPendukung
+            it[TEMA_GELAP] = pilihan.palet == PaletTema.MIDNIGHT
+        }
+    }
+
     suspend fun setTemaGelap(aktif: Boolean) {
-        dataStore.edit { it[TEMA_GELAP] = aktif }
+        dataStore.edit {
+            it[TEMA_GELAP] = aktif
+            if (!aktif && it[TEMA_PALET] == PaletTema.MIDNIGHT.name) it[TEMA_PALET] = PaletTema.ASLI.name
+        }
     }
 
     /**
@@ -450,6 +466,9 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val SYNC_TERAKHIR = longPreferencesKey("sync_terakhir")
         private val IZINKAN_STOK_MINUS = booleanPreferencesKey("izinkan_stok_minus")
         private val TEMA_GELAP = booleanPreferencesKey("tema_gelap")
+        private val TEMA_PALET = stringPreferencesKey("tema_palet")
+        private val TEMA_UTAMA = intPreferencesKey("tema_utama")
+        private val TEMA_PENDUKUNG = intPreferencesKey("tema_pendukung")
         private val AKTIVASI_SELESAI = booleanPreferencesKey("aktivasi_selesai")
         private val AKTIVASI_DEVICE_ID = stringPreferencesKey("aktivasi_device_id")
         private val AKTIVASI_TERBIT = longPreferencesKey("aktivasi_terbit")

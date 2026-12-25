@@ -175,6 +175,7 @@ fun PengaturanScreen(
                         }
                         Switch(checked = temaGelap, onCheckedChange = vm::setTemaGelap)
                     }
+                    cv.offcash.pos.ui.theme.TombolTema()
                 }
             }
 

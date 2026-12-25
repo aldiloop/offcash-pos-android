@@ -254,12 +254,20 @@ fun PosNavHost(
                     )
                 }
             } else {
+                var keranjangBuka by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
                 KatalogKasir(
-                    onKeranjang = { navController.navigate(Rute.KERANJANG.path) },
+                    onKeranjang = { keranjangBuka = true },
                     onScan = { navController.navigate(Rute.SCAN.path) },
                     onDitahan = { navController.navigate(Rute.DITAHAN.path) },
                     onRiwayat = { navController.navigate(Rute.RIWAYAT.path) },
                 )
+                if (keranjangBuka) {
+                    cv.offcash.pos.ui.screens.kasir.SheetKeranjang(
+                        onTutup = { keranjangBuka = false },
+                        onBayar = { keranjangBuka = false; navController.navigate(TujuanRute.checkout()) },
+                        onDitahan = { keranjangBuka = false; navController.navigate(Rute.DITAHAN.path) },
+                    )
+                }
             }
         }
         composableTerjaga(Rute.KERANJANG, sesi, { keAwal(Rute.LOGIN) }) {

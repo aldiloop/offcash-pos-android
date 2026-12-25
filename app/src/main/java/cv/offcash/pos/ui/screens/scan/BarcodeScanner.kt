@@ -33,11 +33,15 @@ import java.util.concurrent.Executors
  *   (lihat PenyaringScan).
  */
 @Composable
-fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier) {
+fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier, onGalat: () -> Unit = {}) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val callback = rememberUpdatedState(onKode)
-    val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    val galat = rememberUpdatedState(onGalat)
+    val previewView = remember { PreviewView(context).apply {
+        scaleType = PreviewView.ScaleType.FILL_CENTER
+        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+    } }
 
     DisposableEffect(lifecycleOwner) {
         val executor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -47,7 +51,7 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier) {
         val utama = ContextCompat.getMainExecutor(context)
         future.addListener({
             if (!aktif) return@addListener
-            val p = runCatching { future.get() }.getOrNull() ?: return@addListener
+            val p = runCatching { future.get() }.getOrNull() ?: run { galat.value(); return@addListener }
             provider = p
             val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
             val analisis = ImageAnalysis.Builder()
@@ -58,7 +62,7 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier) {
             runCatching {
                 p.unbindAll()
                 p.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analisis)
-            }
+            }.onFailure { galat.value() }
         }, utama)
         onDispose {
             aktif = false
@@ -84,12 +88,18 @@ private class AnalyzerBarcode(private val hasil: (String) -> Unit) : ImageAnalys
             val src = plane.buffer
             src.rewind()
             val stride = plane.rowStride
-            if (stride == w) {
-                src.get(buffer, 0, minOf(w * h, src.remaining()))
-            } else {
+            val piksel = plane.pixelStride
+            if ((h - 1).toLong() * stride + (w - 1).toLong() * piksel >= src.limit()) return
+            if (stride == w && piksel == 1) {
+                src.get(buffer, 0, w * h)
+            } else if (piksel == 1) {
                 for (y in 0 until h) {
                     src.position(y * stride)
-                    src.get(buffer, y * w, minOf(w, src.remaining()))
+                    src.get(buffer, y * w, w)
+                }
+            } else {
+                for (y in 0 until h) for (x in 0 until w) {
+                    buffer[y * w + x] = src.get(y * stride + x * piksel)
                 }
             }
             dekoder.dekode(buffer, w, h)?.let(hasil)

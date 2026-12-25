@@ -35,6 +35,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -341,7 +342,7 @@ internal fun HitungHppIsi(
                                     Text(
                                         RupiahFormatter.format(untungPorsi),
                                         style = GayaUang.nominal.copy(fontWeight = FontWeight.Bold),
-                                        color = if (untungPorsi < 0) MaterialTheme.colorScheme.onPrimary else HijauTerang,
+                                        color = MaterialTheme.colorScheme.onPrimary,
                                         maxLines = 1,
                                     )
                                     marginBersihDariHarga(hppPorsi, hargaFinal)?.let { m ->
@@ -457,17 +458,29 @@ internal fun HitungHppIsi(
                             label = { it.toString() },
                             onPilih = { jumlahTeks = it.toString(); onSetJumlahProduksi(it) },
                         )
-                        OutlinedTextField(
-                            value = jumlahTeks,
-                            onValueChange = {
-                                jumlahTeks = it.filter(Char::isDigit).take(5)
-                                jumlahTeks.toIntOrNull()?.let { n -> onSetJumlahProduksi(n) }
-                            },
-                            label = { Text(stringResource(R.string.hpp_jumlah_produksi_ketik)) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { val n = (jumlahProduksi - 1).coerceAtLeast(1); jumlahTeks = n.toString(); onSetJumlahProduksi(n) },
+                                enabled = jumlahProduksi > 1,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Icon(Icons.Filled.Remove, stringResource(R.string.hpp_kurangi_porsi)) }
+                            OutlinedTextField(
+                                value = jumlahTeks,
+                                onValueChange = {
+                                    jumlahTeks = it.filter(Char::isDigit).take(5)
+                                    jumlahTeks.toIntOrNull()?.takeIf { n -> n > 0 }?.let { n -> onSetJumlahProduksi(n) }
+                                },
+                                label = { Text(stringResource(R.string.hpp_jumlah_produksi)) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedButton(
+                                onClick = { val n = if (jumlahProduksi < 99999) jumlahProduksi + 1 else 99999; jumlahTeks = n.toString(); onSetJumlahProduksi(n) },
+                                enabled = jumlahProduksi < 99999,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Icon(Icons.Filled.Add, stringResource(R.string.hpp_tambah_porsi)) }
+                        }
                         Text(stringResource(R.string.hpp_jumlah_info), style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -603,23 +616,30 @@ internal fun HitungHppIsi(
                 // 7) Analisa margin: donat + grafik HPP vs harga jual.
                 item {
                     KartuBagian(stringResource(R.string.hpp_s7), nomor = 7) {
-                        if (hargaFinal > 0 && hppPorsi > 0) {
-                            DonatMargin(hppPorsi, hargaFinal)
-                            BarisAngka(
-                                stringResource(R.string.hpp_laba_per_porsi),
-                                RupiahFormatter.format(untungPorsi),
-                                merah = untungPorsi < 0,
-                            )
-                            marginBersihDariHarga(hppPorsi, hargaFinal)?.let {
-                                BarisAngka(stringResource(R.string.harga_margin_bersih), formatPersen(it))
+                        var analisaBuka by rememberSaveable { mutableStateOf(false) }
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { analisaBuka = !analisaBuka },
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.hpp_grafik_judul), modifier = Modifier.weight(1f))
+                            Icon(if (analisaBuka) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null)
+                        }
+                        if (analisaBuka) {
+                            if (hargaFinal > 0 && hppPorsi > 0) {
+                                DonatMargin(hppPorsi, hargaFinal)
+                                BarisAngka(
+                                    stringResource(R.string.hpp_laba_per_porsi),
+                                    RupiahFormatter.format(untungPorsi),
+                                    merah = untungPorsi < 0,
+                                )
+                                marginBersihDariHarga(hppPorsi, hargaFinal)?.let {
+                                    BarisAngka(stringResource(R.string.harga_margin_bersih), formatPersen(it))
+                                }
+                                markupDariHarga(hppPorsi, hargaFinal)?.let {
+                                    BarisAngka(stringResource(R.string.harga_markup), formatPersen(it))
+                                }
+                                GrafikHppVsHarga(hppPorsi, hargaFinal)
+                            } else {
+                                Text(stringResource(R.string.hpp_isi_harga_dulu), style = MaterialTheme.typography.bodyMedium)
                             }
-                            markupDariHarga(hppPorsi, hargaFinal)?.let {
-                                BarisAngka(stringResource(R.string.harga_markup), formatPersen(it))
-                            }
-                            Text(stringResource(R.string.hpp_grafik_judul), style = MaterialTheme.typography.labelLarge)
-                            GrafikHppVsHarga(hppPorsi, hargaFinal)
-                        } else {
-                            Text(stringResource(R.string.hpp_isi_harga_dulu), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

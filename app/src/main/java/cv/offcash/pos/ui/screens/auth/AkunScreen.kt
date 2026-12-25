@@ -39,6 +39,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,13 +81,16 @@ fun AkunScreen(
     onKodeAktivasi: (() -> Unit)? = null,
     namaOutlet: String? = null,
 ) {
-    var modeGelap by remember { mutableStateOf(false) }
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as? cv.offcash.pos.OffCashPosApp
+    val store = app?.container?.settingsStore
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val modeGelap by (store?.temaGelap ?: kotlinx.coroutines.flow.flowOf(false)).collectAsState(initial = false)
     AkunIsi(
         sesi = sesi,
         peran = peran,
         namaOutlet = namaOutlet,
         modeGelap = modeGelap,
-        onModeGelap = { modeGelap = it },
+        onModeGelap = { aktif -> scope.launch { store?.setTemaGelap(aktif) } },
         onGantiPin = onGantiPin,
         onBantuan = onBantuan,
         onPengaturan = onPengaturan,
@@ -201,6 +206,7 @@ internal fun AkunIsi(
 
             // Seksi Preferensi
             SeksiAkun(stringResource(R.string.akun_preferensi)) {
+                cv.offcash.pos.ui.theme.TombolTema(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

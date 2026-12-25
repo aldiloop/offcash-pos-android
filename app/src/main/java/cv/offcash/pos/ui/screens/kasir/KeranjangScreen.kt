@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -691,5 +692,16 @@ fun BarisBiaya(o: Order) {
     }
     if (o.pembulatan != 0L) {
         BarisRingkas(stringResource(R.string.struk_pembulatan), RupiahFormatter.format(o.pembulatan))
+    }
+}
+
+/** Keranjang ponsel: koreksi jumlah tanpa meninggalkan katalog. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun SheetKeranjang(onTutup: () -> Unit, onBayar: () -> Unit, onDitahan: () -> Unit) {
+    val state = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onTutup, sheetState = state) {
+        PanelKeranjang(onBayar = onBayar, onDitahan = onDitahan,
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(.88f))
     }
 }

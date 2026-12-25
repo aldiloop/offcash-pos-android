@@ -768,6 +768,7 @@ private fun BarisProduk(
     onModifier: (() -> Unit)?,
     onFoto: () -> Unit,
     onFotoHapus: () -> Unit,
+    tampilFoto: Boolean,
     onSesuaikan: () -> Unit,
     onRiwayat: () -> Unit,
     onArsip: () -> Unit,
@@ -795,7 +796,7 @@ private fun BarisProduk(
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = skema.onPrimaryContainer,
                 )
-                FotoProduk(p.fotoPath, Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)))
+                if (tampilFoto) FotoProduk(p.fotoPath, Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -875,12 +876,14 @@ private fun BarisProduk(
                     if (onModifier != null) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.modifier_menu)) }, onClick = { menuBuka = false; onModifier() })
                     }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(if (p.fotoPath == null) R.string.foto_pilih else R.string.foto_ganti)) },
-                        onClick = { menuBuka = false; onFoto() },
-                    )
-                    if (p.fotoPath != null) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.foto_hapus)) }, onClick = { menuBuka = false; onFotoHapus() })
+                    if (tampilFoto) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(if (p.fotoPath == null) R.string.foto_pilih else R.string.foto_ganti)) },
+                            onClick = { menuBuka = false; onFoto() },
+                        )
+                        if (p.fotoPath != null) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.foto_hapus)) }, onClick = { menuBuka = false; onFotoHapus() })
+                        }
                     }
                     DropdownMenuItem(text = { Text(stringResource(R.string.produk_sesuaikan_stok)) }, onClick = { menuBuka = false; onSesuaikan() })
                     DropdownMenuItem(text = { Text(stringResource(R.string.produk_riwayat_stok)) }, onClick = { menuBuka = false; onRiwayat() })
@@ -962,6 +965,7 @@ internal fun ProdukDaftarIsi(
                         onModifier = onModifier?.let { m -> { m(p) } },
                         onFoto = { onFoto(p) },
                         onFotoHapus = { onFotoHapus(p) },
+                        tampilFoto = mode == ModeUsaha.FNB,
                         onSesuaikan = { onSesuaikan(p) },
                         onRiwayat = { onRiwayat(p) },
                         onArsip = { onArsip(p) },

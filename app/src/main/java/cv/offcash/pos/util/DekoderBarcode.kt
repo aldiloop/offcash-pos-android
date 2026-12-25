@@ -29,14 +29,19 @@ class DekoderBarcode {
 
     fun dekode(luma: ByteArray, lebar: Int, tinggi: Int): String? {
         require(luma.size >= lebar * tinggi) { "Ukuran data luminans tidak cocok" }
-        val teks = coba(luma, lebar, tinggi) ?: coba(putar90(luma, lebar, tinggi), tinggi, lebar)
+        val teks = coba(luma, lebar, tinggi) ?: run {
+            val putar = putar90(luma, lebar, tinggi)
+            coba(putar, tinggi, lebar)
+                ?: coba(luma, lebar, tinggi, terbalik = true)
+                ?: coba(putar, tinggi, lebar, terbalik = true)
+        }
         return teks?.takeIf { barcodeValid(it) }
     }
 
-    private fun coba(data: ByteArray, w: Int, h: Int): String? {
+    private fun coba(data: ByteArray, w: Int, h: Int, terbalik: Boolean = false): String? {
         val sumber = PlanarYUVLuminanceSource(data, w, h, 0, 0, w, h, false)
         return try {
-            reader.decodeWithState(BinaryBitmap(HybridBinarizer(sumber))).text?.trim()?.takeIf { it.isNotEmpty() }
+            reader.decodeWithState(BinaryBitmap(HybridBinarizer(if (terbalik) sumber.invert() else sumber))).text?.trim()?.takeIf { it.isNotEmpty() }
         } catch (e: ReaderException) {
             null
         } finally {

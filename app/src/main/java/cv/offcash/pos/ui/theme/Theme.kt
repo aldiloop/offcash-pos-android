@@ -11,6 +11,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import cv.offcash.pos.data.PaletTema
+import cv.offcash.pos.data.PilihanTema
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -209,14 +213,57 @@ object RadiusPos {
 @Composable
 fun OffCashPosTheme(
     gelap: Boolean = false,
+    pilihan: PilihanTema = PilihanTema(),
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalWarnaPos provides if (gelap) WarnaPosGelap else WarnaPosTerang) {
+    val malam = gelap || pilihan.palet == PaletTema.MIDNIGHT
+    val dasar = if (malam) SkemaGelap else SkemaTerang
+    val warnaDasar = if (malam) WarnaPosGelap else WarnaPosTerang
+    val kustom = pilihan.palet != PaletTema.ASLI
+    val utama = warnaAksen(pilihan.utama, malam)
+    val pendukung = warnaAksen(pilihan.pendukung, malam)
+    val latar = if (malam) Color(0xFF141725) else lerp(Color.White, utama, .06f)
+    val kartu = if (malam) Color(0xFF23283C) else Color.White
+    val garis = if (malam) Color(0xFF41465B) else lerp(Color.White, utama, .15f)
+    val skema = if (!kustom) dasar else dasar.copy(
+        primary = utama, onPrimary = if (malam) Color.Black else Color.White,
+        secondary = pendukung, onSecondary = if (malam) Color.Black else Color.White,
+        primaryContainer = lerp(kartu, utama, .16f),
+        onPrimaryContainer = dasar.onSurface,
+        secondaryContainer = lerp(kartu, pendukung, .14f),
+        onSecondaryContainer = dasar.onSurface,
+        background = latar, surface = latar, surfaceTint = utama,
+        surfaceContainer = kartu, surfaceContainerLow = kartu,
+        surfaceContainerLowest = kartu,
+        surfaceContainerHigh = lerp(kartu, utama, .06f),
+        surfaceContainerHighest = lerp(kartu, utama, .10f),
+        surfaceVariant = lerp(kartu, utama, .10f),
+        outlineVariant = garis,
+    )
+    CompositionLocalProvider(
+        LocalWarnaPos provides if (kustom) warnaDasar.copy(kartu = kartu, garisKartu = garis) else warnaDasar,
+        LocalPilihanTema provides pilihan,
+    ) {
         MaterialTheme(
-            colorScheme = if (gelap) SkemaGelap else SkemaTerang,
+            colorScheme = skema,
             typography = TipografiOffCashPos,
             shapes = BentukOffCashPos,
             content = content,
         )
     }
 }
+
+
+/** Pastikan teks tombol minimal WCAG AA, termasuk warna Custom yang sangat terang/gelap. */
+internal fun warnaAksen(rgb: Int, malam: Boolean): Color {
+    var warna = Color(0xFF000000L or rgb.toLong())
+    if (malam) {
+        while ((warna.luminance() + .05f) / .05f < 4.5f) warna = lerp(warna, Color.White, .12f)
+    } else {
+        while (1.05f / (warna.luminance() + .05f) < 4.5f) warna = lerp(warna, Color.Black, .12f)
+    }
+    return warna
+}
+
+val LocalPilihanTema = staticCompositionLocalOf { PilihanTema() }
+val LocalSimpanTema = staticCompositionLocalOf<((PilihanTema) -> Unit)?> { null }

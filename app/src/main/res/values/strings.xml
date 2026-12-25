@@ -1057,7 +1057,7 @@
     <string name="outlet_biaya_judul">Service charge &amp; pajak</string>
     <string name="outlet_service_persen">Service charge (%)</string>
     <string name="outlet_pajak_persen">Pajak (%)</string>
-    <string name="outlet_biaya_keterangan">Isi 0 bila tidak dipakai. Service dihitung setelah diskon, lalu pajak dihitung dari tagihan + service. Contoh restoran: service 5%, PB1 10%.</string>
+    <string name="outlet_biaya_keterangan" formatted="false">Isi 0 bila tidak dipakai. Service dihitung setelah diskon, lalu pajak dihitung dari tagihan + service. Contoh restoran: service 5%, PB1 10%.</string>
     <string name="outlet_biaya_tidak_valid">Persen service dan pajak harus 0–50.</string>
     <string name="keranjang_pelanggan">Pelanggan</string>
     <string name="keranjang_pelanggan_cari">Cari nama atau nomor HP…</string>
@@ -1602,4 +1602,18 @@
     <string name="hpp_harga_jual_label">Harga jual</string>
     <string name="hpp_bagi_porsi">%1$s ÷ %2$d porsi</string>
     <string name="akun_pemilik">Pemilik</string>
+    <string name="tema_judul">Tema aplikasi</string>
+    <string name="tema_petunjuk">Pilih warna dan lihat pratinjau sebelum menerapkan.</string>
+    <string name="tema_preview">Pratinjau kasir</string>
+    <string name="tema_produk_contoh">Produk contoh</string>
+    <string name="tema_terpilih">Tema terpilih</string>
+    <string name="tema_warna_utama">Warna utama (HEX)</string>
+    <string name="tema_warna_pendukung">Warna pendukung (HEX)</string>
+    <string name="tema_terapkan">Terapkan tema</string>
+    <string name="kasir_foto_produk">Foto produk</string>
+    <string name="scan_invalid">Masukkan barcode yang valid (minimal 3 karakter).</string>
+    <string name="scan_camera_error">Kamera gagal dibuka. Gunakan input manual atau coba kembali.</string>
+    <string name="hpp_kurangi_porsi">Kurangi satu porsi</string>
+    <string name="hpp_tambah_porsi">Tambah satu porsi</string>
+    <string name="kasir_cari_ringkas">Cari produk</string>
 </resources>

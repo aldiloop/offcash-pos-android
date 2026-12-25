@@ -28,6 +28,8 @@ import cv.offcash.pos.ui.screens.auth.KunciSesiOverlay
 import cv.offcash.pos.ui.screens.backup.PulihkanScreen
 import cv.offcash.pos.ui.screens.database.DatabaseTerkunciScreen
 import cv.offcash.pos.ui.theme.OffCashPosTheme
+import cv.offcash.pos.ui.theme.LocalSimpanTema
+import cv.offcash.pos.data.PilihanTema
 import cv.offcash.pos.ui.viewmodel.StartupViewModel
 import cv.offcash.pos.ui.viewmodel.StatusAwal
 import kotlinx.coroutines.launch
@@ -62,11 +64,15 @@ class MainActivity : ComponentActivity() {
             // 12:44 WIB, dibuktikan lewat ADB). collectAsState() biasa
             // tidak butuh LifecycleOwner, jadi aman di debug maupun rilis.
             val temaGelap by container.settingsStore.temaGelap.collectAsState(initial = false)
+            val pilihanTema by container.settingsStore.pilihanTema.collectAsState(initial = PilihanTema())
             // Adaptive layout (R50): kelas ukuran jendela dihitung ulang saat rotasi/split-screen
             // (configChanges mencegah Activity dibuat ulang; Compose cukup recompose).
             val ukuranLayar = UkuranLayar.dari(calculateWindowSizeClass(this))
-            CompositionLocalProvider(LocalUkuranLayar provides ukuranLayar) {
-            OffCashPosTheme(gelap = temaGelap) {
+            CompositionLocalProvider(
+                LocalUkuranLayar provides ukuranLayar,
+                LocalSimpanTema provides { pilihan -> container.appScope.launch { container.settingsStore.setPilihanTema(pilihan) }; Unit },
+            ) {
+            OffCashPosTheme(gelap = temaGelap, pilihan = pilihanTema) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val status by startupViewModel.status.collectAsState()
                     when (val s = status) {

@@ -107,6 +107,7 @@ fun ScanScreen(
     var hasil by remember { mutableStateOf<Pesan?>(null) }
     var tidakDikenal by rememberSaveable { mutableStateOf<String?>(null) }
     var manual by rememberSaveable { mutableStateOf("") }
+    var sedangProses by remember { mutableStateOf(false) }
     val nada = remember { runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70) }.getOrNull() }
     DisposableEffect(Unit) { onDispose { nada?.release() } }
 
@@ -134,31 +135,48 @@ fun ScanScreen(
 
     fun proses(kode: String, dariManual: Boolean = false) {
         val bersih = kode.trim()
-        if (bersih.isEmpty() || tidakDikenal != null || !DekoderBarcode.barcodeValid(bersih)) return
+        if (sedangProses || tidakDikenal != null) return
+        if (!DekoderBarcode.barcodeValid(bersih)) {
+            if (dariManual) hasil = Pesan(R.string.scan_invalid)
+            return
+        }
         if (!dariManual && !penyaring.bolehCoba(bersih)) return
+        sedangProses = true
         scope.launch {
-            when (val h = vm.tambahBarcode(bersih)) {
-                is HasilScan.Ditambahkan -> {
-                    penyaring.catatSukses(bersih)
-                    penstabil.reset()
-                    runCatching { nada?.startTone(ToneGenerator.TONE_PROP_BEEP, 120) }
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    hasil = Pesan(R.string.scan_ditambahkan, h.nama, galat = false)
-                }
-                is HasilScan.TidakDikenal -> {
-                    if (dariManual || penstabil.periksaStabil(bersih)) {
-                        tidakDikenal = h.kode
+            try {
+                when (val h = vm.tambahBarcode(bersih)) {
+                    is HasilScan.Ditambahkan -> {
+                        penyaring.catatSukses(bersih)
+                        penstabil.reset()
+                        runCatching { nada?.startTone(ToneGenerator.TONE_PROP_BEEP, 120) }
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        hasil = Pesan(R.string.scan_ditambahkan, h.nama, galat = false)
+                    }
+                    is HasilScan.TidakDikenal -> {
+                        if (dariManual || penstabil.periksaStabil(bersih)) {
+                            tidakDikenal = h.kode
+                        }
+                    }
+                    is HasilScan.Ditolak -> {
+                        penstabil.reset()
+                        hasil = h.pesan
                     }
                 }
-                is HasilScan.Ditolak -> {
-                    penstabil.reset()
-                    hasil = h.pesan
-                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                hasil = Pesan(R.string.galat_umum)
+            } finally {
+                sedangProses = false
             }
         }
     }
 
     fun prosesManual() {
+        if (sedangProses || !DekoderBarcode.barcodeValid(manual)) {
+            if (!sedangProses) hasil = Pesan(R.string.scan_invalid)
+            return
+        }
         proses(manual, dariManual = true)
         manual = ""
     }
@@ -188,7 +206,11 @@ fun ScanScreen(
                         .background(Color.Black),
                     contentAlignment = Alignment.Center,
                 ) {
-                    BarcodeScanner(onKode = ::proses, modifier = Modifier.fillMaxSize())
+                    BarcodeScanner(
+                        onKode = { proses(it) },
+                        modifier = Modifier.fillMaxSize(),
+                        onGalat = { hasil = Pesan(R.string.scan_camera_error) },
+                    )
                     Surface(
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
                         color = Color.Black.copy(alpha = 0.55f),
@@ -208,7 +230,7 @@ fun ScanScreen(
                     ) {
                         Box(
                             modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1.7f)
-                                .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
+                                .border(2.dp, Color.White, RoundedCornerShape(12.dp)),
                         )
                         Text(
                             stringResource(R.string.scan_arah_kamera),
@@ -256,7 +278,7 @@ fun ScanScreen(
                         )
                         FilledTonalButton(
                             onClick = ::prosesManual,
-                            enabled = manual.isNotBlank(),
+                            enabled = manual.isNotBlank() && !sedangProses,
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) { Text(stringResource(R.string.scan_cari_produk)) }
                     }

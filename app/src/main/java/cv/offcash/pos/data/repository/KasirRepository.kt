@@ -78,8 +78,12 @@ class KasirRepository(
     fun observeDitahan(outletId: String): Flow<List<RingkasanDitahan>> = db.orderDao().observeRingkasanDitahan(outletId)
     fun observeRiwayat(outletId: String, batas: Int = 100): Flow<List<Order>> = db.orderDao().observeRiwayat(outletId, batas)
 
-    suspend fun ambilProdukByBarcode(outletId: String, barcode: String) =
-        db.produkDao().ambilByBarcode(outletId, barcode.trim())
+    suspend fun ambilProdukByBarcode(outletId: String, barcode: String): cv.offcash.pos.data.Product? {
+        val kode = barcode.trim()
+        val dao = db.produkDao()
+        return dao.ambilByBarcode(outletId, kode)
+            ?: cv.offcash.pos.util.barcodeProdukAlternatif(kode)?.let { dao.ambilByBarcode(outletId, it) }
+    }
 
     /** Susun data struk dari Order PAID/VOID (T9.4, T9A.2). [salinan] = cetak ulang (R42-AC8). */
     suspend fun dataStruk(orderId: String, label: LabelStruk, salinan: Boolean): DataStruk? {
