@@ -83,6 +83,7 @@ fun LaporanScreen(
     onKembali: () -> Unit,
     vm: LaporanViewModel = viewModel(factory = LaporanViewModel.Factory),
 ) {
+    val premium = cv.offcash.pos.ui.theme.LocalPremium.current
     val state by vm.state.collectAsStateWithLifecycle()
     val syncAktif by vm.syncAktif.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -185,7 +186,7 @@ fun LaporanScreen(
                 }
             }
 
-            if (vm.bolehSemuaOutlet) {
+            if (premium && vm.bolehSemuaOutlet) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = state.semuaOutlet, onCheckedChange = vm::ubahSemuaOutlet)
                     Text(stringResource(R.string.laporan_semua_outlet))
@@ -226,7 +227,7 @@ fun LaporanScreen(
             }
 
             // Kartu Food Cost: HPP tercatat / omzet periode ini (target 30%).
-            state.ringkasan?.let { r ->
+            if (premium) state.ringkasan?.let { r ->
                 KartuPos(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(R.string.laporan_food_cost_judul), style = MaterialTheme.typography.titleMedium)
@@ -298,6 +299,7 @@ fun LaporanScreen(
             }
         }
         val bagianKanan: @Composable ColumnScope.() -> Unit = {
+            if (premium) {
             Text(stringResource(R.string.laporan_grafik), style = MaterialTheme.typography.titleMedium)
             GrafikBatangOmzet(data = state.omzetHarian, modifier = Modifier.fillMaxWidth())
             // Grafik per jam (T16.6): hanya periode hari ini.
@@ -347,6 +349,7 @@ fun LaporanScreen(
                 }
             }
 
+            }
             HorizontalDivider()
 
             Button(

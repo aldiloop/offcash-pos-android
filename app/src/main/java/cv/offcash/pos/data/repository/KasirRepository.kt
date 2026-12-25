@@ -61,7 +61,7 @@ class KasirRepository(
     /** Dipakai juga oleh bill meja dan gabung/split agar totalnya sama dengan checkout (B1). */
     val pembangunKalkulator: (suspend (Order) -> KonteksPromo)? =
         kalkulatorTransaksi?.let { it::bangun }
-    val keranjang = KeranjangUseCase(port, jam, pembangunKalkulator = pembangunKalkulator)
+    val keranjang = KeranjangUseCase(port, jam, premium = { settingsStore?.premium() == true }, pembangunKalkulator = pembangunKalkulator)
     val checkout = CheckoutUseCase(
         port, jam, kodePerangkat = kodePerangkat,
         pembangunKalkulator = pembangunKalkulator, kalkulatorTransaksi = kalkulatorTransaksi,

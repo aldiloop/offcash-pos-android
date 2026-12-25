@@ -61,6 +61,7 @@ class AktivasiViewModel(
     val diterima: StateFlow<Aktivasi.IsiKode?> = _diterima.asStateFlow()
 
     /** Status masa berlaku saat ini (null = belum dihitung). */
+    val paket = container.settingsStore.paket
     val statusMasa: StateFlow<Aktivasi.StatusMasa?> = container.penjagaAktivasi.status
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -106,33 +107,21 @@ class AktivasiViewModel(
         viewModelScope.launch {
             try {
                 val kodeDiperiksa = _kode.value
-                // Pemeriksaan tanda tangan dijalankan di luar main thread.
                 val baca = withContext(Dispatchers.Default) {
-                    Aktivasi.bacaKode(deviceId, BuildConfig.AKTIVASI_KUNCI_PUBLIK, kodeDiperiksa)
+                    container.settingsStore.terapkanKode(kodeDiperiksa, System.currentTimeMillis())
                 }
                 val isi = baca.isi
-                if (baca.hasil != Aktivasi.HasilPeriksa.BERHASIL || isi == null) {
+                if (isi == null) {
                     _hasil.value = baca.hasil
                     return@launch
                 }
-                // Aturan masa berlaku + penanda jam tertinggi (lihat Aktivasi.terimaKode):
-                // kode yang sama/lebih lama tidak bisa menghapus deteksi jam HP mundur.
-                val keputusan = container.penjagaAktivasi.putuskanKode(isi, sudahAktif())
-                val tertinggi = keputusan.waktuTertinggiMs
-                if (keputusan.hasil != Aktivasi.HasilPeriksa.BERHASIL || tertinggi == null) {
-                    _hasil.value = keputusan.hasil
-                    return@launch
-                }
                 _hasil.value = null
-                container.settingsStore.setAktivasi(
-                    deviceId = deviceId,
-                    terbitHari = isi.terbitHari,
-                    berlakuSampaiHari = isi.berlakuSampaiHari,
-                    kode = Aktivasi.normalisasiKode(kodeDiperiksa),
-                    waktuTertinggiMs = tertinggi,
-                )
                 _diterima.value = isi
                 onBerhasil()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: java.io.IOException) {
+                _hasil.value = Aktivasi.HasilPeriksa.TIDAK_COCOK
             } finally {
                 _memproses.value = false
             }

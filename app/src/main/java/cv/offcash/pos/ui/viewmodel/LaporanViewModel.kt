@@ -78,7 +78,10 @@ class LaporanViewModel(private val container: AppContainer) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            settings.outletAktifId.collect { outletId ->
+            kotlinx.coroutines.flow.combine(settings.outletAktifId, container.penjagaAktivasi.premium) { id, premium ->
+                id to premium
+            }.collect { (outletId, premium) ->
+                if (!premium) _state.value = LaporanState()
                 if (outletId != null) {
                     val s = _state.value
                     muat(outletId, s.periode, s.semuaOutlet, s.urutQty)
@@ -140,7 +143,8 @@ class LaporanViewModel(private val container: AppContainer) : ViewModel() {
             } else {
                 rentang(periode)
             }
-            val ids = if (semuaOutlet && bolehSemuaOutlet) {
+            val premium = settings.premium()
+            val ids = if (premium && semuaOutlet && bolehSemuaOutlet) {
                 repo.outlet.ambilSemua().map { it.id }
             } else {
                 listOf(outletId)
@@ -183,11 +187,12 @@ class LaporanViewModel(private val container: AppContainer) : ViewModel() {
             val konsinyasi = ids.flatMap { id -> runCatching { repo.toko.setoranKonsinyasi(id, dari, sampai) }.getOrDefault(emptyList()) }
                 .groupBy { it.namaPenitip }
                 .map { (n, l) -> cv.offcash.pos.data.dao.SetoranKonsinyasi(n, l.sumOf { it.qtyTerjual }, l.sumOf { it.totalJual }, l.sumOf { it.totalSetor }) }
+            if (premium != settings.premium()) return@launch
             _state.value = _state.value.copy(
                 konsinyasi = konsinyasi,
                 ringkasan = ringkasan, arusKas = kasMasuk, topProduk = top,
                 omzetHarian = harian, omzetPerJam = perJam, pengeluaran = pengeluaran,
-                foodCostPersen = hitungFoodCostPersen(ringkasan.omzet, ringkasan.hpp),
+                foodCostPersen = if (premium) hitungFoodCostPersen(ringkasan.omzet, ringkasan.hpp) else null,
             )
         }
     }

@@ -87,6 +87,7 @@ fun AktivasiScreen(
     val kode by vm.kode.collectAsStateWithLifecycle()
     val hasil by vm.hasil.collectAsStateWithLifecycle()
     val memproses by vm.memproses.collectAsStateWithLifecycle()
+    val paket by vm.paket.collectAsStateWithLifecycle(initialValue = null)
     val statusMasa by vm.statusMasa.collectAsStateWithLifecycle()
     val diterima by vm.diterima.collectAsStateWithLifecycle()
     // Aktivasi pertama: lanjut ke alur berikutnya. Perpanjang: tetap di layar, tampilkan hasil.
@@ -172,6 +173,7 @@ fun AktivasiScreen(
             textAlign = TextAlign.Center,
         )
         if (perpanjang) {
+            paket?.let { Text(stringResource(R.string.paket_aktif, it.name)) }
             statusMasa?.let { teksStatusMasa(it) }?.let { teks ->
                 Spacer(Modifier.height(16.dp))
                 val bermasalah = statusMasa is Aktivasi.StatusMasa.Habis ||

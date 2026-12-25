@@ -56,8 +56,9 @@ private fun DialogTema(aktif: PilihanTema, onTutup: () -> Unit, onSimpan: (Pilih
         PilihanTema.parseHex(primer) ?: aktif.customUtama,
         PilihanTema.parseHex(sekunder) ?: aktif.customPendukung,
     )
+    val premium = LocalPremium.current
     val valid = pilihan.palet != PaletTema.CUSTOM ||
-        (PilihanTema.parseHex(primer) != null && PilihanTema.parseHex(sekunder) != null)
+        (premium && PilihanTema.parseHex(primer) != null && PilihanTema.parseHex(sekunder) != null)
     ModalBottomSheet(onDismissRequest = onTutup) {
         OffCashPosTheme(pilihan = pilihan) {
             Surface(color = MaterialTheme.colorScheme.background) {
@@ -85,7 +86,7 @@ private fun DialogTema(aktif: PilihanTema, onTutup: () -> Unit, onSimpan: (Pilih
                                 }
                             }
                         }
-                        PaletTema.entries.chunked(2).forEach { baris ->
+                        PaletTema.entries.filter { premium || it != PaletTema.CUSTOM }.chunked(2).forEach { baris ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 baris.forEach { p ->
                                     val terpilih = pilihan.palet == p

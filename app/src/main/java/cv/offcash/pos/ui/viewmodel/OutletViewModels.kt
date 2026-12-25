@@ -39,7 +39,10 @@ class OutletViewModel(private val container: AppContainer) : ViewModel() {
     private val repo = container.repositori
     private val settings = container.settingsStore
 
-    val outlet: StateFlow<List<Outlet>> = repo.outlet.observeSemua()
+    val outlet: StateFlow<List<Outlet>> = combine(repo.outlet.observeSemua(), settings.outletAktifId,
+        container.penjagaAktivasi.premium) { daftar, aktif, premium ->
+        if (premium) daftar else daftar.filter { it.id == aktif }
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val outletAktifId: StateFlow<String?> = settings.outletAktifId
@@ -53,7 +56,7 @@ class OutletViewModel(private val container: AppContainer) : ViewModel() {
     fun pesanDitampilkan() { _pesan.value = null }
 
     /** Ringkasan hari ini per outlet (T18.3): omzet, laba kotor, laba bersih, jumlah transaksi. */
-    val ringkasanPerOutlet: StateFlow<Map<String, RingkasanLaporan>> = repo.outlet.observeSemua()
+    val ringkasanPerOutlet: StateFlow<Map<String, RingkasanLaporan>> = outlet
         .flatMapLatest { daftar ->
             val (dari, sampai) = LaporanViewModel.rentang(PeriodeLaporan.HARI_INI)
             flow {
@@ -65,7 +68,7 @@ class OutletViewModel(private val container: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Stok menipis per outlet untuk dashboard (T18.3, R27-AC2). */
-    val stokMenipisPerOutlet: StateFlow<Map<String, Int>> = repo.outlet.observeSemua()
+    val stokMenipisPerOutlet: StateFlow<Map<String, Int>> = outlet
         .flatMapLatest { daftar ->
             flow {
                 val peta = mutableMapOf<String, Int>()
@@ -110,6 +113,7 @@ class OutletViewModel(private val container: AppContainer) : ViewModel() {
     /** Ganti outlet aktif (T18.3): pindah konteks kasir/laporan ke outlet lain. */
     fun gantiOutletAktif(outletId: String) {
         viewModelScope.launch {
+            if (!settings.premium()) return@launch
             val outlet = repo.outlet.ambil(outletId) ?: return@launch
             settings.setOutletAktif(outletId, outlet.mode)
             _pesan.value = Pesan(R.string.outlet_aktif, galat = false)

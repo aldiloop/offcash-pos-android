@@ -113,6 +113,7 @@ class BillMejaUseCase(
      * Pembangun kalkulator dengan promo/member/voucher/poin aktif (T19–T20), sama dengan yang
      * dipakai keranjang dan [CheckoutUseCase]; null = subtotal saja.
      */
+    private val premium: suspend () -> Boolean = { cv.offcash.pos.BuildConfig.IS_DEMO },
     private val pembangunKalkulator: (suspend (Order) -> KonteksPromo)? = null,
 ) {
     /**
@@ -135,6 +136,7 @@ class BillMejaUseCase(
                 meja.ubahStatusMeja(tableId, StatusMeja.OCCUPIED, sisa.id, jam.sekarang())
                 return@transaksi HasilBukaBill.Berhasil(sisa)
             }
+            if (!premium()) return@transaksi HasilBukaBill.BillTidakDitemukan
             val t = jam.sekarang()
             val order = Order(
                 id = idBaru(), outletId = outletId, tableId = tableId, kasirId = kasirId,
@@ -147,6 +149,7 @@ class BillMejaUseCase(
 
     /** Tambah satu ronde baru ke bill terbuka (R12-AC2). */
     suspend fun tambahRonde(orderId: String, items: List<ItemRonde>): HasilRonde = port.transaksi {
+        if (!premium()) return@transaksi HasilRonde.TidakDitemukan
         val order = port.ambilOrder(orderId)
             ?.takeIf { it.status == StatusOrder.OPEN } ?: return@transaksi HasilRonde.TidakDitemukan
         if (items.isEmpty() || items.any { it.qty <= 0 }) return@transaksi HasilRonde.QtyTidakValid
@@ -180,6 +183,7 @@ class BillMejaUseCase(
 
     /** "Simpan Ronde"/"Kirim ke Dapur": tandai semua item ronde sudah terkirim (R12-AC3). */
     suspend fun simpanRonde(orderId: String, ronde: Int): HasilRonde = port.transaksi {
+        if (!premium()) return@transaksi HasilRonde.TidakDitemukan
         val order = port.ambilOrder(orderId)
             ?.takeIf { it.status == StatusOrder.OPEN } ?: return@transaksi HasilRonde.TidakDitemukan
         val t = jam.sekarang()
@@ -205,6 +209,7 @@ class BillMejaUseCase(
         pelakuId: String,
         penyetujuId: String,
     ): HasilKurangiRonde = port.transaksi {
+        if (!premium()) return@transaksi HasilKurangiRonde.TidakDitemukan
         val order = port.ambilOrder(orderId)
             ?.takeIf { it.status == StatusOrder.OPEN } ?: return@transaksi HasilKurangiRonde.TidakDitemukan
         val item = port.ambilItem(order.id).firstOrNull { it.id == itemId }
@@ -242,6 +247,7 @@ class BillMejaUseCase(
         meja.transaksi {
             val order = port.ambilOrder(orderId)
                 ?.takeIf { it.status == StatusOrder.OPEN } ?: return@transaksi HasilPindah.BukanBillTerbuka
+            if (!premium()) return@transaksi HasilPindah.TidakDitemukan
             val tujuan = meja.ambilMeja(mejaTujuanId) ?: return@transaksi HasilPindah.TidakDitemukan
             if (tujuan.status == StatusMeja.OCCUPIED) return@transaksi HasilPindah.MejaTujuanTerisi
             val t = jam.sekarang()

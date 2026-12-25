@@ -140,7 +140,7 @@ class StartupViewModel(private val container: AppContainer, private val app: App
         return when {
             // Flavor prod yang belum aktivasi: layar aktivasi dulu, sebelum apa pun.
             // Flavor demo tidak pakai aktivasi.
-            !aktivasiValid() -> Rute.AKTIVASI
+            !settings.migrasiAktif() -> Rute.AKTIVASI
             settings.onboardingSelesai.first() -> Rute.LOGIN
             settings.outletAktifId.first() != null -> Rute.KEAMANAN
             else -> Rute.ONBOARDING

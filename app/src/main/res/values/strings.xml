@@ -1617,4 +1617,7 @@
     <string name="hpp_tambah_porsi">Tambah satu porsi</string>
     <string name="kasir_cari_ringkas">Cari produk</string>
     <string name="pilih_modifier_dulu">Pesanan belum ditambahkan. Pilih opsi wajib melalui katalog kasir.</string>
+    <string name="paket_aktif">Paket aktif: %1$s</string>
+    <string name="butuh_premium">Fitur ini memerlukan paket Premium aktif.</string>
+    <string name="lihat_paket">Lihat paket dan perpanjang</string>
 </resources>

@@ -64,11 +64,14 @@ class MainActivity : ComponentActivity() {
             // 12:44 WIB, dibuktikan lewat ADB). collectAsState() biasa
             // tidak butuh LifecycleOwner, jadi aman di debug maupun rilis.
             val temaGelap by container.settingsStore.temaGelap.collectAsState(initial = false)
-            val pilihanTema by container.settingsStore.pilihanTema.collectAsState(initial = PilihanTema())
+            val premium by container.penjagaAktivasi.premium.collectAsState(initial = false)
+            val tersimpan by container.settingsStore.pilihanTema.collectAsState(initial = PilihanTema())
+            val pilihanTema = if (!premium && tersimpan.palet == cv.offcash.pos.data.PaletTema.CUSTOM) PilihanTema() else tersimpan
             // Adaptive layout (R50): kelas ukuran jendela dihitung ulang saat rotasi/split-screen
             // (configChanges mencegah Activity dibuat ulang; Compose cukup recompose).
             val ukuranLayar = UkuranLayar.dari(calculateWindowSizeClass(this))
             CompositionLocalProvider(
+                cv.offcash.pos.ui.theme.LocalPremium provides premium,
                 LocalUkuranLayar provides ukuranLayar,
                 LocalSimpanTema provides { pilihan -> container.appScope.launch { container.settingsStore.setPilihanTema(pilihan) }; Unit },
             ) {

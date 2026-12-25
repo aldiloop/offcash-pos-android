@@ -98,14 +98,15 @@ class OutletRepository(
     suspend fun ambilPertama(): Outlet? = db.outletDao().ambilPertama()
 
     /** Outlet baru untuk onboarding "Mulai kosong". */
-    suspend fun buat(nama: String, mode: ModeUsaha): Outlet {
+    suspend fun buat(nama: String, mode: ModeUsaha): Outlet = db.withTransaction {
+        check(db.outletDao().ambilPertama() == null || settings.premium())
         val t = jam.sekarang()
         val outlet = Outlet(
             id = idBaru(), nama = nama.trim(), kodeStruk = NomorStrukGenerator.usulanKode(nama),
             mode = mode, createdAt = t, updatedAt = t,
         )
         db.outletDao().insert(outlet)
-        return outlet
+        outlet
     }
 
     /**
@@ -152,6 +153,7 @@ class OutletRepository(
     /** Tambah outlet baru (T18.1, R27-AC1); hanya Owner. */
     suspend fun tambahOutlet(nama: String, mode: ModeUsaha, userId: String): Outlet {
         pastikanIzin(userId, Permission.PENGATURAN_OUTLET)
+        check(settings.premium())
         val outlet = buat(nama, mode)
         val t = jam.sekarang()
         db.syncDao().antrekan(PayloadSync.outlet(outlet, t))
@@ -169,6 +171,7 @@ class OutletRepository(
         pembulatan: Int? = null,
     ): HasilSimpan {
         pastikanIzin(userId, Permission.PENGATURAN_OUTLET)
+        if (outletId != settings.ambilOutletAktifId() && !settings.premium()) return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         if (nama.isBlank() || kodeStruk.isBlank()) return HasilSimpan.Ditolak(HasilSimpan.Alasan.NAMA_KOSONG)
         val rentang = 0..BiayaTambahan.PERSEN_MAKS
         if ((servicePersen != null && servicePersen !in rentang) || (pajakPersen != null && pajakPersen !in rentang)) {
@@ -202,6 +205,7 @@ class OutletRepository(
 
     /** Nonaktifkan outlet (T18.1); ditolak bila ini satu-satunya outlet aktif. */
     suspend fun nonaktifkanOutlet(outletId: String, userId: String): HasilSimpan {
+        if (!settings.premium()) return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         pastikanIzin(userId, Permission.PENGATURAN_OUTLET)
         return db.withTransaction {
             val aktif = db.outletDao().jumlah()
@@ -499,11 +503,12 @@ class OrderRepository(private val db: AppDatabase) {
     }
 }
 
-class MejaRepository(private val db: AppDatabase, private val jam: Jam = Jam.SISTEM) {
+class MejaRepository(private val db: AppDatabase, private val jam: Jam = Jam.SISTEM, private val premium: suspend () -> Boolean = { cv.offcash.pos.BuildConfig.IS_DEMO }) {
     fun observeMeja(outletId: String): Flow<List<DiningTable>> = db.mejaDao().observeMeja(outletId)
 
     /** Tambah/ubah meja; nomor unik per outlet (R11-AC4). CRUD lengkap di T11.1. */
     suspend fun simpan(meja: DiningTable): HasilSimpan = db.withTransaction {
+        if (!premium()) return@withTransaction HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         val lain = db.mejaDao().ambilByNomor(meja.outletId, meja.nomor)
         if (lain != null && lain.id != meja.id) {
             return@withTransaction HasilSimpan.Ditolak(HasilSimpan.Alasan.NOMOR_MEJA_DUPLIKAT)
@@ -517,10 +522,11 @@ class MejaRepository(private val db: AppDatabase, private val jam: Jam = Jam.SIS
     }
 
     suspend fun ubahStatus(mejaId: String, status: StatusMeja, billId: String?) =
-        db.mejaDao().ubahStatus(mejaId, status, billId, jam.sekarang())
+        if (premium()) db.mejaDao().ubahStatus(mejaId, status, billId, jam.sekarang()) else Unit
 
     /** Hapus meja (T11.1, R11-AC1): ditolak bila meja sedang terisi. */
     suspend fun hapus(mejaId: String): HasilSimpan = db.withTransaction {
+        if (!premium()) return@withTransaction HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         val meja = db.mejaDao().ambil(mejaId) ?: return@withTransaction HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         if (meja.status == StatusMeja.OCCUPIED) {
             return@withTransaction HasilSimpan.Ditolak(HasilSimpan.Alasan.MEJA_TERISI)
@@ -555,7 +561,7 @@ data class RingkasanLaporan(
     val service: Long = 0,
 )
 
-class LaporanRepository(private val db: AppDatabase, private val jam: Jam = Jam.SISTEM) {
+class LaporanRepository(private val db: AppDatabase, private val jam: Jam = Jam.SISTEM, private val premium: suspend () -> Boolean = { cv.offcash.pos.BuildConfig.IS_DEMO }) {
     /** Semua angka dibaca dalam satu transaksi agar konsisten satu sama lain. */
     suspend fun ringkasan(outletId: String, dari: Long, sampai: Long): RingkasanLaporan = db.withTransaction {
         val dao = db.laporanDao()
@@ -579,6 +585,7 @@ class LaporanRepository(private val db: AppDatabase, private val jam: Jam = Jam.
 
     /** Ringkasan gabungan semua outlet (dashboard Owner, T18.5) — dijumlahkan per outlet. */
     suspend fun ringkasanSemua(outletIds: List<String>, dari: Long, sampai: Long): RingkasanLaporan {
+        if (outletIds.size > 1 && !premium()) return RingkasanLaporan(0, 0, 0, 0)
         var gab = RingkasanLaporan(0, 0, 0, 0)
         for (id in outletIds) {
             val r = ringkasan(id, dari, sampai)
@@ -605,16 +612,16 @@ class LaporanRepository(private val db: AppDatabase, private val jam: Jam = Jam.
 
     /** 10 produk terlaris periode (T16.3, R24-AC1); urutQty = true → qty, false → omzet. */
     suspend fun topProduk(outletId: String, dari: Long, sampai: Long, urutQty: Boolean = true): List<ProdukTerlaris> =
-        if (urutQty) db.laporanDao().topProdukQty(outletId, dari, sampai)
+        if (!premium()) emptyList() else if (urutQty) db.laporanDao().topProdukQty(outletId, dari, sampai)
         else db.laporanDao().topProdukOmzet(outletId, dari, sampai)
 
     /** Omzet per hari periode untuk grafik batang (T16.4, R24-AC2). */
     suspend fun omzetPerHari(outletId: String, dari: Long, sampai: Long): List<OmzetHarian> =
-        db.laporanDao().omzetPerHari(outletId, dari, sampai)
+        if (!premium()) emptyList() else db.laporanDao().omzetPerHari(outletId, dari, sampai)
 
     /** Omzet per jam periode untuk grafik per jam (T16.6, R24-AC2). */
     suspend fun omzetPerJam(outletId: String, dari: Long, sampai: Long): List<OmzetPerJam> =
-        db.laporanDao().omzetPerJam(outletId, dari, sampai)
+        if (!premium()) emptyList() else db.laporanDao().omzetPerJam(outletId, dari, sampai)
 
     /** Catat pengeluaran operasional (T16.1, R22-AC2); masuk ke laba bersih. */
     suspend fun catatPengeluaran(pengeluaran: Expense): HasilSimpan = db.withTransaction {

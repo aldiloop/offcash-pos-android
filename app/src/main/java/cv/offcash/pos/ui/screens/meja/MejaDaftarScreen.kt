@@ -80,7 +80,10 @@ fun MejaDaftarScreen(
             )
         },
     ) { padding ->
-        GridMeja(ringkasan, Modifier.padding(padding), sekarang, onMeja)
+        val premium = cv.offcash.pos.ui.theme.LocalPremium.current
+        if (!premium && ringkasan.none { it.status == StatusMeja.OCCUPIED }) {
+            Text(stringResource(R.string.butuh_premium), modifier = Modifier.padding(padding).padding(16.dp))
+        } else GridMeja(if (premium) ringkasan else ringkasan.filter { it.status == StatusMeja.OCCUPIED }, Modifier.padding(padding), sekarang, onMeja)
     }
 }
 

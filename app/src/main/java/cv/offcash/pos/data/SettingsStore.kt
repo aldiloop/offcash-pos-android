@@ -1,6 +1,12 @@
 package cv.offcash.pos.data
 
 import android.content.Context
+import cv.offcash.pos.BuildConfig
+import cv.offcash.pos.util.Fitur
+import cv.offcash.pos.util.boleh
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -27,9 +33,17 @@ private val Context.dataStorePengaturan: DataStore<Preferences> by preferencesDa
  * Sumber kebenaran mode tetap kolom `Outlet.mode` (R4-AC1); keduanya diubah bersama oleh
  * `OutletRepository.gantiMode`.
  */
-class SettingsStore(private val dataStore: DataStore<Preferences>) {
+class SettingsStore(
+    private val dataStore: DataStore<Preferences>,
+    private val perangkat: String = "",
+    private val publik: String = BuildConfig.AKTIVASI_KUNCI_PUBLIK,
+    private val demo: Boolean = BuildConfig.IS_DEMO,
+    private val terimaV3: Boolean = false,
+) {
 
-    constructor(context: Context) : this(context.applicationContext.dataStorePengaturan)
+    constructor(context: Context) : this(context.applicationContext.dataStorePengaturan,
+        kotlin.runCatching { android.provider.Settings.Secure.getString(context.contentResolver,
+            android.provider.Settings.Secure.ANDROID_ID).orEmpty() }.getOrDefault(""))
 
     val onboardingSelesai: Flow<Boolean> = dataStore.data.map { it[ONBOARDING_SELESAI] ?: false }
     val outletAktifId: Flow<String?> = dataStore.data.map { it[OUTLET_AKTIF] }
@@ -59,6 +73,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setPilihanTema(pilihan: PilihanTema) {
         dataStore.edit {
+            if (pilihan.palet == PaletTema.CUSTOM && !diizinkan(dataDari(it), Fitur.TEMA_CUSTOM, System.currentTimeMillis())) return@edit
             it[TEMA_PALET] = pilihan.palet.name
             it[TEMA_UTAMA] = pilihan.customUtama
             it[TEMA_PENDUKUNG] = pilihan.customPendukung
@@ -94,39 +109,93 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         val terbitHari: Long?,
         val berlakuSampaiHari: Long?,
         val waktuTertinggiMs: Long?,
+        val kode: String? = null,
+        val versi: Int? = null,
     )
 
-    val dataMasaAktivasi: Flow<DataMasaAktivasi> = dataStore.data.map { p ->
+    private fun dataDari(p: Preferences) =
         DataMasaAktivasi(
             selesai = p[AKTIVASI_SELESAI] ?: false,
             deviceId = p[AKTIVASI_DEVICE_ID],
             terbitHari = p[AKTIVASI_TERBIT],
             berlakuSampaiHari = p[AKTIVASI_BERLAKU_SAMPAI]?.takeIf { it != BERLAKU_SELAMANYA },
             waktuTertinggiMs = p[AKTIVASI_WAKTU_TERTINGGI],
+            kode = p[AKTIVASI_KODE],
+            versi = p[VERSI_AKTIVASI],
         )
+
+    val dataMasaAktivasi = dataStore.data.map(::dataDari).distinctUntilChanged()
+
+    internal fun identitas(d: DataMasaAktivasi): Aktivasi.IsiKode? {
+        if (!Aktivasi.statusAktifBerlaku(false, d.selesai, d.deviceId, perangkat)) return null
+        if (d.kode == null) {
+            // Hanya pelanggan sebelum v2, tanpa tanggal atau penanda versi bertanda tangan.
+            if (d.versi !in listOf(null, 1) || d.terbitHari != null || d.berlakuSampaiHari != null) return null
+            return Aktivasi.IsiKode(0, null)
+        }
+        val isi = Aktivasi.bacaLintasVersi(perangkat, publik, d.kode).isi ?: return null
+        val v2 = isi.paket == Aktivasi.Paket.WARISAN_V2
+        if (!v2 && !terimaV3) return null
+        if (v2 && d.versi != null && d.versi != 2 || !v2 && d.versi != 3) return null
+        return isi.takeIf { it.terbitHari == d.terbitHari && it.berlakuSampaiHari == d.berlakuSampaiHari }
     }
 
-    /**
-     * Simpan aktivasi yang baru diterima dalam SATU edit (semua atau tidak sama sekali).
-     * [berlakuSampaiHari] null = selamanya (disimpan 0). [kode] = kode yang diterima
-     * (sudah dinormalisasi), hanya untuk jejak; kode ini bukan rahasia karena terikat HP ini.
-     * [waktuTertinggiMs] disetel ulang (lihat Aktivasi.waktuTertinggiSetelahKodeBaru).
-     */
-    suspend fun setAktivasi(
-        deviceId: String,
-        terbitHari: Long,
-        berlakuSampaiHari: Long?,
-        kode: String,
-        waktuTertinggiMs: Long,
-    ) {
-        dataStore.edit {
-            it[AKTIVASI_SELESAI] = true
-            it[AKTIVASI_DEVICE_ID] = deviceId
-            it[AKTIVASI_TERBIT] = terbitHari
-            it[AKTIVASI_BERLAKU_SAMPAI] = berlakuSampaiHari ?: BERLAKU_SELAMANYA
-            it[AKTIVASI_KODE] = kode
-            it[AKTIVASI_WAKTU_TERTINGGI] = waktuTertinggiMs
+    internal suspend fun migrasiAktif(): Boolean {
+        if (demo) return true
+        val p = dataStore.edit {
+            val d = dataDari(it)
+            if (d.versi == null && identitas(d) != null) it[VERSI_AKTIVASI] = if (d.kode == null) 1 else 2
         }
+        return identitas(dataDari(p)) != null
+    }
+
+    internal val paket = dataMasaAktivasi.map { identitas(it)?.paket }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
+    internal fun diizinkan(d: DataMasaAktivasi, fitur: Fitur, waktu: Long): Boolean {
+        if (demo) return true
+        val isi = identitas(d) ?: return false
+        return isi.boleh(fitur, PenjagaAktivasi.hariIni(waktu, java.time.ZoneId.systemDefault()), waktu, d.waktuTertinggiMs)
+    }
+
+    internal suspend fun premium(): Boolean = demo || kotlinx.coroutines.withContext(Dispatchers.Default) {
+        val now = System.currentTimeMillis()
+        catatWaktuTertinggi(now)
+        diizinkan(dataMasaAktivasi.first(), Fitur.HPP_RESEP, now)
+    }
+
+    internal suspend fun terapkanKode(kode: String, waktu: Long): Aktivasi.HasilKode {
+        val raw = Aktivasi.normalisasiKode(kode)
+        val baca = if (terimaV3) Aktivasi.bacaLintasVersi(perangkat, publik, raw)
+            else Aktivasi.bacaKode(perangkat, publik, raw)
+        val isi = baca.isi ?: return baca
+        var hasil = Aktivasi.HasilKode(Aktivasi.HasilPeriksa.TIDAK_COCOK, null)
+        dataStore.edit { p ->
+            val d = dataDari(p)
+            val lama = identitas(d)
+            val v2 = isi.paket == Aktivasi.Paket.WARISAN_V2
+            val zona = java.time.ZoneId.systemDefault()
+            if (isi.terbitHari > PenjagaAktivasi.hariIni(waktu, zona) + 1) return@edit
+            if (d.versi == 3 && v2) return@edit
+            if (d.versi == 3 && lama != null && (isi.terbitHari < lama.terbitHari ||
+                (isi.paket != lama.paket && isi.terbitHari == lama.terbitHari))) return@edit
+            if (lama != null && lama.paket == Aktivasi.Paket.WARISAN_V2 && !v2 &&
+                isi.terbitHari < lama.terbitHari) return@edit
+            val keputusan = PenjagaAktivasi.putuskanKode(d, lama != null, isi, waktu, zona)
+            val tertinggi = keputusan.waktuTertinggiMs
+            if (tertinggi == null) {
+                hasil = Aktivasi.HasilKode(keputusan.hasil, null)
+                return@edit
+            }
+            p[AKTIVASI_SELESAI] = true
+            p[AKTIVASI_DEVICE_ID] = perangkat
+            p[AKTIVASI_TERBIT] = isi.terbitHari
+            p[AKTIVASI_BERLAKU_SAMPAI] = isi.berlakuSampaiHari ?: BERLAKU_SELAMANYA
+            p[AKTIVASI_KODE] = raw
+            p[VERSI_AKTIVASI] = if (v2) 2 else 3
+            p[AKTIVASI_WAKTU_TERTINGGI] = tertinggi
+            hasil = baca
+        }
+        return hasil
     }
 
     /**
@@ -183,6 +252,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun setSyncAktif(aktif: Boolean) {
+        if (aktif && !premium()) return
         dataStore.edit { it[SYNC_AKTIF] = aktif }
     }
 
@@ -317,8 +387,10 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[HPP_LENGKAP_SELESAI] = selesai }
     }
 
-    suspend fun setOutletAktif(outletId: String, mode: ModeUsaha) {
+    suspend fun setOutletAktif(outletId: String, mode: ModeUsaha, pemulihan: Boolean = false) {
         dataStore.edit {
+            if (!pemulihan && it[OUTLET_AKTIF] != null && it[OUTLET_AKTIF] != outletId &&
+                !diizinkan(dataDari(it), Fitur.MULTI_OUTLET, System.currentTimeMillis())) return@edit
             it[OUTLET_AKTIF] = outletId
             it[MODE] = mode.name
         }
@@ -473,6 +545,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val AKTIVASI_DEVICE_ID = stringPreferencesKey("aktivasi_device_id")
         private val AKTIVASI_TERBIT = longPreferencesKey("aktivasi_terbit")
         private val AKTIVASI_BERLAKU_SAMPAI = longPreferencesKey("aktivasi_berlaku_sampai")
+        private val VERSI_AKTIVASI = intPreferencesKey("versi_aktivasi")
         private val AKTIVASI_KODE = stringPreferencesKey("aktivasi_kode")
         private val AKTIVASI_WAKTU_TERTINGGI = longPreferencesKey("aktivasi_waktu_tertinggi")
         private const val BERLAKU_SELAMANYA = 0L

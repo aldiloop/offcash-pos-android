@@ -325,6 +325,7 @@ class HitungHppViewModel(private val container: AppContainer) : ViewModel() {
         _sedangMenyimpan.value = true
         viewModelScope.launch {
             try {
+                if (!settings.premium()) return@launch
                 val baris = _draftBaris.value
                 // Draft dan menu tujuan dibaca sekali di awal supaya keduanya selalu sepasang.
                 val targetId = _menuTerpilihId.value

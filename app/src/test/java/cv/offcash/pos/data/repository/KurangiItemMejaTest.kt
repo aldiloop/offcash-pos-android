@@ -73,6 +73,15 @@ class KurangiItemMejaTest {
         assertEquals(sebelum,port.item)
     }
 
+    @Test fun paketStandarMenjagaTagihanLama() = runBlocking {
+        val terbatas = BillMejaUseCase(port, meja, premium = { false })
+        val lama = port.item.toMap()
+        assertEquals(HasilRonde.TidakDitemukan, terbatas.tambahRonde(orderId,listOf(ItemRonde("p1",1))))
+        assertEquals(lama, port.item)
+        val mejaAktif = checkNotNull(port.order.getValue(orderId).tableId)
+        assertTrue(terbatas.bukaBill("o1",mejaAktif,kasir) is HasilBukaBill.Berhasil)
+    }
+
     private fun total() = port.order.getValue(orderId).total
     private fun itemProduk(productId: String): OrderItem = port.item.values.single { it.orderId == orderId && it.productId == productId }
     private fun terkirim() = itemProduk("p1")

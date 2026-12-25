@@ -580,6 +580,14 @@ private fun NavGraphBuilder.composableTerjaga(
                 val masa = LocalMasaAktivasi.current
                 val status = masa.status
                 when {
+                    !cv.offcash.pos.ui.theme.LocalPremium.current &&
+                        rute in setOf(Rute.HITUNG_HPP, Rute.HITUNG_HPP_MENU, Rute.MEJA_KELOLA, Rute.SINKRONISASI) ->
+                        LayarPesan(
+                            judul = stringResource(R.string.butuh_premium),
+                            pesan = stringResource(R.string.lihat_paket),
+                            teksTombol = stringResource(R.string.lihat_paket),
+                            onTombol = masa.onPerpanjang,
+                        )
                     !rute.penjualanBaru -> isi(backStack)
                     // Status belum terbaca (prod, sesaat setelah buka): tunggu, jangan buka dulu.
                     status == null -> LayarMemuat()

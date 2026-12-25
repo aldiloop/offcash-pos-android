@@ -21,6 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+internal val LocalPremium = androidx.compose.runtime.compositionLocalOf { false }
+
 private val SkemaTerang = lightColorScheme(
     primary = TintaUtama,
     onPrimary = PadaTintaUtama,

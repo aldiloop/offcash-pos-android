@@ -86,6 +86,7 @@ fun MejaScreen(
     onBayar: (orderId: String) -> Unit,
     vm: MejaViewModel = viewModel(key = "meja-$tableId", factory = MejaViewModel.factory(tableId)),
 ) {
+    val premium = cv.offcash.pos.ui.theme.LocalPremium.current
     val meja by vm.meja.collectAsStateWithLifecycle()
     val order by vm.order.collectAsStateWithLifecycle()
     val item by vm.item.collectAsStateWithLifecycle()
@@ -153,7 +154,7 @@ fun MejaScreen(
                     }
                 },
                 actions = {
-                    if (order != null) {
+                    if (premium && order != null) {
                         Box {
                             IconButton(onClick = { menuAksiTerbuka = true }) {
                                 Icon(
@@ -234,7 +235,7 @@ fun MejaScreen(
                     }
                     item {
                         Button(
-                            onClick = { tampilTambah = true },
+                            onClick = { tampilTambah = true }, enabled = premium,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         ) {
                             Icon(Icons.Filled.Add, contentDescription = null)
@@ -254,13 +255,13 @@ fun MejaScreen(
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                             ) { Text(stringResource(R.string.bagi_rata_judul), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                             OutlinedButton(
-                                onClick = { tampilPindah = true },
+                                onClick = { tampilPindah = true }, enabled = premium,
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                             ) { Text(stringResource(R.string.meja_pindah), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                             OutlinedButton(
                                 onClick = { tampilGabung = true },
-                                enabled = item.isNotEmpty(),
+                                enabled = premium && item.isNotEmpty(),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                             ) { Text(stringResource(R.string.gabung_judul), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
@@ -328,7 +329,7 @@ fun MejaScreen(
                                         }
                                         if (!semuaTerkirim) {
                                             OutlinedButton(
-                                                onClick = { vm.simpanRonde(ronde) },
+                                                onClick = { vm.simpanRonde(ronde) }, enabled = premium,
                                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                             ) { Text(stringResource(R.string.meja_simpan_ronde)) }
                                         }
@@ -488,11 +489,11 @@ private fun BarisItemMeja(baris: OrderItem, onKurangi: () -> Unit, onTambah: () 
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onKurangi, enabled = baris.qty > 0) {
+                    IconButton(onClick = onKurangi, enabled = cv.offcash.pos.ui.theme.LocalPremium.current && baris.qty > 0) {
                         Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.tombol_kurang))
                     }
                     Text(baris.qty.toString(), style = MaterialTheme.typography.titleMedium)
-                    IconButton(onClick = onTambah, enabled = !baris.rondeTerkirim) {
+                    IconButton(onClick = onTambah, enabled = cv.offcash.pos.ui.theme.LocalPremium.current && !baris.rondeTerkirim) {
                         Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.tombol_tambah))
                     }
                 }

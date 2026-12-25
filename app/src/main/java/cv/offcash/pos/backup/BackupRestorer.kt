@@ -303,7 +303,7 @@ class BackupRestorer(
 
     private suspend fun setelahBerhasil(p: Pratinjau, pelakuId: String?, pelakuNama: String?) {
         val mode = ModeUsaha.entries.firstOrNull { it.name == p.modeOutletAktif } ?: ModeUsaha.RETAIL
-        settings.setOutletAktif(p.outletAktifId, mode)
+        settings.setOutletAktif(p.outletAktifId, mode, pemulihan = true)
         settings.setOnboardingSelesai(true)
         settings.setBackupTerakhir(p.manifest.dibuatPada)
         // Backup bisa dari versi lama (HPP menu hanya bahan): tanda direset, lalu PulihkanViewModel

@@ -61,6 +61,7 @@ sealed interface HasilTesKoneksi {
 class RestSyncApi(
     private val http: HttpClient,
     private val konfigurasi: KonfigurasiSync,
+    private val premium: suspend () -> Boolean = { cv.offcash.pos.BuildConfig.IS_DEMO },
 ) : SyncApi, SumberPull {
 
     private fun header(): Map<String, String> = mapOf(
@@ -72,6 +73,7 @@ class RestSyncApi(
 
     /** GET /v1/health (R44-AC1): dipakai tombol "Tes Koneksi" dan peringatan selisih jam. */
     suspend fun tesKoneksi(jamSekarangMs: Long = System.currentTimeMillis()): HasilTesKoneksi {
+        if (!premium()) return HasilTesKoneksi.Gagal("Premium")
         return when (val hasil = http.get(url("/v1/health"), header())) {
             is HasilHttp.Ok -> when (hasil.respon.kode) {
                 401, 403 -> HasilTesKoneksi.TokenDitolak
@@ -103,6 +105,7 @@ class RestSyncApi(
 
     /** POST /v1/sync/push (R43-AC1–AC3). Idempoten: kirim ulang perubahan sama tidak duplikat. */
     suspend fun push(perubahan: List<PerubahanSync>): HasilPushMentah {
+        if (!premium()) return HasilPushMentah.Sementara("Premium")
         if (perubahan.isEmpty()) return HasilPushMentah.Sukses(HasilPush(emptyList(), emptyList(), null))
         val body = StringBuilder()
         body.append("{\"deviceId\":").append(JsonSederhana.tulis(konfigurasi.deviceId)).append(",\"changes\":[")
@@ -169,6 +172,7 @@ class RestSyncApi(
 
     /** GET /v1/sync/pull (R43-AC1, AC4). Cursor null = tarik dari awal. */
     override suspend fun pull(outletId: String, cursor: String?, limit: Int): HasilPull {
+        if (!premium()) return HasilPull.Sementara("Premium")
         val query = buildString {
             append("/v1/sync/pull?outletId=").append(urlEncode(outletId))
             append("&limit=").append(limit.coerceIn(1, 500))

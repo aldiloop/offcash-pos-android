@@ -52,6 +52,7 @@ sealed interface HasilSimpanResep {
 class BahanBakuRepository(
     private val db: AppDatabase,
     private val jam: Jam = Jam.SISTEM,
+    private val premium: suspend () -> Boolean = { cv.offcash.pos.BuildConfig.IS_DEMO },
 ) {
     fun observeBahan(outletId: String): Flow<List<BahanBaku>> = db.bahanBakuDao().observeSemua(outletId)
 
@@ -73,6 +74,7 @@ class BahanBakuRepository(
      * (beserta antrean sync produk) dalam transaksi yang sama, seperti [beliBahan].
      */
     suspend fun simpanBahan(bahan: BahanBaku): HasilSimpan {
+        if (!premium()) return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         if (bahan.nama.isBlank()) return HasilSimpan.Ditolak(HasilSimpan.Alasan.NAMA_KOSONG)
         if (bahan.hargaPerSatuan < 0 || bahan.stok < 0 || bahan.stokMinimum < 0) {
             return HasilSimpan.Ditolak(HasilSimpan.Alasan.HARGA_TIDAK_VALID)
@@ -101,6 +103,7 @@ class BahanBakuRepository(
 
     /** Nonaktifkan bahan: tidak tampil di pemilih resep; resep lama tetap jalan. */
     suspend fun nonaktifkanBahan(bahan: BahanBaku): HasilSimpan {
+        if (!premium()) return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         val lama = db.bahanBakuDao().ambil(bahan.id)
             ?: return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         val t = jam.sekarang()
@@ -117,6 +120,7 @@ class BahanBakuRepository(
      * dihitung ulang. Satu transaksi atomik: nota + stok + harga + HPP menu.
      */
     suspend fun beliBahan(bahanId: String, qtyBeli: Double, hargaPerSatuanBeli: Long): HasilSimpan {
+        if (!premium()) return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         if (qtyBeli <= 0 || hargaPerSatuanBeli < 0) {
             return HasilSimpan.Ditolak(HasilSimpan.Alasan.HARGA_TIDAK_VALID)
         }
@@ -158,6 +162,7 @@ class BahanBakuRepository(
      * Hanya untuk produk tipe MENU.
      */
     suspend fun tambahResep(productId: String, bahanId: String, qtyPerPorsi: Double): HasilSimpan {
+        if (!premium()) return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         if (qtyPerPorsi <= 0) return HasilSimpan.Ditolak(HasilSimpan.Alasan.HARGA_TIDAK_VALID)
         val produk = db.produkDao().ambil(productId)
             ?: return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
@@ -192,6 +197,7 @@ class BahanBakuRepository(
         qtyPerPorsi: Map<String, Double>,
         simpanProduk: suspend (Product) -> HasilSimpan,
     ): HasilSimpanResep = db.withTransaction {
+        if (!premium()) return@withTransaction HasilSimpanResep.ProdukDitolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         if (produk.tipe != TipeProduk.MENU) return@withTransaction HasilSimpanResep.BukanMenu
         val bahan = qtyPerPorsi.keys.associateWith { db.bahanBakuDao().ambil(it) }
         val rencana = rencanakanResep(
@@ -225,6 +231,7 @@ class BahanBakuRepository(
 
     /** Ubah qty satu baris resep; qty ≤ 0 menghapus baris. */
     suspend fun ubahQtyResep(resepId: String, qtyPerPorsi: Double): HasilSimpan {
+        if (!premium()) return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         val lama = db.resepDao().ambil(resepId)
             ?: return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         if (qtyPerPorsi <= 0) return hapusResep(resepId)
@@ -236,6 +243,7 @@ class BahanBakuRepository(
 
     /** Hapus satu baris resep; HPP menu dihitung ulang (bila resep habis, HPP manual bertahan). */
     suspend fun hapusResep(resepId: String): HasilSimpan {
+        if (!premium()) return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         val lama = db.resepDao().ambil(resepId)
             ?: return HasilSimpan.Ditolak(HasilSimpan.Alasan.TIDAK_DITEMUKAN)
         db.resepDao().hapus(resepId)

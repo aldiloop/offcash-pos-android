@@ -63,6 +63,7 @@ class MergeSplitUseCase(
      * Pembangun kalkulator dengan promo/member/voucher/poin aktif (T19–T20), sama dengan yang
      * dipakai keranjang dan [CheckoutUseCase]; null = subtotal saja.
      */
+    private val premium: suspend () -> Boolean = { cv.offcash.pos.BuildConfig.IS_DEMO },
     private val pembangunKalkulator: (suspend (Order) -> KonteksPromo)? = null,
 ) {
     /** true bila order punya pembayaran yang sudah masuk atau QRIS yang masih menunggu. */
@@ -75,6 +76,7 @@ class MergeSplitUseCase(
 
     /** T12.1 — gabung [asalIds] ke [tujuanId]. */
     suspend fun gabung(tujuanId: String, asalIds: List<String>, pelakuId: String): HasilGabung {
+        if (!premium()) return HasilGabung.BukanBillTerbuka
         if (asalIds.contains(tujuanId)) return HasilGabung.BillSama
         return port.transaksi {
             val tujuan = port.ambilOrder(tujuanId) ?: return@transaksi HasilGabung.BillTidakDitemukan
@@ -123,6 +125,7 @@ class MergeSplitUseCase(
 
     /** T12.2 — split per item: [pemindahan] pindah dari [orderId] ke sub-bill baru. */
     suspend fun splitPerItem(orderId: String, pemindahan: List<PindahItem>, pelakuId: String): HasilSplit {
+        if (!premium()) return HasilSplit.BukanBillTerbuka
         // Item yang sama dua kali bisa memindah qty melebihi isi item.
         if (pemindahan.isEmpty() || pemindahan.map { it.itemId }.distinct().size != pemindahan.size) return HasilSplit.ItemTidakValid
         return port.transaksi {

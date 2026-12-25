@@ -6,6 +6,7 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -37,6 +38,11 @@ class PenjagaAktivasi(
             combine(settings.dataMasaAktivasi, detak()) { data, _ -> hitung(data, jam.sekarang()) }
         }
 
+    val premium: Flow<Boolean> = if (isDemo) flowOf(true) else
+        combine(settings.dataMasaAktivasi, detak()) { d, _ ->
+            settings.diizinkan(d, cv.offcash.pos.util.Fitur.HPP_RESEP, jam.sekarang())
+        }.flowOn(kotlinx.coroutines.Dispatchers.Default)
+
     private fun detak(): Flow<Unit> = flow {
         while (true) {
             catatWaktuTertinggi()
@@ -59,7 +65,11 @@ class PenjagaAktivasi(
     }
 
     /** Penjualan baru boleh dibuat sekarang? Demo selalu true. */
-    suspend fun bolehPenjualan(): Boolean = Aktivasi.bolehPenjualan(statusSekarang())
+    suspend fun bolehPenjualan(): Boolean {
+        if (isDemo) return true
+        catatWaktuTertinggi()
+        return settings.diizinkan(settings.dataMasaAktivasi.first(), cv.offcash.pos.util.Fitur.KASIR, jam.sekarang())
+    }
 
     /** Epoch day menurut jam dan zona waktu HP. */
     fun hariIni(): Long = hariIni(jam.sekarang(), zona())

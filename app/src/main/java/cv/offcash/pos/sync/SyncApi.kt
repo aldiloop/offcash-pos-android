@@ -59,7 +59,7 @@ object PenyediaSyncApi {
     var api: SyncApi = NoOpSyncApi
 
     /** Terapkan konfigurasi terbaru (null = belum dikonfigurasi → NoOp). */
-    fun perbarui(konfigurasi: KonfigurasiSync?, http: HttpClient) {
-        api = if (konfigurasi != null) RestSyncApi(http, konfigurasi) else NoOpSyncApi
+    fun perbarui(konfigurasi: KonfigurasiSync?, http: HttpClient, premium: suspend () -> Boolean = { false }) {
+        api = if (konfigurasi != null) RestSyncApi(http, konfigurasi, premium) else NoOpSyncApi
     }
 }

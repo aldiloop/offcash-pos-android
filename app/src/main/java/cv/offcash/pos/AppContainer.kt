@@ -137,7 +137,7 @@ class AppContainer(context: Context) {
             val konfigurasi = konfigurasiSync.baca()
             val aktif = settingsStore.syncAktif.first()
             kodePerangkatAktif = if (aktif) konfigurasi?.kodePerangkat else null
-            PenyediaSyncApi.perbarui(if (aktif) konfigurasi else null, httpClient)
+            PenyediaSyncApi.perbarui(if (aktif) konfigurasi else null, httpClient, settingsStore::premium)
         }
     }
 
@@ -229,17 +229,17 @@ class Repositori(
     val user = UserRepository(db, secureStore)
     val auth = AuthRepository(db, kredensial, layananPin, layananKode, audit, settingsStore)
     val produk = ProdukRepository(db)
-    val bahanBaku = BahanBakuRepository(db)
+    val bahanBaku = BahanBakuRepository(db, premium = settingsStore::premium)
     val inventory = InventoryRepository(db, audit)
     val order = OrderRepository(db)
     val kasir = KasirRepository(
         db, kodePerangkat = kodePerangkat, settingsStore = settingsStore, bolehPenjualanBaru = bolehPenjualanBaru,
     )
-    val meja = MejaRepository(db)
-    val billMeja = BillMejaUseCase(RoomPortKasir(db), RoomPortMeja(db), pembangunKalkulator = kasir.pembangunKalkulator)
-    val mergeSplit = MergeSplitUseCase(RoomPortKasir(db), RoomPortMeja(db), pembangunKalkulator = kasir.pembangunKalkulator)
+    val meja = MejaRepository(db, premium = settingsStore::premium)
+    val billMeja = BillMejaUseCase(RoomPortKasir(db), RoomPortMeja(db), pembangunKalkulator = kasir.pembangunKalkulator, premium = settingsStore::premium)
+    val mergeSplit = MergeSplitUseCase(RoomPortKasir(db), RoomPortMeja(db), pembangunKalkulator = kasir.pembangunKalkulator, premium = settingsStore::premium)
     val payment = PaymentUseCase(RoomPortKasir(db), kasir.checkout, gatewayTerkonfigurasi = gatewayTerkonfigurasi)
-    val laporan = LaporanRepository(db)
+    val laporan = LaporanRepository(db, premium = settingsStore::premium)
     val crm = CrmRepository(db)
     val pembelian = PembelianRepository(db, audit)
     val shift = ShiftRepository(db, audit)

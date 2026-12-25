@@ -422,7 +422,7 @@ object Aktivasi {
      */
     fun miripKode(teks: String): Boolean {
         val bersih = normalisasiKode(teks)
-        return bersih.length == PANJANG_KODE && bersih.all { it in ALFABET_KODE }
+        return (bersih.length == PANJANG_KODE || (bersih.length == PANJANG_KODE + 3 && bersih.take(3) in setOf("V3P","V3S"))) && bersih.all { it in ALFABET_KODE }
     }
 
     /** Kode untuk ditampilkan: kelompok 4 karakter dipisah '-'. */

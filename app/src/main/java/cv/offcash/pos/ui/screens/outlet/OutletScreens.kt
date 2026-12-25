@@ -74,6 +74,7 @@ fun OutletScreen(
     vm: OutletViewModel = viewModel(factory = OutletViewModel.Factory),
     laporanVm: LaporanViewModel = viewModel(factory = LaporanViewModel.Factory),
 ) {
+    val premium = cv.offcash.pos.ui.theme.LocalPremium.current
     val outlet by vm.outlet.collectAsStateWithLifecycle()
     val aktifId by vm.outletAktifId.collectAsStateWithLifecycle()
     val syncTerakhir by vm.syncTerakhir.collectAsStateWithLifecycle()
@@ -94,8 +95,8 @@ fun OutletScreen(
             vm.pesanDitampilkan()
         }
     }
-    LaunchedEffect(Unit) {
-        laporanVm.ubahSemuaOutlet(true)
+    LaunchedEffect(premium) {
+        laporanVm.ubahSemuaOutlet(premium)
         laporanVm.ubahPeriode(PeriodeLaporan.HARI_INI)
     }
 
@@ -117,6 +118,7 @@ fun OutletScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (premium) {
             item(key = "dashboard-title") {
                 Text(stringResource(R.string.outlet_dashboard), style = MaterialTheme.typography.titleLarge)
             }
@@ -194,6 +196,7 @@ fun OutletScreen(
                     )
                 }
             }
+            }
             item(key = "outlet-struk") {
                 KartuPos(onClick = onStruk, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -207,7 +210,7 @@ fun OutletScreen(
                     Text(stringResource(R.string.laporan_judul))
                 }
             }
-            item(key = "outlet-tambah") {
+            if (premium) item(key = "outlet-tambah") {
                 Button(onClick = { tambah = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.outlet_tambah))
                 }
@@ -224,7 +227,7 @@ fun OutletScreen(
                 item(key = "outlet-daftar-title") {
                     Text(stringResource(R.string.outlet_kelola_daftar), style = MaterialTheme.typography.titleLarge)
                 }
-                items(outlet, key = { "kelola-${it.id}" }) { o ->
+                items(outlet.filter { premium || it.id == aktifId }, key = { "kelola-${it.id}" }) { o ->
                     Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -255,7 +258,7 @@ fun OutletScreen(
                                     Text(stringResource(R.string.outlet_ganti))
                                 }
                             }
-                            OutlinedButton(onClick = { vm.nonaktifkanOutlet(o.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            if (premium) OutlinedButton(onClick = { vm.nonaktifkanOutlet(o.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                 Text(stringResource(R.string.outlet_nonaktifkan))
                             }
                         }
@@ -265,7 +268,7 @@ fun OutletScreen(
         }
     }
 
-    if (tambah) {
+    if (premium && tambah) {
         var nama by remember { mutableStateOf("") }
         var modeFnb by remember { mutableStateOf(false) }
         AlertDialog(

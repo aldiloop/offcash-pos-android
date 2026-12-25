@@ -121,6 +121,7 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
         _state.update { it.copy(sedangTes = true, selisihJamMs = null) }
         viewModelScope.launch {
             try {
+                if (!settings.premium()) return@launch
                 val s = _state.value
                 konfigurasiSync.simpanUrl(s.url.trim().removeSuffix("/"))
                 konfigurasiSync.simpanKode(s.kode)
@@ -130,7 +131,7 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
                     _state.update { it.copy(sedangTes = false, pesan = R.string.sync_tes_gagal) }
                     return@launch
                 }
-                val api = RestSyncApi(container.httpClient, konfigurasi)
+                val api = RestSyncApi(container.httpClient, konfigurasi, settings::premium)
                 when (val hasil = api.tesKoneksi()) {
                     is HasilTesKoneksi.Ok -> {
                         val selisih = kotlin.math.abs(hasil.selisihJamMs)
@@ -163,6 +164,7 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
         _state.update { it.copy(sedangAktifkan = true) }
         viewModelScope.launch {
             try {
+                if (!settings.premium()) return@launch
                 val db = container.repositori.db
                 val jumlah = PendaftaranAwal(db).daftarkanSemua(System.currentTimeMillis())
                 settings.setSyncAktif(true)
@@ -193,6 +195,7 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
         _state.update { it.copy(sedangKirimUlang = true) }
         viewModelScope.launch {
             try {
+                if (!settings.premium()) return@launch
                 container.repositori.db.syncDao().kirimUlangDitolak()
                 container.jadwalkanSyncSekali()
                 _state.update { it.copy(sedangKirimUlang = false, pesan = R.string.sync_kirim_ulang_selesai) }

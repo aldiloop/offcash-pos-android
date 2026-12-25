@@ -60,6 +60,7 @@ class KeranjangUseCase(
     private val jam: Jam = Jam.SISTEM,
     private val kalkulator: PriceCalculator = PriceCalculator.DASAR,
     /** Pembangun kalkulator dengan promo aktif (T19–T20); null = subtotal saja. */
+    private val premium: suspend () -> Boolean = { cv.offcash.pos.BuildConfig.IS_DEMO },
     private val pembangunKalkulator: (suspend (Order) -> KonteksPromo)? = null,
 ) {
     /**
@@ -90,6 +91,7 @@ class KeranjangUseCase(
             id = idBaru(), outletId = outletId, kasirId = kasirId, status = StatusOrder.OPEN,
             createdAt = t, updatedAt = t,
         ).also { port.simpanOrder(it) }
+        if (order.tableId != null && !premium()) return@transaksi HasilKeranjang.TidakDitemukan
         val items = port.ambilItem(order.id)
         val qtyDiKeranjang = items.filter { it.productId == p.id }.sumOf { it.qtyDasar }
         cekStok(p, qtyDiKeranjang + jumlah * faktor, izinkanStokMinus)?.let { return@transaksi it }
@@ -135,6 +137,7 @@ class KeranjangUseCase(
                 id = idBaru(), outletId = outletId, kasirId = kasirId, status = StatusOrder.OPEN,
                 createdAt = t, updatedAt = t,
             ).also { port.simpanOrder(it) }
+            if (order.tableId != null && !premium()) return@transaksi HasilKeranjang.TidakDitemukan
             port.simpanItem(
                 OrderItem(
                     id = idBaru(), outletId = outletId, orderId = order.id, productId = PREFIKS_ITEM_CEPAT + idBaru(),
@@ -310,7 +313,7 @@ class KeranjangUseCase(
     }
 
     private suspend fun orderTerbuka(orderId: String): Order? =
-        port.ambilOrder(orderId)?.takeIf { it.status == StatusOrder.OPEN && it.deletedAt == null }
+        port.ambilOrder(orderId)?.takeIf { it.status == StatusOrder.OPEN && it.deletedAt == null && (it.tableId == null || premium()) }
 
     /** Pasang/lepas pelanggan di keranjang aktif (T19.1); total dihitung ulang (diskon member). */
     suspend fun aturPelanggan(orderId: String, customerId: String?): Order? = port.transaksi {
