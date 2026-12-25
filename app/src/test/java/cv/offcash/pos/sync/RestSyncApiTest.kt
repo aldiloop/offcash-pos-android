@@ -16,7 +16,7 @@ class RestSyncApiTest {
 
     private val server = FakeSyncServer()
     private val konfigurasi = KonfigurasiSync("https://contoh.test", "token-oke", "dev-1", "A1")
-    private val api = RestSyncApi(server, konfigurasi)
+    private val api = RestSyncApi(server, konfigurasi, premium = { true })
 
     private fun entri(id: Long, entityId: String, updatedAt: Long = 1000L) = SyncQueue(
         id = id, entityType = "orders", entityId = entityId, outletId = "o1",
@@ -38,12 +38,12 @@ class RestSyncApiTest {
     }
 
     @Test fun tesKoneksiTokenDitolak() = runBlocking {
-        val apiSalah = RestSyncApi(server, konfigurasi.copy(token = "salah"))
+        val apiSalah = RestSyncApi(server, konfigurasi.copy(token = "salah"), premium = { true })
         assertTrue(apiSalah.tesKoneksi() is HasilTesKoneksi.TokenDitolak)
     }
 
     @Test fun tesKoneksiTanpaInternet() = runBlocking {
-        val apiMati = RestSyncApi(HttpClientPalsu(), konfigurasi)
+        val apiMati = RestSyncApi(HttpClientPalsu(), konfigurasi, premium = { true })
         assertTrue(apiMati.tesKoneksi() is HasilTesKoneksi.Gagal)
     }
 
@@ -51,7 +51,7 @@ class RestSyncApiTest {
     @Test fun tesKoneksiJawabanRusakAtauTerlaluDalamGagalBersih() = runBlocking {
         for (isi in listOf("<html>portal wifi</html>", "[".repeat(10_000))) {
             val http = HttpClientPalsu().apply { antre(ok(200, isi)) }
-            val hasil = RestSyncApi(http, konfigurasi).tesKoneksi()
+            val hasil = RestSyncApi(http, konfigurasi, premium = { true }).tesKoneksi()
             assertTrue("isi ${isi.take(10)}", hasil is HasilTesKoneksi.Gagal)
         }
     }
@@ -71,7 +71,7 @@ class RestSyncApiTest {
     }
 
     @Test fun pushTokenDitolakJadiPermanen() = runBlocking {
-        val apiSalah = RestSyncApi(server, konfigurasi.copy(token = "salah"))
+        val apiSalah = RestSyncApi(server, konfigurasi.copy(token = "salah"), premium = { true })
         val hasil = apiSalah.kirimBatch(listOf(entri(1, "e1")))
         assertTrue(hasil is HasilKirim.Permanen)
         assertEquals("Token ditolak server.", (hasil as HasilKirim.Permanen).pesan)
@@ -92,7 +92,7 @@ class RestSyncApiTest {
     @Test fun pushKodeTolakSeluruhPermintaanJadiSementara() = runBlocking {
         for (kode in listOf(400, 404, 408, 413, 429, 302)) {
             val http = HttpClientPalsu().apply { antre(ok(kode, "{}")) }
-            val hasil = RestSyncApi(http, konfigurasi).kirimBatch(listOf(entri(1, "e1")))
+            val hasil = RestSyncApi(http, konfigurasi, premium = { true }).kirimBatch(listOf(entri(1, "e1")))
             assertTrue("kode $kode: $hasil", hasil is HasilKirim.Sementara)
             assertEquals("Server menjawab kode $kode.", (hasil as HasilKirim.Sementara).pesan)
         }
@@ -102,7 +102,7 @@ class RestSyncApiTest {
     @Test fun pushJawaban2xxTakTerbacaJadiSementara() = runBlocking {
         for (isi in listOf("<html>portal wifi</html>", "[1,2]", "[".repeat(10_000))) {
             val http = HttpClientPalsu().apply { antre(ok(200, isi)) }
-            val hasil = RestSyncApi(http, konfigurasi).kirimBatch(listOf(entri(1, "e1")))
+            val hasil = RestSyncApi(http, konfigurasi, premium = { true }).kirimBatch(listOf(entri(1, "e1")))
             assertTrue("isi ${isi.take(10)}: $hasil", hasil is HasilKirim.Sementara)
             assertEquals("Jawaban server tidak dapat dibaca.", (hasil as HasilKirim.Sementara).pesan)
         }
@@ -121,7 +121,7 @@ class RestSyncApiTest {
         )
         for ((isi, harapan) in kasus) {
             val http = HttpClientPalsu().apply { antre(ok(200, isi)) }
-            val hasil = RestSyncApi(http, konfigurasi).kirimBatch(batch)
+            val hasil = RestSyncApi(http, konfigurasi, premium = { true }).kirimBatch(batch)
             assertTrue("isi $isi: $hasil", hasil is HasilKirim.Sebagian)
             val sebagian = hasil as HasilKirim.Sebagian
             assertEquals("isi $isi", harapan, sebagian.diterima)
@@ -133,7 +133,7 @@ class RestSyncApiTest {
     @Test fun pullJawabanTakTerbacaJadiSementara() = runBlocking {
         for (isi in listOf("<html>portal wifi</html>", "{\"changes\":" + "[".repeat(10_000))) {
             val http = HttpClientPalsu().apply { antre(ok(200, isi)) }
-            val hasil = RestSyncApi(http, konfigurasi).pull("o1", null)
+            val hasil = RestSyncApi(http, konfigurasi, premium = { true }).pull("o1", null)
             assertTrue("isi ${isi.take(10)}: $hasil", hasil is HasilPull.Sementara)
         }
     }
@@ -154,12 +154,12 @@ class RestSyncApiTest {
     }
 
     @Test fun pullTokenDitolak() = runBlocking {
-        val apiSalah = RestSyncApi(server, konfigurasi.copy(token = "salah"))
+        val apiSalah = RestSyncApi(server, konfigurasi.copy(token = "salah"), premium = { true })
         assertTrue(apiSalah.pull("o1", null) is HasilPull.TokenDitolak)
     }
 
     @Test fun pullTanpaInternetJadiSementara() = runBlocking {
-        val apiMati = RestSyncApi(HttpClientPalsu(), konfigurasi)
+        val apiMati = RestSyncApi(HttpClientPalsu(), konfigurasi, premium = { true })
         assertTrue(apiMati.pull("o1", null) is HasilPull.Sementara)
     }
 

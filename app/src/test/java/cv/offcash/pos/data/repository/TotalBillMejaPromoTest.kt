@@ -73,8 +73,8 @@ class TotalBillMejaPromoTest {
         port.shift["s1"] = Shift(id = "s1", outletId = "o1", kasirId = kasir, mulai = 1L, modalAwal = 0, createdAt = 1L, updatedAt = 1L)
         meja.meja["m1"] = DiningTable(id = "m1", outletId = "o1", nomor = 1, nama = "Meja 1", createdAt = 1L, updatedAt = 1L)
         meja.meja["m2"] = DiningTable(id = "m2", outletId = "o1", nomor = 2, nama = "Meja 2", createdAt = 1L, updatedAt = 1L)
-        bill = BillMejaUseCase(port, meja, jam = jam, pembangunKalkulator = pembangun)
-        mergeSplit = MergeSplitUseCase(port, meja, jam = jam, pembangunKalkulator = pembangun)
+        bill = BillMejaUseCase(port, meja, premium = { true }, jam = jam, pembangunKalkulator = pembangun)
+        mergeSplit = MergeSplitUseCase(port, meja, premium = { true }, jam = jam, pembangunKalkulator = pembangun)
         val checkout = CheckoutUseCase(port, jam = jam, zona = { ZoneOffset.UTC }, pembangunKalkulator = pembangun)
         payment = PaymentUseCase(port, checkout, jam = jam)
     }

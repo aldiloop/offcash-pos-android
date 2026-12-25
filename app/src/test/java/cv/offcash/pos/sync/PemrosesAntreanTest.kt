@@ -203,7 +203,7 @@ class PemrosesAntreanTest {
 
     @Test fun ujungKeUjungDenganFakeSyncServer() {
         val server = FakeSyncServer()
-        val api = RestSyncApi(server, KonfigurasiSync("https://contoh.test", "token-oke", "dev-1", "A1"))
+        val api = RestSyncApi(server, KonfigurasiSync("https://contoh.test", "token-oke", "dev-1", "A1"), premium = { true })
         val akses = AksesPalsu(listOf(entri(1, "tolak-1")) + (2L..5L).map { entri(it) })
         val hasil = prosesDengan(akses, api)
         assertEquals(4, hasil.terkirim)
@@ -260,7 +260,7 @@ class PemrosesAntreanTest {
         for (j in jawaban) {
             val akses = AksesPalsu(listOf(entri(1), entri(2)))
             val http = HttpClientPalsu().apply { antre(j) }
-            val api = RestSyncApi(http, KonfigurasiSync("https://contoh.test", "token", "dev-1", "A1"))
+            val api = RestSyncApi(http, KonfigurasiSync("https://contoh.test", "token", "dev-1", "A1"), premium = { true })
             val hasil = prosesDengan(akses, api)
             assertTrue("$j", hasil.gagalSementara)
             assertEquals("$j", 0, hasil.ditolak)
@@ -279,7 +279,7 @@ class PemrosesAntreanTest {
     @Test fun jawaban200KosongTidakMenghapusAntrean() {
         val akses = AksesPalsu(listOf(entri(1), entri(2)))
         val http = HttpClientPalsu().apply { antre(ok(200, "{}")) }
-        val api = RestSyncApi(http, KonfigurasiSync("https://contoh.test", "token", "dev-1", "A1"))
+        val api = RestSyncApi(http, KonfigurasiSync("https://contoh.test", "token", "dev-1", "A1"), premium = { true })
         val hasil = prosesDengan(akses, api)
         assertTrue(hasil.gagalSementara)
         assertEquals(0, hasil.terkirim)
@@ -295,7 +295,7 @@ class PemrosesAntreanTest {
     @Test fun acceptedSebagianHanyaMenghapusYangDisebut() {
         val akses = AksesPalsu(listOf(entri(1), entri(2), entri(3)))
         val http = HttpClientPalsu().apply { antre(ok(200, "{\"accepted\":[\"e1\",\"e3\"]}")) }
-        val api = RestSyncApi(http, KonfigurasiSync("https://contoh.test", "token", "dev-1", "A1"))
+        val api = RestSyncApi(http, KonfigurasiSync("https://contoh.test", "token", "dev-1", "A1"), premium = { true })
         val hasil = prosesDengan(akses, api)
         assertTrue(hasil.gagalSementara)
         assertEquals(2, hasil.terkirim)

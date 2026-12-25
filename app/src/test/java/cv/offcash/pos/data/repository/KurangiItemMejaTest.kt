@@ -55,8 +55,8 @@ class KurangiItemMejaTest {
         port.user[manager] = User(id = manager, outletId = "o1", nama = "Manager", peran = Peran.MANAGER, createdAt = 1L, updatedAt = 1L)
         port.user[owner] = User(id = owner, outletId = "o1", nama = "Owner", peran = Peran.OWNER, createdAt = 1L, updatedAt = 1L)
         meja.meja["m1"] = DiningTable(id = "m1", outletId = "o1", nomor = 1, nama = "Meja 1", createdAt = 1L, updatedAt = 1L)
-        bill = BillMejaUseCase(port, meja, jam = jam)
-        keranjang = KeranjangUseCase(port, jam = jam)
+        bill = BillMejaUseCase(port, meja, premium = { true }, jam = jam)
+        keranjang = KeranjangUseCase(port, premium = { true }, jam = jam)
         orderId = (bill.bukaBill("o1", "m1", kasir) as HasilBukaBill.Berhasil).order.id
         // Ronde 1 (Kopi x3) sudah dikirim ke dapur; ronde 2 (Roti x2) belum.
         bill.tambahRonde(orderId, listOf(ItemRonde("p1", 3)))

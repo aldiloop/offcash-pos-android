@@ -79,7 +79,7 @@ class SiklusPullTest {
     @Test fun halamanNormalDitarikSemuaDenganFakeSyncServer() = runBlocking {
         val server = FakeSyncServer()
         val konfigurasi = KonfigurasiSync("https://contoh.test", "token-oke", "dev-1", "A1")
-        val api = RestSyncApi(server, konfigurasi)
+        val api = RestSyncApi(server, konfigurasi, premium = { true })
         repeat(1203) { i ->
             server.rekaman += FakeSyncServer.Rekaman("products", "p$i", "o1", "UPSERT", 1000L, "{}")
         }
