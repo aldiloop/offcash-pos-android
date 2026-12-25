@@ -1,14 +1,12 @@
 package cv.offcash.pos.ui.viewmodel
 
 import android.app.Application
-import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cv.offcash.pos.AppContainer
-import cv.offcash.pos.BuildConfig
 import cv.offcash.pos.OffCashPosApp
 import cv.offcash.pos.backup.BackupExporter
 import cv.offcash.pos.backup.PengingatBackupAndroid
@@ -17,7 +15,6 @@ import cv.offcash.pos.shift.PengingatTutupShiftAndroid
 import cv.offcash.pos.data.crypto.DatabaseManager
 import cv.offcash.pos.diagnosa.PerekamCrash
 import cv.offcash.pos.ui.navigation.Rute
-import cv.offcash.pos.util.Aktivasi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -145,21 +142,6 @@ class StartupViewModel(private val container: AppContainer, private val app: App
             settings.outletAktifId.first() != null -> Rute.KEAMANAN
             else -> Rute.ONBOARDING
         }
-    }
-
-    /** true bila aktivasi tidak diperlukan (demo) atau sudah aktif di HP ini. */
-    private suspend fun aktivasiValid(): Boolean {
-        if (BuildConfig.IS_DEMO) return true
-        val deviceId = runCatching {
-            Settings.Secure.getString(app.contentResolver, Settings.Secure.ANDROID_ID) ?: ""
-        }.getOrDefault("")
-        val settings = container.settingsStore
-        return Aktivasi.statusAktifBerlaku(
-            isDemo = BuildConfig.IS_DEMO,
-            selesai = settings.aktivasiSelesai.first(),
-            deviceIdTersimpan = settings.aktivasiDeviceId.first(),
-            deviceIdSekarang = deviceId,
-        )
     }
 
     companion object {

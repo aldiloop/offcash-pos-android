@@ -299,7 +299,7 @@ class HppScreenshotTest {
                     onTambahBiaya = { _, _ -> },
                     onUbahBiaya = { _, _, _, _ -> },
                     onHapusBiaya = { _, _ -> },
-                    onSimpan = { _, _, _, _ -> },
+                    onSimpan = { _, _, _, _, _ -> },
                     onSimpanBahan = { _, _, _, _, _, _, _, _ -> },
                     onBeliBahan = { _, _, _ -> },
                     onNonaktifkanBahan = {},

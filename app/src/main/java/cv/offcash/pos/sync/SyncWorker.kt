@@ -197,6 +197,7 @@ class SyncWorker(appContext: Context, params: WorkerParameters) : CoroutineWorke
 
     override suspend fun doWork(): Result {
         val container = (applicationContext as OffCashPosApp).container
+        container.penjagaAktivasi.catatWaktuTertinggi()
         if (!container.settingsStore.premium()) return Result.success()
         val status = container.databaseManager.buka()
         val db = (status as? DatabaseManager.Status.Siap)?.db ?: return Result.success()

@@ -585,7 +585,7 @@ class LaporanRepository(private val db: AppDatabase, private val jam: Jam = Jam.
 
     /** Ringkasan gabungan semua outlet (dashboard Owner, T18.5) — dijumlahkan per outlet. */
     suspend fun ringkasanSemua(outletIds: List<String>, dari: Long, sampai: Long): RingkasanLaporan {
-        if (outletIds.size > 1 && !premium()) return RingkasanLaporan(0, 0, 0, 0)
+        check(outletIds.size <= 1 || premium()) { "Premium" }
         var gab = RingkasanLaporan(0, 0, 0, 0)
         for (id in outletIds) {
             val r = ringkasan(id, dari, sampai)

@@ -159,7 +159,6 @@ class SettingsStore(
 
     internal suspend fun premium(): Boolean = demo || kotlinx.coroutines.withContext(Dispatchers.Default) {
         val now = System.currentTimeMillis()
-        catatWaktuTertinggi(now)
         diizinkan(dataMasaAktivasi.first(), Fitur.HPP_RESEP, now)
     }
 

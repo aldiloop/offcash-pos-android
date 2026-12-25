@@ -73,6 +73,14 @@ class KurangiItemMejaTest {
         assertEquals(sebelum,port.item)
     }
 
+    @Test fun hargaModifierMasukKeBill() = runBlocking {
+        val opsi = cv.offcash.pos.util.PilihModifier.Hasil("opsi","Ukuran: besar",3000)
+        port.wajib.add("p2")
+        assertTrue(bill.tambahRonde(orderId,listOf(ItemRonde("p2",2,modifier = opsi))) is HasilRonde.Berhasil)
+        assertEquals(106_000L,total())
+        assertEquals(13_000L,port.item.values.single { it.modifierKunci == "opsi" }.hargaSnapshot)
+    }
+
     @Test fun paketStandarMenjagaTagihanLama() = runBlocking {
         val terbatas = BillMejaUseCase(port, meja, premium = { false })
         val lama = port.item.toMap()

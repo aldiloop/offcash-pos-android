@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -64,17 +63,6 @@ class AktivasiViewModel(
     val paket = container.settingsStore.paket
     val statusMasa: StateFlow<Aktivasi.StatusMasa?> = container.penjagaAktivasi.status
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    /** true bila status aktif tersimpan dan Device ID-nya sama dengan HP ini. */
-    suspend fun sudahAktif(): Boolean {
-        val settings = container.settingsStore
-        return Aktivasi.statusAktifBerlaku(
-            isDemo = BuildConfig.IS_DEMO,
-            selesai = settings.aktivasiSelesai.first(),
-            deviceIdTersimpan = settings.aktivasiDeviceId.first(),
-            deviceIdSekarang = deviceId,
-        )
-    }
 
     fun ubahKode(baru: String) {
         // Teks disimpan apa adanya (hanya dijadikan huruf besar) supaya salah ketik tetap

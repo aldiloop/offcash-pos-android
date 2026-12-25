@@ -262,7 +262,7 @@ internal fun IsiFormProduk(
                             if (margin != null) {
                                 BarisPerkiraanMargin(margin, menu)
                             }
-                            if (menu) {
+                            if (menu && cv.offcash.pos.ui.theme.LocalPremium.current) {
                                 Text(stringResource(R.string.produk_resep_info), style = MaterialTheme.typography.bodySmall)
                                 OutlinedButton(
                                     onClick = { onSimpan(isian(), true) },

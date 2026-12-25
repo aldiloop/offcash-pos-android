@@ -50,7 +50,7 @@ class LaporanPajakViewModel(private val container: AppContainer) : ViewModel() {
                 val awal = LocalDate.of(tahun, m, 1)
                 val dari = awal.atStartOfDay(zona).toInstant().toEpochMilli()
                 val sampai = awal.plusMonths(1).atStartOfDay(zona).toInstant().toEpochMilli() - 1
-                runCatching { repo.laporan.ringkasanSemua(ids, dari, sampai).omzet }.getOrDefault(0L).coerceAtLeast(0)
+                runCatching { ids.sumOf { repo.laporan.ringkasan(it, dari, sampai).omzet } }.getOrDefault(0L).coerceAtLeast(0)
             }
             _omzetBulan.value = daftar
         }

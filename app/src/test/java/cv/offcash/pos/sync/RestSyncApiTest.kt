@@ -23,6 +23,14 @@ class RestSyncApiTest {
         operasi = OperasiSync.UPSERT, payload = "{\"id\":\"$entityId\"}", updatedAt = updatedAt, createdAt = updatedAt,
     )
 
+    @Test fun paketTerbatasTidakMengirimPermintaan() = runBlocking {
+        val terbatas = RestSyncApi(server, konfigurasi) { false }
+        assertTrue(terbatas.tesKoneksi() is HasilTesKoneksi.Gagal)
+        assertTrue(terbatas.kirimBatch(listOf(entri(1,"p1"))) is HasilKirim.Sementara)
+        assertTrue(terbatas.pull("o1", null, 10) is HasilPull.Sementara)
+        assertTrue(server.permintaan.isEmpty())
+    }
+
     @Test fun tesKoneksiBerhasil() = runBlocking {
         val hasil = api.tesKoneksi(server.serverTime)
         assertTrue(hasil is HasilTesKoneksi.Ok)

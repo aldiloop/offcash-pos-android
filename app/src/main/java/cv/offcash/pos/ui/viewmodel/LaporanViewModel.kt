@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -78,7 +79,7 @@ class LaporanViewModel(private val container: AppContainer) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            kotlinx.coroutines.flow.combine(settings.outletAktifId, container.penjagaAktivasi.premium) { id, premium ->
+            kotlinx.coroutines.flow.combine(settings.outletAktifId, container.penjagaAktivasi.premium.distinctUntilChanged()) { id, premium ->
                 id to premium
             }.collect { (outletId, premium) ->
                 if (!premium) _state.value = LaporanState()
@@ -149,7 +150,8 @@ class LaporanViewModel(private val container: AppContainer) : ViewModel() {
             } else {
                 listOf(outletId)
             }
-            val ringkasan = repo.laporan.ringkasanSemua(ids, dari, sampai)
+            val ringkasan = try { repo.laporan.ringkasanSemua(ids, dari, sampai) }
+                catch (_: IllegalStateException) { return@launch }
             // Arus kas/top/grafik diambil dari outlet aktif saja bila gabungan belum disinkronkan
             // penuh; bila semua outlet lokal, gabungkan per outlet.
             var kasMasuk = ArusKas(emptyList(), 0, 0, 0)

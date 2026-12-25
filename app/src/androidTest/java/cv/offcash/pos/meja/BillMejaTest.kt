@@ -79,6 +79,31 @@ class BillMejaTest {
         checkout = CheckoutUseCase(port)
     }
 
+    @Test fun barcodeTerhapusLamaBisaDipakaiSekali() = runBlocking {
+        val repo = cv.offcash.pos.data.repository.ProdukRepository(db)
+        val awal = checkNotNull(db.produkDao().ambil("p1")).copy(barcode = "ABC")
+        db.produkDao().upsert(awal.copy(deletedAt = 2L))
+        val baru = awal.copy(id = "baru")
+        assertEquals(HasilSimpan.Berhasil, repo.simpan(baru))
+        assertNull(db.produkDao().ambil("p1")?.barcode)
+        assertEquals("baru",db.produkDao().ambilByBarcode("o1","ABC")?.id)
+        assertEquals(HasilSimpan.Ditolak(HasilSimpan.Alasan.BARCODE_DUPLIKAT), repo.simpan(awal.copy(id = "lain")))
+        assertEquals(HasilSimpan.Berhasil, repo.hapusProduk(baru))
+        assertNull(db.produkDao().ambil("baru")?.barcode)
+    }
+
+    @Test fun modifierDihitungDariOpsiTersimpan() = runBlocking {
+        val toko = cv.offcash.pos.data.repository.TokoRepository(db)
+        val grup = cv.offcash.pos.data.repository.IsianGrupModifier("Ukuran",true,1,listOf("Besar" to 3000L))
+        assertEquals(HasilSimpan.Berhasil, toko.simpanModifier("p1",listOf(grup)))
+        val opsi = toko.modifierProduk("p1").single().opsi.single()
+        val h = cv.offcash.pos.util.PilihModifier.Hasil(opsi.id,"Ukuran: Besar",3000)
+        val port = RoomPortKasir(db)
+        assertTrue(!port.modifierSah("p1",null))
+        assertTrue(!port.modifierSah("p1",h.copy(tambahan = 0)))
+        assertTrue(port.modifierSah("p1",h))
+    }
+
     @After
     fun tutup() {
         db.close()
