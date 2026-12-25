@@ -164,6 +164,7 @@ internal suspend fun cetakTiketDapurUntuk(container: AppContainer, order: Order,
 
 /** Hasil scan untuk layar scan (T7.3, T7.4). */
 sealed interface HasilScan {
+    data class Pilih(val produk: Product) : HasilScan
     data class Ditambahkan(val nama: String) : HasilScan
     data class TidakDikenal(val kode: String) : HasilScan
     data class Ditolak(val pesan: Pesan) : HasilScan
@@ -251,8 +252,9 @@ class CartViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** Barcode gun HID (R48-AC4): tambah langsung dan tampilkan hasilnya. */
-    fun tambahBarcodeHid(kode: String) = jalankan {
+    fun tambahBarcodeHid(kode: String, pilih: (Product) -> Unit) = jalankan {
         _pesan.value = when (val h = tambahBarcode(kode)) {
+            is HasilScan.Pilih -> { pilih(h.produk); null }
             is HasilScan.Ditambahkan -> Pesan(R.string.hid_ditambahkan, h.nama, galat = false)
             is HasilScan.TidakDikenal -> Pesan(R.string.hid_tidak_dikenal, h.kode)
             is HasilScan.Ditolak -> h.pesan
@@ -278,10 +280,14 @@ class CartViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** Tambah lewat barcode (scan kamera atau input manual, R6-AC3/AC5). */
-    suspend fun tambahBarcode(kode: String): HasilScan {
+    suspend fun tambahBarcode(kode: String, pilihan: Pair<Product, cv.offcash.pos.util.PilihModifier.Hasil?>? = null, jumlah: Int = 1): HasilScan {
         val (o, u) = konteks() ?: return HasilScan.Ditolak(Pesan(R.string.galat_umum))
         val p = repo.kasir.ambilProdukByBarcode(o, kode) ?: return HasilScan.TidakDikenal(kode)
-        return when (val h = repo.kasir.keranjang.tambahProduk(o, u, p.id, settings.izinkanStokMinus.first())) {
+        if (pilihan != null && pilihan.first.id != p.id) return HasilScan.Ditolak(Pesan(R.string.kasir_produk_tidak_tersedia))
+        if (pilihan == null && settings.mode.first() == cv.offcash.pos.data.ModeUsaha.FNB &&
+            modifierProduk(p.id).isNotEmpty()) return HasilScan.Pilih(p)
+        return when (val h = repo.kasir.keranjang.tambahProduk(o, u, p.id, settings.izinkanStokMinus.first(),
+            jumlah = jumlah, modifier = pilihan?.second)) {
             is HasilKeranjang.Berhasil -> HasilScan.Ditambahkan(p.nama)
             HasilKeranjang.ProdukTidakTersedia -> HasilScan.TidakDikenal(kode)
             else -> HasilScan.Ditolak(pesanKeranjang(h) ?: Pesan(R.string.galat_umum))

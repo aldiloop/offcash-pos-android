@@ -133,9 +133,11 @@ fun ScanScreen(
         }
     }
 
-    fun proses(kode: String, dariManual: Boolean = false) {
+    var opsi by remember { mutableStateOf<Pair<String, cv.offcash.pos.data.Product>?>(null) }
+    fun proses(kode: String, dariManual: Boolean = false,
+        pilihan: Pair<cv.offcash.pos.data.Product, cv.offcash.pos.util.PilihModifier.Hasil?>? = null, jumlah: Int = 1) {
         val bersih = kode.trim()
-        if (sedangProses || tidakDikenal != null) return
+        if (sedangProses || tidakDikenal != null || opsi != null) return
         if (!DekoderBarcode.barcodeValid(bersih)) {
             if (dariManual) hasil = Pesan(R.string.scan_invalid)
             return
@@ -144,7 +146,8 @@ fun ScanScreen(
         sedangProses = true
         scope.launch {
             try {
-                when (val h = vm.tambahBarcode(bersih)) {
+                when (val h = vm.tambahBarcode(bersih, pilihan, jumlah)) {
+                    is HasilScan.Pilih -> opsi = bersih to h.produk
                     is HasilScan.Ditambahkan -> {
                         penyaring.catatSukses(bersih)
                         penstabil.reset()
@@ -287,6 +290,13 @@ fun ScanScreen(
         }
     }
 
+    opsi?.let { (kode, p) ->
+        cv.offcash.pos.ui.screens.kasir.SheetModifier(
+            p, { vm.modifierProduk(p.id) },
+            onTambah = { hasilOpsi, qty -> opsi = null; proses(kode, true, p to hasilOpsi, qty) },
+            onTutup = { opsi = null; penyaring.catatSukses(kode) },
+        )
+    }
     tidakDikenal?.let { kode ->
         // R6-AC4: "Tambah sebagai produk baru" hanya untuk Owner/Manager.
         val bolehTambah = RoleGuard.boleh(peran, Permission.KELOLA_INVENTORI)

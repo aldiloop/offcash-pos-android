@@ -512,12 +512,24 @@ private fun BarisItemMeja(baris: OrderItem, onKurangi: () -> Unit, onTambah: () 
 @Composable
 private fun DialogTambahPesanan(
     vm: MejaViewModel,
-    onKonfirmasi: (Map<String, Int>) -> Unit,
+    onKonfirmasi: (List<cv.offcash.pos.data.repository.ItemRonde>) -> Unit,
     onBatal: () -> Unit,
 ) {
     val produk by vm.produk.collectAsStateWithLifecycle()
     val kata by vm.kata.collectAsStateWithLifecycle()
     val pilihan = remember { mutableStateMapOf<String, Int>() }
+    val opsi = remember { mutableStateMapOf<String, cv.offcash.pos.util.PilihModifier.Hasil?>() }
+    val bermodifier by vm.bermodifier.collectAsStateWithLifecycle()
+    var pilih by remember { mutableStateOf<cv.offcash.pos.data.Product?>(null) }
+    pilih?.let { p ->
+        cv.offcash.pos.ui.screens.kasir.SheetModifier(p, { vm.opsiProduk(p.id) },
+            onTambah = { hasil, qty ->
+                pilihan[p.id] = qty
+                opsi[p.id] = hasil
+                pilih = null
+            }, onTutup = { pilih = null })
+        return
+    }
     AlertDialog(
         onDismissRequest = onBatal,
         title = { Text(stringResource(R.string.meja_tambah_pesanan)) },
@@ -543,15 +555,16 @@ private fun DialogTambahPesanan(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(p.nama, style = MaterialTheme.typography.bodyMedium)
-                                Text(RupiahFormatter.format(p.hargaJual), style = MaterialTheme.typography.bodySmall)
+                                Text(RupiahFormatter.format(p.hargaJual + (opsi[p.id]?.tambahan ?: 0)), style = MaterialTheme.typography.bodySmall)
+                                opsi[p.id]?.let { Text(it.teks, style = MaterialTheme.typography.bodySmall) }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 OutlinedButton(onClick = {
                                     val baru = (qty - 1).coerceAtLeast(0)
-                                    if (baru == 0) pilihan.remove(p.id) else pilihan[p.id] = baru
+                                    if (baru == 0) { pilihan.remove(p.id); opsi.remove(p.id) } else pilihan[p.id] = baru
                                 }) { Text(stringResource(R.string.tombol_kurang)) }
                                 Text(qty.toString())
-                                OutlinedButton(onClick = { pilihan[p.id] = qty + 1 }) { Text(stringResource(R.string.tombol_tambah)) }
+                                OutlinedButton(onClick = { if (p.id in bermodifier && qty == 0) pilih = p else pilihan[p.id] = qty + 1 }) { Text(stringResource(R.string.tombol_tambah)) }
                             }
                         }
                     }
@@ -560,7 +573,7 @@ private fun DialogTambahPesanan(
         },
         confirmButton = {
             TextButton(
-                onClick = { onKonfirmasi(pilihan.toMap()) },
+                onClick = { onKonfirmasi(pilihan.map { (id, qty) -> cv.offcash.pos.data.repository.ItemRonde(id, qty, modifier = opsi[id]) }) },
                 enabled = pilihan.isNotEmpty(),
             ) { Text(stringResource(R.string.meja_tambah_ke_ronde)) }
         },

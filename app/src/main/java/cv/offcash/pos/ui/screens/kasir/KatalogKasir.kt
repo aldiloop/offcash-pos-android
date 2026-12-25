@@ -177,7 +177,7 @@ fun KatalogKasir(
                     val kode = hid.enter(waktu) ?: return@onPreviewKeyEvent false
                     // Pemindai mungkin mengetik ke kolom cari: buang kodenya dari kolom itu.
                     if (kata.endsWith(kode)) katalog.ubahKata(kata.removeSuffix(kode))
-                    cart.tambahBarcodeHid(kode)
+                    if (sheetModifier == null) cart.tambahBarcodeHid(kode) { sheetModifier = it }
                     true
                 } else {
                     val c = e.nativeKeyEvent.unicodeChar

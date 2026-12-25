@@ -122,10 +122,19 @@ class MejaViewModel(
     fun pesanDitampilkan() = _pesan.update { null }
 
     /** Tambah satu ronde baru dari pilihan produk (productId → qty). */
-    fun tambahRonde(pilihan: Map<String, Int>) {
+    val bermodifier = settings.outletAktifId.flatMapLatest { id ->
+        if (id == null) flowOf(emptyList()) else repo.toko.observeProdukBermodifier(id)
+    }.stateIn(viewModelScope, BERBAGI_MEJA, emptyList())
+
+    suspend fun opsiProduk(id: String) = repo.toko.modifierProduk(id).map { g ->
+        cv.offcash.pos.util.PilihModifier.Grup(g.grup.id, g.grup.nama, g.grup.wajib, g.grup.maksPilih,
+            g.opsi.map { cv.offcash.pos.util.PilihModifier.Opsi(it.id, it.nama, it.tambahanHarga) })
+    }
+
+    fun tambahRonde(pilihan: List<ItemRonde>) {
         val orderId = order.value?.id ?: return
         viewModelScope.launch {
-            when (val h = repo.billMeja.tambahRonde(orderId, pilihan.map { ItemRonde(it.key, it.value) })) {
+            when (val h = repo.billMeja.tambahRonde(orderId, pilihan)) {
                 is HasilRonde.Berhasil -> _pesan.value = Pesan(R.string.meja_ronde_ditambah, h.ronde, galat = false)
                 is HasilRonde.StokKurang -> _pesan.value = Pesan(R.string.kasir_stok_kurang, h.sisa)
                 HasilRonde.TidakDitemukan -> _pesan.value = Pesan(R.string.kasir_tidak_ditemukan)
