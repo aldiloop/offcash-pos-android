@@ -118,6 +118,8 @@ fun CheckoutScreen(
             },
         )
     }
+    var rincianTerbuka by remember { mutableStateOf(false) }
+    var keypadTerbuka by remember { mutableStateOf(false) }
     val total = order?.total ?: 0L
     val sisa = if (s.sisa > 0) s.sisa else total
     val diterima = s.diterima
@@ -142,12 +144,17 @@ fun CheckoutScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             KartuPos(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BarisRingkas(stringResource(R.string.kasir_jumlah_item, item.sumOf { it.qty }), "")
-                    BarisRingkas(stringResource(R.string.keranjang_subtotal), RupiahFormatter.format(order?.subtotal ?: 0))
-                    BarisRingkas(stringResource(R.string.keranjang_total_diskon), RupiahFormatter.format(order?.diskon ?: 0))
-                    order?.let { BarisBiaya(it) }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.kasir_jumlah_item, item.sumOf { it.qty }), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { rincianTerbuka = !rincianTerbuka }) { Text(stringResource(if (rincianTerbuka) R.string.checkout_tutup_rincian else R.string.checkout_lihat_rincian)) }
+                    }
+                    if (rincianTerbuka) {
+                        BarisRingkas(stringResource(R.string.keranjang_subtotal), RupiahFormatter.format(order?.subtotal ?: 0))
+                        BarisRingkas(stringResource(R.string.keranjang_total_diskon), RupiahFormatter.format(order?.diskon ?: 0))
+                        order?.let { BarisBiaya(it) }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             stringResource(R.string.keranjang_total),
@@ -228,8 +235,10 @@ fun CheckoutScreen(
                             }
                         }
                     }
-                    // Checklist Stitch Checkout: keypad nominal besar 3×4 (56 dp).
-                    PapanNominal(
+                    TextButton(onClick = { keypadTerbuka = !keypadTerbuka }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(if (keypadTerbuka) R.string.checkout_tutup_keypad else R.string.checkout_keypad))
+                    }
+                    if (keypadTerbuka) PapanNominal(
                         onTekan = { t -> vm.ubahDiterima(ketikNominal(diterima, t)) },
                         aktif = !s.sedangProses,
                     )

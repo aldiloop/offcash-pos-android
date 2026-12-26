@@ -1,6 +1,14 @@
 package cv.offcash.pos.ui.screens.scan
 
 import android.content.Context
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.StrokeCap
 import android.util.Size
 import android.util.Rational
 import android.view.Surface
@@ -122,6 +130,17 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier,
             executor.shutdown()
         }
     }
+    // Visual-only animation: CameraX decoding keeps using the unchanged exact ROI.
+    // Do not animate QR activation/pairing or when Android animation is disabled.
+    val animasi = !qr && kamera != null && ValueAnimator.areAnimatorsEnabled()
+    val posisiGaris = if (animasi) {
+        val transition = rememberInfiniteTransition()
+        val progress by transition.animateFloat(
+            initialValue = .1f, targetValue = .9f,
+            animationSpec = infiniteRepeatable(animation = tween(1700, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+        )
+        progress
+    } else .5f
     Box(modifier) {
         AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().onSizeChanged { ukuran = it })
         Canvas(Modifier.fillMaxSize().pointerInput(kamera) {
@@ -129,8 +148,18 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier,
         }) {
             if (!qr) {
                 val b = bidik(size.width.toInt(), size.height.toInt())
-                drawRect(Color.White, Offset(b.x.toFloat(), b.y.toFloat()),
-                    androidx.compose.ui.geometry.Size(b.w.toFloat(), b.h.toFloat()), style = Stroke(2.dp.toPx()))
+                drawRect(Color.White.copy(alpha = .8f), Offset(b.x.toFloat(), b.y.toFloat()),
+                    androidx.compose.ui.geometry.Size(b.w.toFloat(), b.h.toFloat()), style = Stroke(1.5.dp.toPx()))
+                if (kamera != null) {
+                    val margin = 6.dp.toPx()
+                    if (b.w > margin * 2 && b.h > margin * 2) {
+                        val y = b.y + margin + (b.h - margin * 2) * posisiGaris
+                        val awal = Offset(b.x + margin, y)
+                        val akhir = Offset(b.x + b.w - margin, y)
+                        drawLine(Color(0xFFB8DA70).copy(alpha = .22f), awal, akhir, strokeWidth = 6.dp.toPx(), cap = StrokeCap.Round)
+                        drawLine(Color(0xFFB8DA70), awal, akhir, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                    }
+                }
             }
             fokus?.let { drawCircle(Color.Yellow, 23.dp.toPx(), it, style = Stroke(2.dp.toPx())) }
         }

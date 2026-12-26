@@ -82,4 +82,20 @@ class HitungHppSimulasiTest {
         assertEquals(20_000L, hargaSetelahDiskon(20_000, -5.0))
         assertEquals(0L, hargaSetelahDiskon(20_000, 150.0))
     }
+    @Test
+    fun targetFixedCostReplacesAllocationInsteadOfDoubleCountingIt() {
+        // Harga 20.000, HPP 10.000 termasuk alokasi sewa 2.000.
+        // Kontribusi 12.000, target 100.000 + biaya tetap 20.000 = 10 porsi.
+        assertEquals(10L, porsiUntukTargetLabaDenganBiayaTetap(100_000,20_000,10_000,2_000,20_000))
+        assertEquals(12L, porsiUntukTargetLabaDenganBiayaTetap(100_000,20_000,10_000,0,20_000))
+        assertEquals(10L, porsiUntukTargetLabaDenganBiayaTetap(100_000,20_000,10_000,0,0))
+    }
+
+    @Test
+    fun targetFixedCostRejectsBadAssumptionsAndOverflow() {
+        assertEquals(null, porsiUntukTargetLabaDenganBiayaTetap(100_000,10_000,10_000,0,20_000))
+        assertEquals(null, porsiUntukTargetLabaDenganBiayaTetap(100_000,20_000,10_000,2_000,0))
+        assertEquals(null, porsiUntukTargetLabaDenganBiayaTetap(100_000,20_000,10_000,11_000,20_000))
+        assertEquals(null, porsiUntukTargetLabaDenganBiayaTetap(Long.MAX_VALUE,1,0,0,Long.MAX_VALUE))
+    }
 }

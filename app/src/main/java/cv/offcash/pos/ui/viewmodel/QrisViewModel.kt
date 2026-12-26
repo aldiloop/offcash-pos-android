@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cv.offcash.pos.AppContainer
+import cv.offcash.pos.BuildConfig
 import cv.offcash.pos.R
 import cv.offcash.pos.data.MetodeBayar
 import cv.offcash.pos.data.Order
@@ -46,9 +47,12 @@ enum class SumberQris { GATEWAY, STATIS, DEMO }
  * tampil dan masih menunggu. Gagal membuat QR (gateway maupun stub) tidak pernah membuka jalur
  * manual; sumber null (belum ada QR) juga tidak.
  */
-fun bolehKonfirmasiManualQris(sumber: SumberQris?, gagalBuat: Boolean, adaQr: Boolean, status: StatusGateway): Boolean =
+fun bolehKonfirmasiManualQris(
+    sumber: SumberQris?, gagalBuat: Boolean, adaQr: Boolean, status: StatusGateway,
+    modeDemo: Boolean = BuildConfig.IS_DEMO,
+): Boolean =
     !gagalBuat && adaQr && status == StatusGateway.PENDING &&
-        (sumber == SumberQris.STATIS || sumber == SumberQris.DEMO)
+        (sumber == SumberQris.STATIS || (modeDemo && sumber == SumberQris.DEMO))
 
 /**
  * Nilai `gatewayTersedia` (aturan V11) untuk konfirmasi manual di layar QRIS, ditentukan dari
@@ -89,6 +93,8 @@ data class QrisState(
     val sumber: SumberQris? = null,
     /** true bila pembuatan QR gagal (tanpa kunci / gateway galat); layar menawarkan buat ulang. */
     val gagalBuat: Boolean = false,
+    /** Tanpa QRIS merchant yang sah: arahkan kasir kembali memilih metode pembayaran. */
+    val belumDikonfigurasi: Boolean = false,
     val penyedia: PenyediaGateway? = null,
     val qrBitmap: Bitmap? = null,
     val kedaluwarsaPada: Long? = null,
@@ -202,6 +208,17 @@ class QrisViewModel(
                 return
             }
         }
+        // Stub hanya boleh di varian demo; prod tidak membuat maupun mencatat QR palsu.
+        if (!BuildConfig.IS_DEMO) {
+            _state.update {
+                it.copy(
+                    sedangMemuat = false, gagalBuat = true, belumDikonfigurasi = true,
+                    status = StatusGateway.FAILED, sumber = null, qrBitmap = null,
+                    paymentId = null, pesan = Pesan(R.string.qris_belum_dikonfigurasi),
+                )
+            }
+            return
+        }
         // Mode Demo (R16-AC7): stub tanpa jaringan, berlabel DEMO.
         val penyedia = settings.gatewayPenyedia.first() ?: PenyediaGateway.MIDTRANS
         val stub: PaymentGateway = if (penyedia == PenyediaGateway.XENDIT) XenditGatewayStub() else MidtransGatewayStub()
@@ -216,7 +233,7 @@ class QrisViewModel(
             is cv.offcash.pos.payment.HasilBuatQris.Berhasil -> {
                 val payment = repo.payment.buatPaymentQris(
                     orderId, kasir, jumlah, gatewayOrderId, hasil.qris.qrPayload,
-                    hasil.qris.kedaluwarsaPada, gateway.penyedia,
+                    hasil.qris.kedaluwarsaPada, gateway.penyedia, demo = sumber == SumberQris.DEMO,
                 )
                 if (payment == null) {
                     _state.update { it.gagalDibuat(sumber, Pesan(R.string.qris_gagal)) }

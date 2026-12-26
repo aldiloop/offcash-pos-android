@@ -52,6 +52,7 @@ import cv.offcash.pos.ui.screens.bantuan.ChangelogScreen
 import cv.offcash.pos.ui.screens.kelola.KelolaScreen
 import cv.offcash.pos.ui.screens.laporan.LaporanPajakScreen
 import cv.offcash.pos.ui.screens.crm.CrmScreen
+import cv.offcash.pos.ui.screens.crm.BagianCrm
 import cv.offcash.pos.ui.screens.hpp.HitungHppScreen
 import cv.offcash.pos.ui.screens.inventori.StockOpnameScreen
 import cv.offcash.pos.ui.screens.toko.PiutangScreen
@@ -152,6 +153,8 @@ fun PosNavHost(
                     onHpp = { keTab(Rute.HITUNG_HPP) },
                     onLainnya = { keTab(Rute.KELOLA) },
                     onAkun = { keTab(Rute.AKUN) },
+                    tampilInventori = Rute.PRODUK.boleh(peran),
+                    paketBisnis = cv.offcash.pos.ui.theme.LocalPremium.current,
                 )
             }
         },
@@ -168,6 +171,8 @@ fun PosNavHost(
             onHpp = { keTab(Rute.HITUNG_HPP) },
             onLainnya = { keTab(Rute.KELOLA) },
             onAkun = { keTab(Rute.AKUN) },
+            tampilInventori = Rute.PRODUK.boleh(peran),
+            paketBisnis = cv.offcash.pos.ui.theme.LocalPremium.current,
         )
     }
     NavHost(navController = navController, startDestination = ruteAwal.path, modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -367,7 +372,10 @@ fun PosNavHost(
             PengaturanStrukScreen(onKembali = { navController.popBackStack() })
         }
         composableTerjaga(Rute.CRM, sesi, { keAwal(Rute.LOGIN) }) {
-            CrmScreen(onKembali = { navController.popBackStack() })
+            CrmScreen(onKembali = { navController.popBackStack() }, bagian = BagianCrm.PELANGGAN)
+        }
+        composableTerjaga(Rute.PROMO, sesi, { keAwal(Rute.LOGIN) }) {
+            CrmScreen(onKembali = { navController.popBackStack() }, bagian = BagianCrm.PROMO)
         }
         composableTerjaga(Rute.STRUK, sesi, { keAwal(Rute.LOGIN) }) { backStack ->
             val args = backStack.arguments
@@ -468,6 +476,7 @@ fun PosNavHost(
                 onOutlet = { navController.navigate(Rute.OUTLET.path) },
                 onSinkronisasi = { navController.navigate(Rute.SINKRONISASI.path) },
                 onCrm = { navController.navigate(Rute.CRM.path) },
+                onPromo = { navController.navigate(Rute.PROMO.path) },
                 onMeja = { navController.navigate(Rute.MEJA_DAFTAR.path) },
                 onKelolaMeja = { navController.navigate(Rute.MEJA_KELOLA.path) },
                 onLaporanPajak = { navController.navigate(Rute.LAPORAN_PAJAK.path) },

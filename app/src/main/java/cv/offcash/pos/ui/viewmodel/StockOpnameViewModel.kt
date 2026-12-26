@@ -56,7 +56,9 @@ class StockOpnameViewModel(private val container: AppContainer) : ViewModel() {
         .flatMapLatest { o -> if (o == null) flowOf(emptyList()) else repo.produk.observeProdukAktif(o) }
         .map { l -> l.filter { it.lacakStok } }
 
-    val produk: StateFlow<List<Product>> = combine(semua, _kata) { l, k ->
+    val produkSemua: StateFlow<List<Product>> = semua.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val produk: StateFlow<List<Product>> = combine(produkSemua, _kata) { l, k ->
         val q = k.trim()
         if (q.isEmpty()) l else l.filter { it.nama.contains(q, ignoreCase = true) || it.barcode == q || it.sku?.contains(q, true) == true }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -77,7 +79,7 @@ class StockOpnameViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Produk yang dihitung dan selisihnya ≠ 0 (dari daftar produk terbaru). */
     fun berubah(daftar: List<Product>, isian: Map<String, IsianOpname>): List<Pair<Product, IsianOpname>> =
-        daftar.mapNotNull { p -> isian[p.id]?.takeIf { it.fisik != null && it.fisik != p.stok }?.let { p to it } }
+        perubahanOpname(daftar, isian)
 
     fun perluPin(daftar: List<Product>, isian: Map<String, IsianOpname>): Boolean =
         container.sessionManager.peranAktif.value != Peran.OWNER &&
@@ -120,3 +122,8 @@ class StockOpnameViewModel(private val container: AppContainer) : ViewModel() {
         val Factory = pabrikVm { StockOpnameViewModel(it) }
     }
 }
+
+
+/** Always pass the complete active stock list, not search results. */
+internal fun perubahanOpname(daftar: List<Product>, isian: Map<String, IsianOpname>): List<Pair<Product, IsianOpname>> =
+    daftar.mapNotNull { p -> isian[p.id]?.takeIf { it.fisik != null && it.fisik != p.stok }?.let { p to it } }

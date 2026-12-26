@@ -132,7 +132,7 @@ internal fun AkunIsi(
                 .batasLebarKonten()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Kartu profil
             KartuPos(
@@ -146,7 +146,7 @@ internal fun AkunIsi(
                 ) {
                     Surface(
                         modifier = Modifier.size(64.dp),
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(16.dp),
                         color = skema.primary,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -248,19 +248,21 @@ internal fun AkunIsi(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(stringResource(R.string.akun_bahasa_indonesia), style = MaterialTheme.typography.labelMedium, color = skema.onSurfaceVariant)
-                        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = skema.onSurfaceVariant)
+                        // Bahasa saat ini hanya informasi: tidak ada tombol palsu.
                     }
                 }
             }
 
             // Seksi Keamanan
             SeksiAkun(stringResource(R.string.akun_keamanan)) {
-                BarisMenuAkun(
-                    ikon = Icons.Filled.Settings,
-                    judul = stringResource(R.string.pengaturan_judul),
-                    onKlik = onPengaturan,
-                )
-                HorizontalDivider(color = skema.outlineVariant.copy(alpha = 0.5f))
+                if (cv.offcash.pos.data.RoleGuard.boleh(peran, cv.offcash.pos.data.Permission.BUKA_PENGATURAN)) {
+                    BarisMenuAkun(
+                        ikon = Icons.Filled.Settings,
+                        judul = stringResource(R.string.pengaturan_judul),
+                        onKlik = onPengaturan,
+                    )
+                    HorizontalDivider(color = skema.outlineVariant.copy(alpha = 0.5f))
+                }
                 BarisMenuAkun(
                     ikon = Icons.Filled.Key,
                     judul = stringResource(R.string.ganti_pin_judul),

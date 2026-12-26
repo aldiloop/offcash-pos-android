@@ -88,6 +88,7 @@ enum class Rute(
     // --- CRM & promo (T19–T20) ---
     /** Pelanggan, promo B1G1 & voucher (T19–T20). */
     CRM("pelanggan", Permission.KELOLA_PROMO_PELANGGAN),
+    PROMO("promo-voucher", Permission.KELOLA_PROMO_PELANGGAN),
     // --- Kepatuhan & dukungan (R49) ---
     /** Simulasi PPh Final UMKM 0,5% (R49-AC1): data semua outlet → hak Owner. */
     LAPORAN_PAJAK("kelola/laporan-pajak", Permission.LAPORAN_SEMUA_OUTLET),

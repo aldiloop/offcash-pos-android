@@ -292,8 +292,9 @@ internal fun DialogJumlahBahan(
     bahan: BahanBaku,
     onTambah: (Double) -> Unit,
     onBatal: () -> Unit,
+    qtyAwal: Double? = null,
 ) {
-    var qty by remember { mutableStateOf("") }
+    var qty by remember(bahan.id, qtyAwal) { mutableStateOf(qtyAwal?.let(::formatJumlah) ?: "") }
     val qtyVal = parseJumlahDesimal(qty)
     AlertDialog(
         onDismissRequest = onBatal,
@@ -323,7 +324,7 @@ internal fun DialogJumlahBahan(
         },
         confirmButton = {
             TextButton(onClick = { qtyVal?.let(onTambah) }, enabled = qtyVal != null) {
-                Text(stringResource(R.string.hpp_tambah))
+                Text(stringResource(if (qtyAwal != null) R.string.simpan else R.string.hpp_tambah))
             }
         },
         dismissButton = {

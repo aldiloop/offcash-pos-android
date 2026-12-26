@@ -132,6 +132,8 @@ class PaymentUseCase(
      * flag `demo` dari UI tidak dipercaya begitu saja.
      */
     private val gatewayTerkonfigurasi: suspend () -> Boolean = { false },
+    /** Hanya varian demo yang boleh mencatat pembayaran demo. */
+    private val modeDemo: Boolean = false,
 ) {
     companion object {
         /** Alasan konfirmasi manual dari daftar (R39-AC7). */
@@ -147,7 +149,9 @@ class PaymentUseCase(
         qrPayload: String,
         kedaluwarsaPada: Long,
         penyedia: cv.offcash.pos.data.PenyediaGateway,
+        demo: Boolean = false,
     ): Payment? {
+        if (demo && (!modeDemo || gatewayTerkonfigurasi())) return null
         // Membuat tagihan QRIS baru = penjualan baru; konfirmasi hasilnya (tandaiLunas) tidak dijaga.
         if (!checkout.penjualanBaruDiizinkan()) return null
         return buatPaymentQrisTerjaga(orderId, kasirId, jumlah, gatewayOrderId, qrPayload, kedaluwarsaPada, penyedia)
@@ -403,7 +407,7 @@ class PaymentUseCase(
      * T13A.6–T13A.7 — konfirmasi manual (kartu EDC / transfer / e-wallet / QRIS statis / demo).
      * [gatewayTersedia]: true bila jalur gateway utama bisa dipakai (untuk aturan V11).
      * [demo]: true bila pembayaran berasal dari Mode Demo (verifikasi=DEMO).
-     * A2: [demo] hanya sah bila [gatewayTerkonfigurasi] false. Bila gateway terkonfigurasi,
+     * A2: [demo] hanya sah pada varian demo bila [gatewayTerkonfigurasi] false. Bila gateway terkonfigurasi,
      * permintaan demo untuk QRIS ditolak ([HasilManual.ManualDitolakGatewayTersedia]); untuk
      * metode lain dicatat sebagai MANUAL biasa. Verifikasi.DEMO tidak pernah tercatat saat
      * gateway terkonfigurasi.
@@ -427,7 +431,7 @@ class PaymentUseCase(
         // QR baru tidak dibuat saat masa habis (QrisViewModel + buatPaymentQris).
         if (metode != MetodeBayar.QRIS && !checkout.penjualanBaruDiizinkan()) return HasilManual.MasaAktivasiHabis
         // Dibaca sebelum transaksi database (pengaturan/kunci gateway, bukan tabel Room).
-        val demoSah = demo && !gatewayTerkonfigurasi()
+        val demoSah = demo && modeDemo && !gatewayTerkonfigurasi()
         return port.transaksi {
             val order = port.ambilOrder(orderId)
             if (order == null || order.status != StatusOrder.OPEN || order.deletedAt != null || order.perluTinjauBayar) {

@@ -23,6 +23,28 @@ fun porsiUntukTargetLaba(targetLabaPerHari: Long, labaPerPorsi: Long): Long {
     return (targetLabaPerHari + labaPerPorsi - 1) / labaPerPorsi
 }
 
+/**
+ * Porsi untuk target laba setelah biaya tetap periode. Alokasi biaya tetap yang
+ * sudah berada di HPP dibuang dari biaya variabel agar tidak dihitung dua kali.
+ * Biaya tetap periode menggantikan alokasi tersebut; null bila target tidak
+ * mungkin / input tidak valid. Tidak mengubah HPP yang disimpan di produk.
+ */
+fun porsiUntukTargetLabaDenganBiayaTetap(
+    targetLaba: Long, hargaJual: Long, hppPorsi: Long,
+    alokasiTetapPerPorsi: Long, biayaTetapPeriode: Long,
+): Long? {
+    if (targetLaba < 0 || hargaJual <= 0 || hppPorsi < 0 ||
+        alokasiTetapPerPorsi !in 0..hppPorsi || biayaTetapPeriode < 0) return null
+    if (alokasiTetapPerPorsi > 0 && biayaTetapPeriode == 0L) return null
+    val kontribusi = hargaJual - (hppPorsi - alokasiTetapPerPorsi)
+    if (kontribusi <= 0) return null
+    val total = java.math.BigInteger.valueOf(targetLaba).add(java.math.BigInteger.valueOf(biayaTetapPeriode))
+    val pembagi = java.math.BigInteger.valueOf(kontribusi)
+    val (hasil, sisa) = total.divideAndRemainder(pembagi)
+    val porsi = if (sisa.signum() == 0) hasil else hasil.add(java.math.BigInteger.ONE)
+    return porsi.takeIf { it <= java.math.BigInteger.valueOf(Long.MAX_VALUE) }?.toLong()
+}
+
 /** Satu bahan untuk perhitungan kebutuhan belanja (dipetakan dari ResepDenganBahan di UI). */
 data class BahanBelanjaInput(
     val nama: String,

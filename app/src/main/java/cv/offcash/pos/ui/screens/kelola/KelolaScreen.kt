@@ -19,9 +19,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -147,6 +148,7 @@ fun KelolaScreen(
     onOutlet: () -> Unit,
     onSinkronisasi: () -> Unit,
     onCrm: () -> Unit,
+    onPromo: () -> Unit,
     onMeja: () -> Unit,
     onKelolaMeja: () -> Unit,
     onLaporanPajak: () -> Unit,
@@ -165,7 +167,8 @@ fun KelolaScreen(
             MenuKelola.SHIFT -> onShift()
             MenuKelola.PEMBELIAN -> onPembelian()
             MenuKelola.OUTLET -> onOutlet()
-            MenuKelola.PELANGGAN, MenuKelola.PROMO -> onCrm()
+            MenuKelola.PELANGGAN -> onCrm()
+            MenuKelola.PROMO -> onPromo()
             MenuKelola.SINKRONISASI -> onSinkronisasi()
             MenuKelola.BACKUP -> onPaketBackup()
         }
@@ -201,30 +204,29 @@ internal fun KelolaIsi(
         },
         containerColor = skema.background,
     ) { padding ->
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding).testTag("kelola-list"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             seksiMenu.forEach { (seksi, isi) ->
-                item(key = "seksi-$seksi", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
-                    LabelSeksiVc9(
-                        teks = judulSeksi(seksi),
-                        modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
-                    )
-                }
-                items(
-                    items = isi,
-                    key = { it.name },
-                    span = { m -> androidx.compose.foundation.lazy.grid.GridItemSpan(if (m == MenuKelola.OUTLET) 2 else 1) },
-                ) { m ->
-                    KartuItemKelola(
-                        ikon = ikon(m),
-                        judul = if (m == MenuKelola.CEK_MUTASI) stringResource(R.string.kelola_cek_mutasi) else judul(m),
-                        keterangan = keterangan(m),
-                    ) { onMenu(m) }
+                item(key = "seksi-$seksi") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LabelSeksiVc9(teks = judulSeksi(seksi), modifier = Modifier.padding(top = 8.dp))
+                        Surface(shape = RoundedCornerShape(14.dp), color = LocalWarnaPos.current.kartu,
+                            border = BorderStroke(1.dp, skema.outlineVariant)) {
+                            Column {
+                                isi.forEachIndexed { index, m ->
+                                    if (index > 0) HorizontalDivider(color = skema.outlineVariant)
+                                    KartuItemKelola(
+                                        ikon = ikon(m),
+                                        judul = if (m == MenuKelola.CEK_MUTASI) stringResource(R.string.kelola_cek_mutasi) else judul(m),
+                                        keterangan = keterangan(m),
+                                    ) { onMenu(m) }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -239,43 +241,23 @@ private fun KartuItemKelola(
     onClick: () -> Unit,
 ) {
     val skema = MaterialTheme.colorScheme
-    KartuVc9(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
-        onClick = onClick,
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(skema.primaryContainer),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                Modifier
-                    .padding(bottom = 8.dp)
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(skema.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    ikon,
-                    contentDescription = null,
-                    tint = skema.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Text(
-                text = judul,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = skema.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = keterangan,
-                style = MaterialTheme.typography.bodySmall,
-                color = skema.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Icon(ikon, contentDescription = null, tint = skema.onPrimaryContainer, modifier = Modifier.size(20.dp))
         }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(judul, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = skema.onSurface)
+            Text(keterangan, style = MaterialTheme.typography.bodySmall, color = skema.onSurfaceVariant)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = skema.onSurfaceVariant)
     }
 }

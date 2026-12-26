@@ -6,6 +6,7 @@ import cv.offcash.pos.data.Order
 import cv.offcash.pos.data.OrderItem
 import cv.offcash.pos.data.Outlet
 import cv.offcash.pos.data.Peran
+import cv.offcash.pos.data.PenyediaGateway
 import cv.offcash.pos.data.Product
 import cv.offcash.pos.data.Shift
 import cv.offcash.pos.data.StatusBayar
@@ -18,6 +19,7 @@ import cv.offcash.pos.ui.viewmodel.gatewayTersediaKonfirmasiManualQris
 import cv.offcash.pos.util.Jam
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -57,9 +59,9 @@ class KonfirmasiManualDemoTest {
         )
     }
 
-    private fun useCase(gatewayTerkonfigurasi: Boolean): PaymentUseCase {
+    private fun useCase(gatewayTerkonfigurasi: Boolean, modeDemo: Boolean = true): PaymentUseCase {
         val checkout = CheckoutUseCase(port, jam = jam, zona = { ZoneOffset.UTC })
-        return PaymentUseCase(port, checkout, jam = jam, gatewayTerkonfigurasi = { gatewayTerkonfigurasi })
+        return PaymentUseCase(port, checkout, jam = jam, gatewayTerkonfigurasi = { gatewayTerkonfigurasi }, modeDemo = modeDemo)
     }
 
     private suspend fun PaymentUseCase.manual(metode: MetodeBayar, gatewayTersedia: Boolean, demo: Boolean) =
@@ -95,6 +97,38 @@ class KonfirmasiManualDemoTest {
         assertEquals(HasilManual.Berhasil(lunas = true), h)
         assertEquals(Verifikasi.DEMO, port.payment.values.single().verifikasi)
         assertEquals(StatusOrder.PAID, port.order.getValue(orderId).status)
+    }
+
+    @Test
+    fun prodTanpaGatewayTidakMembuatPaymentQrDemo() = runBlocking {
+        val hasil = useCase(gatewayTerkonfigurasi = false, modeDemo = false).buatPaymentQris(
+            orderId, kasir, 50_000, "PP-demo", "qr-demo", waktu + 900_000, PenyediaGateway.MIDTRANS,
+            demo = true,
+        )
+        assertNull(hasil)
+        assertTrue(port.payment.isEmpty())
+        assertEquals(StatusOrder.OPEN, port.order.getValue(orderId).status)
+        assertEquals(10, port.produk.getValue("p1").stok)
+    }
+
+    @Test
+    fun prodTanpaGatewayTidakMenerimaKonfirmasiDemo() = runBlocking {
+        val h = useCase(gatewayTerkonfigurasi = false, modeDemo = false).manual(
+            MetodeBayar.QRIS, gatewayTersedia = false, demo = true,
+        )
+        assertEquals(HasilManual.ManualDitolakGatewayTersedia, h)
+        assertTrue(port.payment.isEmpty())
+        assertEquals(StatusOrder.OPEN, port.order.getValue(orderId).status)
+        assertEquals(10, port.produk.getValue("p1").stok)
+    }
+
+    @Test
+    fun prodQrStatisTanpaGatewayTetapBisaDikonfirmasi() = runBlocking {
+        val h = useCase(gatewayTerkonfigurasi = false, modeDemo = false).manual(
+            MetodeBayar.QRIS, gatewayTersedia = false, demo = false,
+        )
+        assertEquals(HasilManual.Berhasil(lunas = true), h)
+        assertEquals(Verifikasi.MANUAL, port.payment.values.single().verifikasi)
     }
 
     @Test

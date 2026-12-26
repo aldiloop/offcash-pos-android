@@ -191,9 +191,11 @@ fun QrisScreen(
                 }
                 else -> {
                     Button(
-                        onClick = vm::buatUlang,
+                        onClick = if (s.belumDikonfigurasi) onKembali else vm::buatUlang,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    ) { Text(stringResource(R.string.qris_buat_ulang)) }
+                    ) {
+                        Text(stringResource(if (s.belumDikonfigurasi) R.string.qris_pilih_metode_lain else R.string.qris_buat_ulang))
+                    }
                 }
             }
         }

@@ -1,8 +1,7 @@
 name: OffCash prod release
 on:
   push:
-    branches: [offcash-prod-vc10]
-  workflow_dispatch:
+    branches: [offcash-prod-vc11]
 permissions:
   contents: read
 jobs:
@@ -48,10 +47,25 @@ jobs:
           mapfile -t apks < <(find app/build/outputs/apk/prod/release -maxdepth 1 -name '*.apk')
           test "${#apks[@]}" -eq 1
           test "$(stat -c%s "${apks[0]}")" -lt 20971520
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "${apks[0]}"
-      - name: Upload only production APK
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "${apks[0]}"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "${apks[0]}" | grep -F "SHA-256 digest: 16bb6f19f70c182c8bd8c251cf84e4c410bbb9d72fad1078ea8f50063cb981ba"
+          sha256sum "${apks[0]}"
+      - name: Encrypt signed production APK for private delivery
+        run: |
+          set -euo pipefail
+          umask 077
+          mapfile -t apks < <(find app/build/outputs/apk/prod/release -maxdepth 1 -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          openssl cms -encrypt -binary -aes-256-gcm -in "${apks[0]}" \
+            -out "$RUNNER_TEMP/OffCash-1.1.1-prod-release.cms" -outform DER \
+            -recip .github/offcash-private-delivery/vc11-recipient.crt \
+            -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          test -s "$RUNNER_TEMP/OffCash-1.1.1-prod-release.cms"
+          rm -f "${apks[0]}"
+      - name: Upload encrypted output only
         uses: actions/upload-artifact@v4
         with:
-          name: offcash-prod-release
-          path: app/build/outputs/apk/prod/release/*.apk
+          name: offcash-prod-vc11-encrypted
+          path: ${{ runner.temp }}/OffCash-1.1.1-prod-release.cms
           if-no-files-found: error
+          retention-days: 1

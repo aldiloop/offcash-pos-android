@@ -5,6 +5,22 @@ import cv.offcash.pos.ui.screens.KartuPos
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.clickable
+import cv.offcash.pos.data.repository.RingkasanLaporan
+import cv.offcash.pos.data.repository.ArusKas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -91,6 +107,11 @@ fun LaporanScreen(
     var tambahPengeluaran by remember { mutableStateOf(false) }
     var editPengeluaran by remember { mutableStateOf<Expense?>(null) }
     var hapusPengeluaran by remember { mutableStateOf<Expense?>(null) }
+    var konfirmasiCsv by remember { mutableStateOf(false) }
+    var analitikTerbuka by remember { mutableStateOf(false) }
+    var pengeluaranTerbuka by remember { mutableStateOf(false) }
+    var eksporTerbuka by remember { mutableStateOf(false) }
+    var kalenderTerbuka by remember { mutableStateOf(false) }
     var kustomDari by remember { mutableStateOf("") }
     var kustomSampai by remember { mutableStateOf("") }
 
@@ -127,6 +148,7 @@ fun LaporanScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.laporan_judul)) },
+                actions = { IconButton(onClick = { kalenderTerbuka = !kalenderTerbuka }) { Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.laporan_periode_kustom)) } },
                 navigationIcon = {
                     IconButton(onClick = onKembali) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.kembali))
@@ -139,31 +161,9 @@ fun LaporanScreen(
         // Bagian kiri: periode + angka ringkasan; kanan: grafik, terlaris, pengeluaran, ekspor.
         // HP/tablet potret: satu kolom berurutan. Tablet landscape: dua kolom (R50-AC4).
         val bagianKiri: @Composable ColumnScope.() -> Unit = {
-            // FlowRow: 4 tombol periode turun baris di HP 360 dp, tidak terpotong.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ChipPilihan(
-                    selected = state.periode == PeriodeLaporan.HARI_INI,
-                    onClick = { vm.ubahPeriode(PeriodeLaporan.HARI_INI) },
-                    label = { Text(stringResource(R.string.laporan_periode_hari_ini)) },
-                )
-                ChipPilihan(
-                    selected = state.periode == PeriodeLaporan.MINGGU_INI,
-                    onClick = { vm.ubahPeriode(PeriodeLaporan.MINGGU_INI) },
-                    label = { Text(stringResource(R.string.laporan_periode_minggu_ini)) },
-                )
-                ChipPilihan(
-                    selected = state.periode == PeriodeLaporan.BULAN_INI,
-                    onClick = { vm.ubahPeriode(PeriodeLaporan.BULAN_INI) },
-                    label = { Text(stringResource(R.string.laporan_periode_bulan_ini)) },
-                )
-                ChipPilihan(
-                    selected = state.periode == PeriodeLaporan.KUSTOM,
-                    onClick = { vm.ubahPeriode(PeriodeLaporan.KUSTOM) },
-                    label = { Text(stringResource(R.string.laporan_periode_kustom)) },
-                )
-            }
+            FilterPeriodeLaporan(state.periode) { kalenderTerbuka = false; vm.ubahPeriode(it) }
             // Rentang kustom (T16.4): tanggal yyyy-MM-dd; tombol tampil hanya saat periode KUSTOM.
-            if (state.periode == PeriodeLaporan.KUSTOM) {
+            if (kalenderTerbuka || state.periode == PeriodeLaporan.KUSTOM) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = kustomDari,
@@ -186,7 +186,7 @@ fun LaporanScreen(
                 }
             }
 
-            if (premium && vm.bolehSemuaOutlet) {
+            if (premium && vm.bolehSemuaOutlet && state.jumlahOutlet > 1) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = state.semuaOutlet, onCheckedChange = vm::ubahSemuaOutlet)
                     Text(stringResource(R.string.laporan_semua_outlet))
@@ -204,67 +204,29 @@ fun LaporanScreen(
             }
 
             state.ringkasan?.let { r ->
-                Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                    // Stitch terbaru Laporan: omzet besar tabular, angka lain baris label kiri – nilai kanan.
-                    val warna = MaterialTheme.colorScheme.onPrimaryContainer
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.laporan_omzet), style = MaterialTheme.typography.bodyMedium, color = warna)
-                        Text(RupiahFormatter.format(r.omzet), style = GayaUang.totalBesar, color = warna)
-                        HorizontalDivider(color = warna.copy(alpha = 0.18f))
-                        BarisLaporan(stringResource(R.string.laporan_jumlah_transaksi), r.jumlahTransaksi.toString(), warna)
-                        BarisLaporan(stringResource(R.string.laporan_laba_kotor), RupiahFormatter.format(r.labaKotor), warna)
-                        BarisLaporan(stringResource(R.string.laporan_laba_bersih), RupiahFormatter.format(r.labaBersih), warna)
-                        Text(stringResource(R.string.laporan_laba_bersih_catatan), style = MaterialTheme.typography.bodySmall, color = warna)
-                        if (r.service != 0L) {
-                            BarisLaporan(stringResource(R.string.laporan_service), RupiahFormatter.format(r.service), warna)
-                        }
-                        if (r.pajak != 0L) {
-                            BarisLaporan(stringResource(R.string.laporan_pajak), RupiahFormatter.format(r.pajak), warna)
-                            Text(stringResource(R.string.laporan_pajak_keterangan), style = MaterialTheme.typography.bodySmall, color = warna)
-                        }
-                    }
-                }
+                RingkasanLaporanKartu(r)
+                if (premium) TrenOmzetKartu(state.omzetHarian, state.periode, state.omzetPerJam)
             }
 
-            // Kartu Food Cost: HPP tercatat / omzet periode ini (target 30%).
-            if (premium) state.ringkasan?.let { r ->
-                KartuPos(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.laporan_food_cost_judul), style = MaterialTheme.typography.titleMedium)
-                        val persen = state.foodCostPersen
-                        if (persen == null) {
-                            Text(stringResource(R.string.laporan_food_cost_kosong), style = MaterialTheme.typography.bodyMedium)
-                        } else {
-                            val status = statusFoodCost(persen)
-                            Text(
-                                stringResource(R.string.laporan_food_cost_persen, formatPersen(persen)),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = when (status) {
-                                    StatusFoodCost.AMAN -> MaterialTheme.colorScheme.primary
-                                    StatusFoodCost.WASPADA -> MaterialTheme.colorScheme.tertiary
-                                    StatusFoodCost.TERLALU_TINGGI -> MaterialTheme.colorScheme.error
-                                },
-                            )
-                            Text(
-                                stringResource(
-                                    when (status) {
-                                        StatusFoodCost.AMAN -> R.string.laporan_food_cost_aman
-                                        StatusFoodCost.WASPADA -> R.string.laporan_food_cost_waspada
-                                        StatusFoodCost.TERLALU_TINGGI -> R.string.laporan_food_cost_tinggi
-                                    }
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            BarisLaporan(stringResource(R.string.laporan_food_cost_hpp), RupiahFormatter.format(r.hpp))
+        }
+        val bagianKanan: @Composable ColumnScope.() -> Unit = {
+            RincianLaporanMenu(
+                analitikTerbuka = analitikTerbuka,
+                pengeluaranTerbuka = pengeluaranTerbuka,
+                eksporTerbuka = eksporTerbuka,
+                onPenjualan = { analitikTerbuka = !analitikTerbuka; pengeluaranTerbuka = false; eksporTerbuka = false },
+                onPengeluaran = { pengeluaranTerbuka = !pengeluaranTerbuka; analitikTerbuka = false; eksporTerbuka = false },
+                onEkspor = { eksporTerbuka = !eksporTerbuka; analitikTerbuka = false; pengeluaranTerbuka = false },
+            )
+            if (analitikTerbuka) {
+                state.ringkasan?.let { r ->
+                    KartuPos(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            BarisLaporan(stringResource(R.string.laporan_laba_bersih), RupiahFormatter.format(r.labaBersih), tebal = true)
                         }
-                        Text(
-                            stringResource(R.string.laporan_food_cost_catatan),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
                     }
+                    if (premium) RasioHppKartu(r, state.foodCostPersen)
                 }
-            }
-
             // Setoran konsinyasi per penitip (R47-AC3): hanya tampil bila ada barang titipan terjual.
             if (state.konsinyasi.isNotEmpty()) {
                 KartuPos(modifier = Modifier.fillMaxWidth()) {
@@ -283,31 +245,9 @@ fun LaporanScreen(
                     }
                 }
             }
-            state.arusKas?.let { a ->
-                KartuPos(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.laporan_arus_kas), style = MaterialTheme.typography.titleMedium)
-                        a.perMetode.forEach { baris ->
-                            BarisLaporan(stringResource(metodeLabel(baris.metode)), RupiahFormatter.format(baris.total))
-                        }
-                        HorizontalDivider()
-                        BarisLaporan(stringResource(R.string.laporan_kas_masuk), RupiahFormatter.format(a.totalMasuk))
-                        BarisLaporan(stringResource(R.string.laporan_kas_keluar), RupiahFormatter.format(a.totalKeluar))
-                        BarisLaporan(stringResource(R.string.laporan_kas_bersih), RupiahFormatter.format(a.bersih), tebal = true)
-                    }
-                }
+            state.arusKas?.let { ArusKasKartu(it) }
             }
-        }
-        val bagianKanan: @Composable ColumnScope.() -> Unit = {
-            if (premium) {
-            Text(stringResource(R.string.laporan_grafik), style = MaterialTheme.typography.titleMedium)
-            GrafikBatangOmzet(data = state.omzetHarian, modifier = Modifier.fillMaxWidth())
-            // Grafik per jam (T16.6): hanya periode hari ini.
-            if (state.periode == PeriodeLaporan.HARI_INI) {
-                Text(stringResource(R.string.laporan_grafik_per_jam), style = MaterialTheme.typography.titleMedium)
-                GrafikBatangPerJam(data = state.omzetPerJam, modifier = Modifier.fillMaxWidth())
-            }
-
+            if (premium && analitikTerbuka) {
             KartuPos(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
@@ -350,8 +290,7 @@ fun LaporanScreen(
             }
 
             }
-            HorizontalDivider()
-
+            if (pengeluaranTerbuka) {
             Button(
                 onClick = { tambahPengeluaran = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -374,14 +313,10 @@ fun LaporanScreen(
                 }
             }
 
-            Text(
-                stringResource(R.string.laporan_csv_peringatan),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            }
+            if (eksporTerbuka) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = vm::siapkanCsv,
+                    onClick = { konfirmasiCsv = true },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.laporan_ekspor_csv)) }
                 // Bagikan ringkasan sebagai teks (T16.7, R23-AC4); bukan file, tanpa peringatan CSV.
@@ -404,7 +339,7 @@ fun LaporanScreen(
             Row(Modifier.fillMaxSize().padding(padding)) {
                 Column(
                     Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     content = bagianKiri,
                 )
                 VerticalDivider()
@@ -422,7 +357,7 @@ fun LaporanScreen(
                     .batasLebarKonten()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 bagianKiri()
                 bagianKanan()
@@ -430,6 +365,15 @@ fun LaporanScreen(
         }
     }
 
+    if (konfirmasiCsv) {
+        AlertDialog(
+            onDismissRequest = { konfirmasiCsv = false },
+            title = { Text(stringResource(R.string.laporan_ekspor_csv)) },
+            text = { Text(stringResource(R.string.laporan_csv_peringatan)) },
+            confirmButton = { TextButton(onClick = { konfirmasiCsv = false; vm.siapkanCsv() }) { Text(stringResource(R.string.laporan_ekspor_csv)) } },
+            dismissButton = { TextButton(onClick = { konfirmasiCsv = false }) { Text(stringResource(R.string.batal)) } },
+        )
+    }
     if (tambahPengeluaran) {
         var kategori by remember { mutableStateOf("") }
         var jumlah by remember { mutableStateOf("") }
@@ -503,6 +447,195 @@ fun LaporanScreen(
                 TextButton(onClick = { hapusPengeluaran = null }) { Text(stringResource(R.string.batal)) }
             },
         )
+    }
+}
+
+/** A single row at normal handset font sizes; two rows only when accessibility needs it. */
+@Composable
+internal fun FilterPeriodeLaporan(periode: PeriodeLaporan, onPilih: (PeriodeLaporan) -> Unit) {
+    val labels = listOf(
+        PeriodeLaporan.HARI_INI to R.string.laporan_periode_hari_ini,
+        PeriodeLaporan.TUJUH_HARI to R.string.laporan_periode_tujuh_hari,
+        PeriodeLaporan.BULAN_INI to R.string.laporan_periode_bulan_ini,
+    )
+    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth().selectableGroup()) {
+        val duaBaris = LocalDensity.current.fontScale > 1.45f
+        Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (baris in labels.chunked(if (duaBaris) 1 else 3)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    baris.forEach { (p, label) ->
+                        val dipilih = p == periode
+                        Surface(
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                                .selectable(selected = dipilih, role = Role.Tab, onClick = { onPilih(p) }),
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (dipilih) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        ) {
+                            Box(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                Text(stringResource(label), color = if (dipilih) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RingkasanLaporanKartu(r: RingkasanLaporan) {
+    var info by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.laporan_ringkasan_penjualan), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = { info = true }) { Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.laporan_info_laba)) }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val satuKolom = maxWidth < 270.dp || LocalDensity.current.fontScale > 1.35f
+            val metrics = listOf(
+                Triple(stringResource(R.string.laporan_omzet), RupiahFormatter.format(r.omzet), false),
+                Triple(stringResource(R.string.laporan_jumlah_transaksi), r.jumlahTransaksi.toString(), false),
+                Triple(stringResource(R.string.laporan_laba_kotor), RupiahFormatter.format(r.labaKotor), true),
+                Triple(stringResource(R.string.laporan_rata_transaksi_label), RupiahFormatter.format(if (r.jumlahTransaksi > 0) r.omzet / r.jumlahTransaksi else 0L), false),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (items in metrics.chunked(if (satuKolom) 1 else 2)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for ((label, nilai, laba) in items) {
+                            KartuPos(modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(nilai, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = if (laba && nilai.startsWith("-")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (r.service != 0L || r.pajak != 0L) {
+            if (r.service != 0L) BarisLaporan(stringResource(R.string.laporan_service), RupiahFormatter.format(r.service))
+            if (r.pajak != 0L) BarisLaporan(stringResource(R.string.laporan_pajak), RupiahFormatter.format(r.pajak))
+        }
+    }
+    if (info) AlertDialog(
+        onDismissRequest = { info = false },
+        title = { Text(stringResource(R.string.laporan_info_laba)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.laporan_laba_bersih_catatan))
+                Text(stringResource(R.string.laporan_laba_bersih) + ": " + RupiahFormatter.format(r.labaBersih))
+                if (r.jumlahTransaksi > 0) Text(stringResource(R.string.laporan_rata_transaksi, RupiahFormatter.format(r.omzet / r.jumlahTransaksi)))
+                if (r.pajak != 0L) Text(stringResource(R.string.laporan_pajak_keterangan))
+            }
+        },
+        confirmButton = { TextButton(onClick = { info = false }) { Text(stringResource(R.string.laporan_tutup_info)) } },
+    )
+}
+
+@Composable
+internal fun TrenOmzetKartu(data: List<cv.offcash.pos.data.dao.OmzetHarian>, periode: PeriodeLaporan = PeriodeLaporan.TUJUH_HARI, perJam: List<cv.offcash.pos.data.dao.OmzetPerJam> = emptyList()) {
+    KartuPos(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.laporan_tren_omzet), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(stringResource(if (periode == PeriodeLaporan.HARI_INI) R.string.laporan_periode_hari_ini else if (periode == PeriodeLaporan.TUJUH_HARI) R.string.laporan_periode_tujuh_hari else if (periode == PeriodeLaporan.BULAN_INI) R.string.laporan_periode_bulan_ini else R.string.laporan_periode_kustom), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (periode == PeriodeLaporan.HARI_INI && perJam.any { it.omzet != 0L }) GrafikBatangPerJam(data = perJam, modifier = Modifier.fillMaxWidth())
+            else if (data.isEmpty() || data.all { it.omzet == 0L }) {
+                Text(stringResource(R.string.laporan_food_cost_kosong), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else GrafikBatangOmzet(data = data, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+internal fun RincianLaporanMenu(analitikTerbuka: Boolean, pengeluaranTerbuka: Boolean, eksporTerbuka: Boolean,
+    onPenjualan: () -> Unit, onPengeluaran: () -> Unit, onEkspor: () -> Unit) {
+    KartuPos(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+        Column {
+            BarisMenuLaporan(Icons.Filled.Assessment, R.string.laporan_menu_penjualan, R.string.laporan_menu_penjualan_info, analitikTerbuka, onPenjualan)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            BarisMenuLaporan(Icons.Filled.ReceiptLong, R.string.laporan_menu_pengeluaran, R.string.laporan_menu_pengeluaran_info, pengeluaranTerbuka, onPengeluaran)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            BarisMenuLaporan(Icons.Filled.Share, R.string.laporan_menu_ekspor, R.string.laporan_menu_ekspor_info, eksporTerbuka, onEkspor)
+        }
+    }
+}
+@Composable
+private fun BarisMenuLaporan(ikon: androidx.compose.ui.graphics.vector.ImageVector, judul: Int, keterangan: Int, aktif: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+            Box(Modifier.padding(9.dp), contentAlignment = Alignment.Center) { Icon(ikon, contentDescription = null) }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(judul), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+            Text(stringResource(keterangan), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(if (aktif) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun RasioHppKartu(r: RingkasanLaporan, persen: Double?) {
+    var info by remember { mutableStateOf(false) }
+    KartuPos(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.laporan_food_cost_judul), style = MaterialTheme.typography.titleSmall)
+                    if (persen == null) {
+                        Text(stringResource(R.string.laporan_food_cost_kosong), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        val status = statusFoodCost(persen)
+                        Text(formatPersen(persen), style = MaterialTheme.typography.titleLarge, color = when (status) {
+                            StatusFoodCost.AMAN -> MaterialTheme.colorScheme.primary
+                            StatusFoodCost.WASPADA -> MaterialTheme.colorScheme.tertiary
+                            StatusFoodCost.TERLALU_TINGGI -> MaterialTheme.colorScheme.error
+                        })
+                        Text(stringResource(when (status) {
+                            StatusFoodCost.AMAN -> R.string.laporan_food_cost_aman
+                            StatusFoodCost.WASPADA -> R.string.laporan_food_cost_waspada
+                            StatusFoodCost.TERLALU_TINGGI -> R.string.laporan_food_cost_tinggi
+                        }), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                IconButton(onClick = { info = true }) {
+                    Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.laporan_info_hpp))
+                }
+            }
+            if (persen != null) BarisLaporan(stringResource(R.string.laporan_food_cost_hpp), RupiahFormatter.format(r.hpp))
+        }
+    }
+    if (info) AlertDialog(
+        onDismissRequest = { info = false },
+        title = { Text(stringResource(R.string.laporan_info_hpp)) },
+        text = { Text(stringResource(R.string.laporan_food_cost_catatan), modifier = Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = { TextButton(onClick = { info = false }) { Text(stringResource(R.string.laporan_tutup_info)) } },
+    )
+}
+
+@Composable
+internal fun ArusKasKartu(a: ArusKas) {
+    var detail by remember { mutableStateOf(false) }
+    KartuPos(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.laporan_arus_kas), style = MaterialTheme.typography.titleSmall)
+            BarisLaporan(stringResource(R.string.laporan_kas_masuk), RupiahFormatter.format(a.totalMasuk))
+            BarisLaporan(stringResource(R.string.laporan_kas_keluar), RupiahFormatter.format(a.totalKeluar))
+            HorizontalDivider()
+            BarisLaporan(stringResource(R.string.laporan_kas_bersih), RupiahFormatter.format(a.bersih), tebal = true)
+            if (a.perMetode.isNotEmpty()) {
+                TextButton(onClick = { detail = !detail }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(if (detail) R.string.laporan_tutup_metode else R.string.laporan_rincian_metode))
+                }
+                if (detail) a.perMetode.forEach { baris ->
+                    BarisLaporan(stringResource(metodeLabel(baris.metode)), RupiahFormatter.format(baris.total))
+                }
+            }
+        }
     }
 }
 

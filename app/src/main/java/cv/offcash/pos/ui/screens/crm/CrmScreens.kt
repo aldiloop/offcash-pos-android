@@ -57,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -91,10 +92,13 @@ private fun namaJenisPoin(j: JenisPoin): String = stringResource(
  * Pelanggan: cari, tambah (telepon unik), member, riwayat poin. Promo: satu produk satu
  * promo aktif. Voucher: kode unik (tak peka huruf), nominal/persen, kuota.
  */
+enum class BagianCrm { PELANGGAN, PROMO }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrmScreen(
     onKembali: () -> Unit,
+    bagian: BagianCrm = BagianCrm.PELANGGAN,
     vm: CrmViewModel = viewModel(factory = CrmViewModel.Factory),
     produkVm: ProdukViewModel = viewModel(factory = ProdukViewModel.Factory),
 ) {
@@ -106,7 +110,7 @@ fun CrmScreen(
     val produk by produkVm.produk.collectAsStateWithLifecycle()
     val pesan by vm.pesan.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by rememberSaveable(bagian) { mutableIntStateOf(if (bagian == BagianCrm.PELANGGAN) 0 else 2) }
     var tambahPelanggan by remember { mutableStateOf(false) }
     var tambahPromo by remember { mutableStateOf(false) }
     var tambahVoucher by remember { mutableStateOf(false) }
@@ -121,12 +125,12 @@ fun CrmScreen(
             vm.pesanDitampilkan()
         }
     }
-    LaunchedEffect(Unit) { vm.muatVoucher() }
+    LaunchedEffect(bagian) { if (bagian == BagianCrm.PROMO) vm.muatVoucher() }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.promo_judul)) },
+                title = { Text(stringResource(if (bagian == BagianCrm.PELANGGAN) R.string.pelanggan_judul else R.string.promo_judul)) },
                 navigationIcon = {
                     IconButton(onClick = onKembali) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.kembali))
@@ -137,12 +141,13 @@ fun CrmScreen(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.pelanggan_judul)) })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.promo_tab_b1g1)) })
-                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(stringResource(R.string.promo_tab_voucher)) })
+            if (bagian == BagianCrm.PROMO) {
+                TabRow(selectedTabIndex = if (tab == 1) 0 else 1) {
+                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.promo_tab_b1g1)) })
+                    Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(stringResource(R.string.promo_tab_voucher)) })
+                }
             }
-            when (tab) {
+            when (if (bagian == BagianCrm.PELANGGAN) 0 else if (tab == 1) 1 else 2) {
                 0 -> {
                     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(

@@ -30,11 +30,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Periode laporan (T16.1, R22–R24). KUSTOM memakai [LaporanState.kustomDari]/[kustomSampai]. */
-enum class PeriodeLaporan { HARI_INI, MINGGU_INI, BULAN_INI, KUSTOM }
+enum class PeriodeLaporan { HARI_INI, MINGGU_INI, TUJUH_HARI, BULAN_INI, KUSTOM }
 
 data class LaporanState(
     val periode: PeriodeLaporan = PeriodeLaporan.HARI_INI,
     val semuaOutlet: Boolean = false,
+    val jumlahOutlet: Int = 1,
     val ringkasan: RingkasanLaporan? = null,
     /** Food cost % periode ini (HPP / omzet × 100); null bila belum ada omzet. */
     val foodCostPersen: Double? = null,
@@ -145,11 +146,9 @@ class LaporanViewModel(private val container: AppContainer) : ViewModel() {
                 rentang(periode)
             }
             val premium = settings.premium()
-            val ids = if (premium && semuaOutlet && bolehSemuaOutlet) {
-                repo.outlet.ambilSemua().map { it.id }
-            } else {
-                listOf(outletId)
-            }
+            val outletTersedia = if (premium && bolehSemuaOutlet) repo.outlet.ambilSemua().map { it.id } else listOf(outletId)
+            val gabung = premium && semuaOutlet && bolehSemuaOutlet && outletTersedia.size > 1
+            val ids = if (gabung) outletTersedia else listOf(outletId)
             val ringkasan = try { repo.laporan.ringkasanSemua(ids, dari, sampai) }
                 catch (_: IllegalStateException) { return@launch }
             // Arus kas/top/grafik diambil dari outlet aktif saja bila gabungan belum disinkronkan
@@ -189,11 +188,20 @@ class LaporanViewModel(private val container: AppContainer) : ViewModel() {
             val konsinyasi = ids.flatMap { id -> runCatching { repo.toko.setoranKonsinyasi(id, dari, sampai) }.getOrDefault(emptyList()) }
                 .groupBy { it.namaPenitip }
                 .map { (n, l) -> cv.offcash.pos.data.dao.SetoranKonsinyasi(n, l.sumOf { it.qtyTerjual }, l.sumOf { it.totalJual }, l.sumOf { it.totalSetor }) }
-            if (premium != settings.premium()) return@launch
+            if (premium != settings.premium() || settings.outletAktifId.first() != outletId) return@launch
+            val terbaru = _state.value
+            if (terbaru.periode != periode || terbaru.semuaOutlet != semuaOutlet || terbaru.urutQty != urutQty ||
+                terbaru.kustomDari != s.kustomDari || terbaru.kustomSampai != s.kustomSampai) return@launch
             _state.value = _state.value.copy(
+                jumlahOutlet = outletTersedia.size.coerceAtLeast(1),
+                semuaOutlet = gabung,
                 konsinyasi = konsinyasi,
                 ringkasan = ringkasan, arusKas = kasMasuk, topProduk = top,
-                omzetHarian = harian, omzetPerJam = perJam, pengeluaran = pengeluaran,
+                omzetHarian = if (periode == PeriodeLaporan.TUJUH_HARI) {
+                    val awal = java.time.Instant.ofEpochMilli(dari).atZone(ZoneId.systemDefault()).toLocalDate()
+                    val nilai = harian.associate { it.tanggal to it.omzet }
+                    (0L..6L).map { offset -> val tgl = awal.plusDays(offset).toString(); OmzetHarian(tgl, nilai[tgl] ?: 0L) }
+                } else harian, omzetPerJam = perJam, pengeluaran = pengeluaran,
                 foodCostPersen = if (premium) hitungFoodCostPersen(ringkasan.omzet, ringkasan.hpp) else null,
             )
         }
@@ -280,6 +288,7 @@ class LaporanViewModel(private val container: AppContainer) : ViewModel() {
     private fun judulPeriode(s: LaporanState): String = when (s.periode) {
         PeriodeLaporan.HARI_INI -> "hari ini"
         PeriodeLaporan.MINGGU_INI -> "minggu ini"
+        PeriodeLaporan.TUJUH_HARI -> "7 hari terakhir"
         PeriodeLaporan.BULAN_INI -> "bulan ini"
         PeriodeLaporan.KUSTOM -> s.kustomDari + " s.d. " + s.kustomSampai
     } + " (" + TanggalFormatter.tanggal(System.currentTimeMillis()) + ")"
@@ -303,6 +312,7 @@ class LaporanViewModel(private val container: AppContainer) : ViewModel() {
             val awal = when (periode) {
                 PeriodeLaporan.HARI_INI -> hariIni
                 PeriodeLaporan.MINGGU_INI -> hariIni.minusDays((hariIni.dayOfWeek.value - 1).toLong())
+                PeriodeLaporan.TUJUH_HARI -> hariIni.minusDays(6)
                 PeriodeLaporan.BULAN_INI -> hariIni.withDayOfMonth(1)
                 PeriodeLaporan.KUSTOM -> hariIni
             }

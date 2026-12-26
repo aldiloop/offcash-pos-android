@@ -88,6 +88,8 @@ fun BarNavigasiUtama(
     onHpp: () -> Unit,
     onLainnya: () -> Unit,
     onAkun: () -> Unit,
+    tampilInventori: Boolean = true,
+    paketBisnis: Boolean = true,
 ) {
     // Terapan 2026-12-16: bar menyatu dengan latar + garis tipis di atas; item aktif memakai
     // wadah greige dan label tebal.
@@ -101,17 +103,17 @@ fun BarNavigasiUtama(
             label = { Text(stringResource(R.string.nav_kasir)) },
             colors = warnaItemBar(),
         )
-        NavigationBarItem(
+        if (tampilInventori) NavigationBarItem(
             selected = ruteAktif == Rute.PRODUK,
             onClick = onProduk,
             icon = { Icon(if (ruteAktif == Rute.PRODUK) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_produk)) },
             colors = warnaItemBar(),
         )
-        NavigationBarItem(
+        if (tampilInventori) NavigationBarItem(
             selected = ruteAktif == Rute.HITUNG_HPP,
             onClick = onHpp,
-            icon = { Icon(if (ruteAktif == Rute.HITUNG_HPP) Icons.Filled.Calculate else Icons.Outlined.Calculate, contentDescription = null) },
+            icon = { Icon(if (!paketBisnis) Icons.Filled.Lock else if (ruteAktif == Rute.HITUNG_HPP) Icons.Filled.Calculate else Icons.Outlined.Calculate, contentDescription = if (paketBisnis) null else stringResource(R.string.butuh_premium)) },
             label = { Text(stringResource(R.string.hpp_tab_nav)) },
             colors = warnaItemBar(),
         )
@@ -164,6 +166,8 @@ fun RailNavigasiUtama(
     onHpp: () -> Unit,
     onLainnya: () -> Unit,
     onAkun: () -> Unit,
+    tampilInventori: Boolean = true,
+    paketBisnis: Boolean = true,
 ) {
     Row(Modifier.fillMaxHeight()) {
     NavigationRail(containerColor = MaterialTheme.colorScheme.background) {
@@ -174,17 +178,17 @@ fun RailNavigasiUtama(
             label = { Text(stringResource(R.string.nav_kasir)) },
             colors = warnaItemRail(),
         )
-        NavigationRailItem(
+        if (tampilInventori) NavigationRailItem(
             selected = ruteAktif == Rute.PRODUK,
             onClick = onProduk,
             icon = { Icon(Icons.Filled.Inventory2, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_produk)) },
             colors = warnaItemRail(),
         )
-        NavigationRailItem(
+        if (tampilInventori) NavigationRailItem(
             selected = ruteAktif == Rute.HITUNG_HPP,
             onClick = onHpp,
-            icon = { Icon(Icons.Filled.Calculate, contentDescription = null) },
+            icon = { Icon(if (paketBisnis) Icons.Filled.Calculate else Icons.Filled.Lock, contentDescription = if (paketBisnis) null else stringResource(R.string.butuh_premium)) },
             label = { Text(stringResource(R.string.hpp_tab_nav)) },
             colors = warnaItemRail(),
         )
@@ -272,6 +276,7 @@ fun LembarLainnya(
     onOutlet: () -> Unit,
     onSinkronisasi: () -> Unit,
     onCrm: () -> Unit,
+    onPromo: () -> Unit,
     onMeja: () -> Unit,
     onKelolaMeja: () -> Unit,
     onPengaturan: () -> Unit,
@@ -300,10 +305,10 @@ fun LembarLainnya(
         if (RoleGuard.boleh(peran, Permission.PENGATURAN_OUTLET)) {
             BarisLembar(Icons.Filled.Store, stringResource(R.string.menu_outlet), onOutlet)
         }
-        BarisLembar(Icons.Filled.Sync, stringResource(R.string.sync_judul), onSinkronisasi)
+        if (RoleGuard.boleh(peran, Permission.PENGATURAN_SINKRONISASI)) BarisLembar(Icons.Filled.Sync, stringResource(R.string.sync_judul), onSinkronisasi)
         if (RoleGuard.boleh(peran, Permission.KELOLA_PROMO_PELANGGAN)) {
             BarisLembar(Icons.Filled.Group, stringResource(R.string.menu_pelanggan), onCrm)
-            BarisLembar(Icons.Filled.LocalOffer, stringResource(R.string.menu_promo), onCrm)
+            BarisLembar(Icons.Filled.LocalOffer, stringResource(R.string.menu_promo), onPromo)
         }
         // Daftar meja hanya relevan di mode F&B.
         if (mode == ModeUsaha.FNB) {

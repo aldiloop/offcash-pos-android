@@ -23,8 +23,14 @@ class BolehKonfirmasiManualQrisTest {
 
     @Test
     fun qrDemoDanStatisYangTampilBolehManual() {
-        assertTrue(bolehKonfirmasiManualQris(SumberQris.DEMO, gagalBuat = false, adaQr = true, status = StatusGateway.PENDING))
+        assertTrue(bolehKonfirmasiManualQris(SumberQris.DEMO, gagalBuat = false, adaQr = true, status = StatusGateway.PENDING, modeDemo = true))
         assertTrue(bolehKonfirmasiManualQris(SumberQris.STATIS, gagalBuat = false, adaQr = true, status = StatusGateway.PENDING))
+    }
+
+    @Test
+    fun prodTidakBolehKonfirmasiDemoWalaupunQrTampil() {
+        assertFalse(bolehKonfirmasiManualQris(SumberQris.DEMO, gagalBuat = false, adaQr = true, status = StatusGateway.PENDING, modeDemo = false))
+        assertTrue(bolehKonfirmasiManualQris(SumberQris.STATIS, gagalBuat = false, adaQr = true, status = StatusGateway.PENDING, modeDemo = false))
     }
 
     @Test

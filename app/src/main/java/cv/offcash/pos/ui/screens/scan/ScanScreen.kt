@@ -65,6 +65,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cv.offcash.pos.R
 import cv.offcash.pos.data.Permission
@@ -130,6 +133,21 @@ fun ScanScreen(
                 StatusIzin.BELUM_DICEK
             }
         }
+    }
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                if (granted) status = StatusIzin.DIBERIKAN
+                else if (status != StatusIzin.BELUM_DICEK) {
+                    status = if (context.cariActivity()?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == true) StatusIzin.PERLU_RASIONAL else StatusIzin.DITOLAK
+                }
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
 
     var opsi by remember { mutableStateOf<Pair<String, cv.offcash.pos.data.Product>?>(null) }
@@ -207,8 +225,8 @@ fun ScanScreen(
                         .background(Color.Black),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (jeda) {
-                        Button(onClick = { jeda = false }) { Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.barcode_lanjut)) }
+                    if (jeda || manual.isNotEmpty()) {
+                        Button(onClick = { jeda = false; manual = "" }) { Text(stringResource(R.string.barcode_lanjut)) }
                     } else BarcodeScanner(
                         onKode = { proses(it) },
                         modifier = Modifier.fillMaxSize(),
@@ -220,13 +238,13 @@ fun ScanScreen(
                         shape = RoundedCornerShape(50),
                     ) {
                         Text(
-                            if (jeda) "Scan dijeda" else stringResource(R.string.scan_aktif),
+                            stringResource(if (manual.isNotEmpty()) R.string.scan_manual_dijeda else if (jeda) R.string.scan_dijeda else R.string.scan_aktif),
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             color = Color.White,
                             style = MaterialTheme.typography.labelLarge,
                         )
                     }
-                    Surface(
+                    if (!jeda && manual.isEmpty()) Surface(
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = 66.dp, start = 12.dp, end = 12.dp),
                         color = Color.Black.copy(alpha = 0.55f),
                         shape = RoundedCornerShape(12.dp),

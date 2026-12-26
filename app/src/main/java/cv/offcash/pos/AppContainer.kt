@@ -112,7 +112,7 @@ class AppContainer(context: Context) {
     /** Kunci gateway pembayaran (T13.6): Server Key Midtrans / Secret Key Xendit. */
     val kunciGateway = KunciGatewayStore(secureStore)
 
-    /** Gateway aktif sesuai pengaturan Owner (T13.7): gateway nyata bila kunci ada, stub demo bila tidak. */
+    /** Gateway aktif sesuai pengaturan Owner (T13.7): gateway nyata bila kunci ada, null bila tidak. */
     suspend fun gatewayAktif(): PaymentGateway? {
         val penyedia = settingsStore.gatewayPenyedia.first() ?: return null
         val kunci = kunciGateway.ambil(penyedia) ?: return null
@@ -249,7 +249,10 @@ class Repositori(
     val meja = MejaRepository(db, premium = settingsStore::premium)
     val billMeja = BillMejaUseCase(RoomPortKasir(db), RoomPortMeja(db), pembangunKalkulator = kasir.pembangunKalkulator, premium = settingsStore::premium)
     val mergeSplit = MergeSplitUseCase(RoomPortKasir(db), RoomPortMeja(db), pembangunKalkulator = kasir.pembangunKalkulator, premium = settingsStore::premium)
-    val payment = PaymentUseCase(RoomPortKasir(db), kasir.checkout, gatewayTerkonfigurasi = gatewayTerkonfigurasi)
+    val payment = PaymentUseCase(
+        RoomPortKasir(db), kasir.checkout, gatewayTerkonfigurasi = gatewayTerkonfigurasi,
+        modeDemo = BuildConfig.IS_DEMO,
+    )
     val laporan = LaporanRepository(db, premium = settingsStore::premium)
     val crm = CrmRepository(db)
     val pembelian = PembelianRepository(db, audit)

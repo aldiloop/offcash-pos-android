@@ -158,21 +158,22 @@ fun SinkronisasiScreen(
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.sync_pair_belum), style = MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.sync_pair_belum_info), style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = {
+                        Button(onClick = { lanjutan = !lanjutan }, enabled = !state.sedangPairing && !state.sedangTes && !state.sedangAktifkan,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(stringResource(if (lanjutan) R.string.sync_pair_tutup_lanjutan else R.string.sync_pair_hp_utama))
+                        }
+                        OutlinedButton(onClick = {
                             vm.pesanDitampilkan()
                             dialogPairing = true
                         }, enabled = !state.sedangPairing && !state.sedangTes && !state.sedangAktifkan && state.tokenTersimpan == null,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                            Text(stringResource(R.string.sync_pair_hubungkan))
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.sync_pair_hp_kedua))
                         }
+                        Text(stringResource(R.string.sync_pair_pilih_perangkat), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = onBackup, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.sync_buat_backup))
                         }
                     }
-                }
-                OutlinedButton(onClick = { lanjutan = !lanjutan }, enabled = !state.sedangPairing,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(if (lanjutan) R.string.sync_pair_tutup_lanjutan else R.string.sync_pair_lanjutan))
                 }
                 if (state.tokenTersimpan != null && !lanjutan) {
                     TextButton(onClick = { vm.tampilHapus(true) }) { Text(stringResource(R.string.sync_nonaktifkan)) }

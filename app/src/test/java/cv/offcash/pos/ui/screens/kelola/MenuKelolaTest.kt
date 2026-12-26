@@ -28,7 +28,7 @@ class MenuKelolaTest {
 
     @Test fun urutanSeksiSesuaiDesain() {
         assertEquals(
-            listOf(SeksiKelola.PENJUALAN, SeksiKelola.LAPORAN, SeksiKelola.OPERASIONAL, SeksiKelola.PELANGGAN, SeksiKelola.DATA),
+            listOf(SeksiKelola.PENJUALAN, SeksiKelola.OPERASIONAL, SeksiKelola.LAPORAN, SeksiKelola.PELANGGAN, SeksiKelola.DATA),
             menuKelola(ModeUsaha.FNB, Peran.OWNER).map { it.first },
         )
     }
@@ -44,8 +44,8 @@ class MenuKelolaTest {
             assertEquals(RoleGuard.boleh(peran, Permission.KELOLA_PROMO_PELANGGAN), MenuKelola.PROMO in isi)
             assertEquals(RoleGuard.boleh(peran, Permission.KELOLA_MEJA), MenuKelola.KELOLA_MEJA in isi)
             assertEquals(RoleGuard.boleh(peran, Permission.BACKUP_RESTORE), MenuKelola.BACKUP in isi)
-            // Selalu tampil untuk semua peran (seperti sebelumnya).
-            assertTrue(MenuKelola.SHIFT in isi && MenuKelola.PIUTANG in isi && MenuKelola.SINKRONISASI in isi)
+            assertEquals(RoleGuard.boleh(peran, Permission.PENGATURAN_SINKRONISASI), MenuKelola.SINKRONISASI in isi)
+            assertTrue(MenuKelola.SHIFT in isi && MenuKelola.PIUTANG in isi)
         }
     }
 

@@ -6,19 +6,19 @@ import cv.offcash.pos.data.Permission
 import cv.offcash.pos.data.RoleGuard
 
 /** Seksi grid Kelola (desain Stitch terbaru kelompok J), urut tampil. */
-enum class SeksiKelola { PENJUALAN, LAPORAN, OPERASIONAL, PELANGGAN, DATA }
+enum class SeksiKelola { PENJUALAN, OPERASIONAL, LAPORAN, PELANGGAN, DATA }
 
-/** Item menu Kelola yang sudah ada di app (tanpa item karangan). */
+/** Keep every real feature and put frequent tasks first (approved handset list). */
 enum class MenuKelola(val seksi: SeksiKelola) {
+    LAPORAN(SeksiKelola.PENJUALAN),
     CEK_MUTASI(SeksiKelola.PENJUALAN),
     PIUTANG(SeksiKelola.PENJUALAN),
-    BILL_MEJA(SeksiKelola.PENJUALAN),
-    KELOLA_MEJA(SeksiKelola.PENJUALAN),
-    LAPORAN(SeksiKelola.LAPORAN),
-    LAPORAN_PAJAK(SeksiKelola.LAPORAN),
     SHIFT(SeksiKelola.OPERASIONAL),
+    BILL_MEJA(SeksiKelola.OPERASIONAL),
+    KELOLA_MEJA(SeksiKelola.OPERASIONAL),
     PEMBELIAN(SeksiKelola.OPERASIONAL),
-    OUTLET(SeksiKelola.OPERASIONAL),
+    OUTLET(SeksiKelola.LAPORAN),
+    LAPORAN_PAJAK(SeksiKelola.LAPORAN),
     PELANGGAN(SeksiKelola.PELANGGAN),
     PROMO(SeksiKelola.PELANGGAN),
     SINKRONISASI(SeksiKelola.DATA),
@@ -37,7 +37,7 @@ fun bolehTampil(menu: MenuKelola, mode: ModeUsaha?, peran: Peran?): Boolean = wh
     MenuKelola.PEMBELIAN -> RoleGuard.boleh(peran, Permission.KELOLA_INVENTORI)
     MenuKelola.OUTLET -> RoleGuard.boleh(peran, Permission.PENGATURAN_OUTLET)
     MenuKelola.PELANGGAN, MenuKelola.PROMO -> RoleGuard.boleh(peran, Permission.KELOLA_PROMO_PELANGGAN)
-    MenuKelola.SINKRONISASI -> true
+    MenuKelola.SINKRONISASI -> RoleGuard.boleh(peran, Permission.PENGATURAN_SINKRONISASI)
     MenuKelola.BACKUP -> RoleGuard.boleh(peran, Permission.BACKUP_RESTORE)
 }
 

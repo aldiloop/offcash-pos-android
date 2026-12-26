@@ -63,12 +63,13 @@ import cv.offcash.pos.util.StockOpname
 @Composable
 fun StockOpnameScreen(onKembali: () -> Unit, vm: StockOpnameViewModel = viewModel(factory = StockOpnameViewModel.Factory)) {
     val produk by vm.produk.collectAsStateWithLifecycle()
+    val produkSemua by vm.produkSemua.collectAsStateWithLifecycle()
     val kata by vm.kata.collectAsStateWithLifecycle()
     val s by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val teksSnack = s.pesan?.let { teksPesan(it) }
     LaunchedEffect(s.pesan) { teksSnack?.let { snackbar.showSnackbar(it); vm.pesanDitampilkan() } }
-    val berubah = vm.berubah(produk, s.isian)
+    val berubah = vm.berubah(produkSemua, s.isian)
     val tanpaAlasan = berubah.any { it.second.alasan == null }
 
     Scaffold(
@@ -100,7 +101,7 @@ fun StockOpnameScreen(onKembali: () -> Unit, vm: StockOpnameViewModel = viewMode
                             )
                         }
                     }
-                    if (vm.perluPin(produk, s.isian)) {
+                    if (vm.perluPin(produkSemua, s.isian)) {
                         Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
                             Text(
                                 stringResource(R.string.opname_perlu_pin),

@@ -35,6 +35,8 @@ fun GrafikBatangOmzet(
 ) {
     val pengukur = rememberTextMeasurer()
     val warnaBatang = MaterialTheme.colorScheme.primary
+    val warnaSekunder = MaterialTheme.colorScheme.surfaceVariant
+    val warnaNegatif = MaterialTheme.colorScheme.error
     val warnaTeks = MaterialTheme.colorScheme.onSurfaceVariant
     // Gaya label dihitung di scope composable: MaterialTheme tidak bisa dipakai di dalam Canvas (DrawScope).
     val gayaLabel = MaterialTheme.typography.labelSmall.copy(color = warnaTeks)
@@ -48,16 +50,16 @@ fun GrafikBatangOmzet(
         )
         return
     }
-    val maks = tampil.maxOf { it.omzet }.coerceAtLeast(1L)
+    val maks = tampil.maxOf { kotlin.math.abs(it.omzet.toDouble()) }.coerceAtLeast(1.0)
     val total = tampil.sumOf { it.omzet }
     // Deskripsi aksesibilitas (T16.6, R24-AC3): ringkasan angka untuk pembaca layar.
     val deskripsi = "Grafik omzet ${tampil.size} hari, total ${RupiahFormatter.format(total)}, " +
-        "tertinggi ${RupiahFormatter.ringkas(maks)}"
+        "tertinggi ${RupiahFormatter.ringkas(maks.toLong())}"
     Column(
         modifier = modifier.semantics(mergeDescendants = true) { contentDescription = deskripsi },
     ) {
         Text(
-            text = stringResource(R.string.laporan_grafik_tertinggi, RupiahFormatter.ringkas(maks)),
+            text = stringResource(R.string.laporan_grafik_tertinggi, RupiahFormatter.ringkas(maks.toLong())),
             style = MaterialTheme.typography.labelSmall,
             color = warnaTeks,
             modifier = Modifier.padding(start = 8.dp),
@@ -68,19 +70,21 @@ fun GrafikBatangOmzet(
                 .height(180.dp)
                 .padding(horizontal = 8.dp),
         ) {
-            val lebarBatang = size.width / tampil.size * 0.6f
+            val lebarBatang = (size.width / tampil.size * 0.65f).coerceAtMost(32.dp.toPx())
             val jarak = size.width / tampil.size
             val tinggiGrafik = size.height - 28.dp.toPx()
             tampil.forEachIndexed { i, h ->
-                val tinggi = (h.omzet.toFloat() / maks.toFloat()) * tinggiGrafik
+                val adaNegatif = tampil.any { it.omzet < 0 }
+                val dasar = if (adaNegatif) tinggiGrafik / 2 else tinggiGrafik
+                val tinggi = (kotlin.math.abs(h.omzet.toDouble()) / maks * dasar).toFloat()
                 val x = i * jarak + (jarak - lebarBatang) / 2f
                 drawRoundRect(
-                    color = warnaBatang,
-                    topLeft = Offset(x, tinggiGrafik - tinggi),
+                    color = if (h.omzet == 0L) warnaTeks.copy(alpha = .25f) else if (h.omzet < 0L) warnaNegatif else if (i == tampil.lastIndex) warnaBatang else warnaSekunder,
+                    topLeft = Offset(x, if (h.omzet < 0) dasar else dasar - tinggi),
                     size = Size(lebarBatang, tinggi.coerceAtLeast(2.dp.toPx())),
-                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                    cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
                 )
-                val label = h.tanggal.substring(5) // "MM-dd"
+                val label = if (tampil.size <= 7) runCatching { java.time.LocalDate.parse(h.tanggal).format(java.time.format.DateTimeFormatter.ofPattern("EEE", java.util.Locale("id", "ID"))) }.getOrDefault(h.tanggal.takeLast(5)) else h.tanggal.takeLast(5)
                 val hasil = pengukur.measure(
                     text = label,
                     style = gayaLabel,
@@ -112,8 +116,10 @@ fun GrafikBatangPerJam(
     modifier: Modifier = Modifier,
 ) {
     val warnaBatang = MaterialTheme.colorScheme.primary
+    val warnaSekunder = MaterialTheme.colorScheme.surfaceVariant
+    val warnaNegatif = MaterialTheme.colorScheme.error
     val warnaTeks = MaterialTheme.colorScheme.onSurfaceVariant
-    val tampil = data.filter { it.omzet > 0 }.sortedBy { it.jam }
+    val tampil = data.filter { it.omzet != 0L }.sortedBy { it.jam }
     if (tampil.isEmpty()) {
         Text(
             text = stringResource(R.string.laporan_grafik_kosong),
@@ -123,15 +129,15 @@ fun GrafikBatangPerJam(
         )
         return
     }
-    val maks = tampil.maxOf { it.omzet }.coerceAtLeast(1L)
+    val maks = tampil.maxOf { kotlin.math.abs(it.omzet.toDouble()) }.coerceAtLeast(1.0)
     val total = tampil.sumOf { it.omzet }
     val deskripsi = "Grafik omzet per jam hari ini, total ${RupiahFormatter.format(total)}, " +
-        "tertinggi ${RupiahFormatter.ringkas(maks)}"
+        "tertinggi ${RupiahFormatter.ringkas(maks.toLong())}"
     Column(
         modifier = modifier.semantics(mergeDescendants = true) { contentDescription = deskripsi },
     ) {
         Text(
-            text = stringResource(R.string.laporan_grafik_tertinggi, RupiahFormatter.ringkas(maks)),
+            text = stringResource(R.string.laporan_grafik_tertinggi, RupiahFormatter.ringkas(maks.toLong())),
             style = MaterialTheme.typography.labelSmall,
             color = warnaTeks,
             modifier = Modifier.padding(start = 8.dp),
@@ -142,22 +148,24 @@ fun GrafikBatangPerJam(
                 .height(180.dp)
                 .padding(horizontal = 8.dp),
         ) {
-            val lebarBatang = size.width / tampil.size * 0.6f
+            val lebarBatang = (size.width / tampil.size * 0.65f).coerceAtMost(32.dp.toPx())
             val jarak = size.width / tampil.size
             val tinggiGrafik = size.height - 28.dp.toPx()
             tampil.forEachIndexed { i, h ->
-                val tinggi = (h.omzet.toFloat() / maks.toFloat()) * tinggiGrafik
+                val adaNegatif = tampil.any { it.omzet < 0 }
+                val dasar = if (adaNegatif) tinggiGrafik / 2 else tinggiGrafik
+                val tinggi = (kotlin.math.abs(h.omzet.toDouble()) / maks * dasar).toFloat()
                 val x = i * jarak + (jarak - lebarBatang) / 2f
                 drawRoundRect(
-                    color = warnaBatang,
-                    topLeft = Offset(x, tinggiGrafik - tinggi),
+                    color = if (h.omzet == 0L) warnaTeks.copy(alpha = .25f) else if (h.omzet < 0L) warnaNegatif else if (i == tampil.lastIndex) warnaBatang else warnaSekunder,
+                    topLeft = Offset(x, if (h.omzet < 0) dasar else dasar - tinggi),
                     size = Size(lebarBatang, tinggi.coerceAtLeast(2.dp.toPx())),
-                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                    cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
                 )
             }
         }
         Text(
-            text = tampil.joinToString("  ") { "%02d".format(it.jam) },
+            text = tampil.filterIndexed { index, _ -> index % (if (tampil.size > 12) 3 else if (tampil.size > 6) 2 else 1) == 0 }.joinToString("  ") { "%02d".format(it.jam) },
             style = MaterialTheme.typography.labelSmall,
             color = warnaTeks,
             modifier = Modifier.padding(start = 8.dp, top = 4.dp),

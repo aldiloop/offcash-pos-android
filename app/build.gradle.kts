@@ -62,8 +62,8 @@ android {
         val driveClient = providers.gradleProperty("offcashDriveWebClient").orNull.orEmpty()
         require(driveClient.isEmpty() || driveClient.matches(Regex("[0-9]+-[A-Za-z0-9_-]+[.]apps[.]googleusercontent[.]com")))
         buildConfigField("String", "DRIVE_CLIENT", "\"$driveClient\"")
-        versionCode = 10
-        versionName = "1.1.0"
+        versionCode = 11
+        versionName = "1.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         // T1.7: hanya resource bahasa Indonesia + default yang dipertahankan

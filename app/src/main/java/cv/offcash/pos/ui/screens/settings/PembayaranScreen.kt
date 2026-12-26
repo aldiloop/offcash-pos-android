@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cv.offcash.pos.R
+import cv.offcash.pos.BuildConfig
 import cv.offcash.pos.ui.adaptif.batasLebarKonten
 import cv.offcash.pos.data.MetodeBayar
 import cv.offcash.pos.data.PenyediaGateway
@@ -176,7 +177,7 @@ fun PembayaranScreen(
                         }
                     }
                 }
-                Text(stringResource(R.string.pembayaran_demo_catatan), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(if (BuildConfig.IS_DEMO) R.string.pembayaran_demo_catatan else R.string.pembayaran_prod_catatan), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             SeksiBayar(stringResource(R.string.pembayaran_qris_statis)) {
