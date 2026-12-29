@@ -1,5 +1,7 @@
 package cv.offcash.pos.ui.navigation
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -49,9 +50,6 @@ import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
@@ -92,14 +90,9 @@ fun BarNavigasiUtama(
     onAkun: () -> Unit,
     tampilInventori: Boolean = true,
     paketBisnis: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
-    if (ruteAktif == Rute.HITUNG_HPP) {
-        cv.offcash.pos.ui.theme.RincianAsli {
-            BarHpp(ruteAktif, onKasir, onProduk, onHpp, onLainnya, onAkun, tampilInventori, paketBisnis)
-        }
-        return
-    }
-    Column(Modifier.background(MaterialTheme.colorScheme.surface).navigationBarsPadding()) {
+    Column(modifier.testTag("nav-utama").background(MaterialTheme.colorScheme.surface).navigationBarsPadding()) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
             @Composable
@@ -133,71 +126,6 @@ fun BarNavigasiUtama(
         }
     }
 }
-
-@Composable
-private fun BarHpp(
-    ruteAktif: Rute,
-    onKasir: () -> Unit,
-    onProduk: () -> Unit,
-    onHpp: () -> Unit,
-    onLainnya: () -> Unit,
-    onAkun: () -> Unit,
-    tampilInventori: Boolean = true,
-    paketBisnis: Boolean = true,
-) {
-    // Terapan 2026-12-16: bar menyatu dengan latar + garis tipis di atas; item aktif memakai
-    // wadah greige dan label tebal.
-    Column {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    NavigationBar(containerColor = MaterialTheme.colorScheme.background, tonalElevation = 0.dp) {
-        NavigationBarItem(
-            selected = ruteAktif == Rute.KASIR,
-            onClick = onKasir,
-            icon = { Icon(if (ruteAktif == Rute.KASIR) Icons.Filled.PointOfSale else Icons.Outlined.PointOfSale, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_kasir)) },
-            colors = warnaItemBar(),
-        )
-        if (tampilInventori) NavigationBarItem(
-            selected = ruteAktif == Rute.PRODUK,
-            onClick = onProduk,
-            icon = { Icon(if (ruteAktif == Rute.PRODUK) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_produk)) },
-            colors = warnaItemBar(),
-        )
-        if (tampilInventori) NavigationBarItem(
-            selected = ruteAktif == Rute.HITUNG_HPP,
-            onClick = onHpp,
-            icon = { Icon(if (!paketBisnis) Icons.Filled.Lock else if (ruteAktif == Rute.HITUNG_HPP) Icons.Filled.Calculate else Icons.Outlined.Calculate, contentDescription = if (paketBisnis) null else stringResource(R.string.butuh_premium)) },
-            label = { Text(stringResource(R.string.hpp_tab_nav)) },
-            colors = warnaItemBar(),
-        )
-        NavigationBarItem(
-            selected = ruteAktif == Rute.KELOLA,
-            onClick = onLainnya,
-            icon = { Icon(if (ruteAktif == Rute.KELOLA) Icons.Filled.Storefront else Icons.Outlined.Storefront, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_lainnya)) },
-            colors = warnaItemBar(),
-        )
-        NavigationBarItem(
-            selected = ruteAktif == Rute.AKUN,
-            onClick = onAkun,
-            icon = { Icon(if (ruteAktif == Rute.AKUN) Icons.Filled.Person else Icons.Outlined.Person, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_akun)) },
-            colors = warnaItemBar(),
-        )
-    }
-    }
-}
-
-/** Item aktif: wadah greige + ikon gelap; label aktif tebal. */
-@Composable
-private fun warnaItemBar() = NavigationBarItemDefaults.colors(
-    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-)
 
 @Composable
 private fun warnaItemRail() = NavigationRailItemDefaults.colors(

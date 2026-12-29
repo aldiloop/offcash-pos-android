@@ -80,10 +80,13 @@ private fun DialogTema(aktif: PilihanTema, onTutup: () -> Unit, onSimpan: (Pilih
                                     listOf("Rp25.000", "Rp5.000").forEach { harga ->
                                         Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
                                             color = LocalWarnaPos.current.kartu) {
-                                            Column(Modifier.padding(10.dp)) {
-                                                Text(stringResource(R.string.tema_produk_contoh), color = MaterialTheme.colorScheme.onSurface)
-                                                Text(harga, color = MaterialTheme.colorScheme.primary,
-                                                    style = MaterialTheme.typography.titleMedium)
+                                            Box {
+                                                BingkaiC2(AreaBingkai.FOTO)
+                                                Column(Modifier.padding(10.dp)) {
+                                                    Text(stringResource(R.string.tema_produk_contoh), color = MaterialTheme.colorScheme.onSurface)
+                                                    Text(harga, color = MaterialTheme.colorScheme.primary,
+                                                        style = MaterialTheme.typography.titleMedium)
+                                                }
                                             }
                                         }
                                     }

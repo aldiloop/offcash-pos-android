@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import cv.offcash.pos.R
 import cv.offcash.pos.data.Bingkai
@@ -31,5 +32,5 @@ internal fun BoxScope.BingkaiC2(area: AreaBingkai) {
             AreaBingkai.KEPALA -> R.drawable.c2_natal_kepala
         }
     }
-    Image(painterResource(gambar), null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+    Image(painterResource(gambar), null, Modifier.matchParentSize().testTag("bingkai-${area.name.lowercase()}"), contentScale = ContentScale.FillBounds)
 }

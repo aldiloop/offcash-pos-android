@@ -133,6 +133,8 @@ fun PosNavHost(
     }
 
     val ukuran = LocalUkuranLayar.current
+    val tabYangBoleh = tabUtamaUntuk(peran)
+    val tabGeser = tabAktif.takeIf { ukuran.ringkas }
 
     /** Layar status + perpanjang kode aktivasi (hanya prod). */
     fun kePerpanjang() {
@@ -155,6 +157,7 @@ fun PosNavHost(
                     onAkun = { keTab(Rute.AKUN) },
                     tampilInventori = Rute.PRODUK.boleh(peran),
                     paketBisnis = cv.offcash.pos.ui.theme.LocalPremium.current,
+                    modifier = Modifier.geserTab(tabGeser, tabYangBoleh, ::keTab),
                 )
             }
         },
@@ -175,7 +178,8 @@ fun PosNavHost(
             paketBisnis = cv.offcash.pos.ui.theme.LocalPremium.current,
         )
     }
-    NavHost(navController = navController, startDestination = ruteAwal.path, modifier = Modifier.weight(1f).fillMaxHeight()) {
+    NavHost(navController = navController, startDestination = ruteAwal.path,
+        modifier = Modifier.weight(1f).fillMaxHeight().geserTab(tabGeser, tabYangBoleh, ::keTab)) {
         composable(Rute.AKTIVASI.path) {
             val onboardingSelesai by navVm.onboardingSelesai.collectAsStateWithLifecycle()
             val outletId by navVm.outletAktifId.collectAsStateWithLifecycle()

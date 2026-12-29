@@ -80,15 +80,23 @@ fun FotoProduk(
     bingkai: Boolean = false,
     cadangan: @Composable () -> Unit = {},
 ) {
-    if (nama.isNullOrBlank()) return cadangan()
     val context = LocalContext.current
     androidx.compose.runtime.key(nama) {
-        val gambar by produceState<ImageBitmap?>(initialValue = null) { value = PenyimpanFoto.muat(context, nama) }
+        val gambar by produceState<ImageBitmap?>(initialValue = null, key1 = nama) {
+            value = nama?.takeIf { it.isNotBlank() }?.let { PenyimpanFoto.muat(context, it) }
+        }
         val foto = gambar
-        if (foto == null) cadangan()
-        else androidx.compose.foundation.layout.Box(modifier) {
-            Image(bitmap = foto, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+        // Bingkai juga harus tampak pada katalog tanpa foto atau foto yang gagal dibaca.
+        if (foto == null && !bingkai) cadangan()
+        else androidx.compose.foundation.layout.Box(
+            modifier = modifier,
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) {
+            if (foto != null) {
+                Image(bitmap = foto, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            }
             if (bingkai) BingkaiC2(AreaBingkai.FOTO)
+            if (foto == null) cadangan()
         }
     }
 }

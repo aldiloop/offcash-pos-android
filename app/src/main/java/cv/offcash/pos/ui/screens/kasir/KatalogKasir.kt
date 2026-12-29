@@ -39,6 +39,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import cv.offcash.pos.data.Category
 import cv.offcash.pos.data.ModeUsaha
+import cv.offcash.pos.ui.theme.BingkaiC2
+import cv.offcash.pos.ui.theme.AreaBingkai
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.setValue
@@ -276,7 +278,8 @@ internal fun KasirIsi(
 
     Column(modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(if (modeUsaha == ModeUsaha.FNB) 148.dp else 138.dp),
+            columns = if (modeUsaha == ModeUsaha.FNB) GridCells.Adaptive(148.dp)
+                else GridCells.Adaptive(300.dp),
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -511,9 +514,59 @@ private fun KartuProduk(
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.kasir_ketuk_tambah), onClick = onTambah)
             .semantics { contentDescription = deskripsi },
     ) {
-        Column(Modifier.fillMaxWidth().padding(if (tampilFoto) 6.dp else 10.dp)) {
+        if (!tampilFoto) {
+            // Ritel: SKU/produk rapat, satu baris besar yang bisa diketuk; tanpa area foto.
+            Box {
+                BingkaiC2(AreaBingkai.FITUR)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(p.nama, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                when {
+                                    habis -> BadgeStokHabisVc9()
+                                    p.lacakStok -> Text(stringResource(R.string.beranda_stok, p.stok),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (stokPerluPerhatian(p.lacakStok, p.stok, p.stokMinimum)) wp.peringatan else skema.onSurfaceVariant)
+                                }
+                                if (b1g1) Text(stringResource(R.string.kasir_badge_b1g1),
+                                    style = MaterialTheme.typography.labelSmall, color = skema.secondary, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(RupiahFormatter.format(p.hargaJual), style = GayaUang.nominal.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                                color = skema.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (qtyDiKeranjang > 0) {
+                                val jumlah = stringResource(R.string.kasir_qty_di_keranjang, qtyDiKeranjang)
+                                Text(qtyDiKeranjang.toString(), color = skema.primary,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.semantics { contentDescription = jumlah })
+                            }
+                        }
+                        Surface(shape = RoundedCornerShape(10.dp),
+                            color = if (habis) skema.surfaceVariant else skema.primary,
+                            contentColor = if (habis) skema.onSurfaceVariant else skema.onPrimary,
+                            modifier = Modifier.size(32.dp)) {
+                            Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp)) }
+                        }
+                    }
+                    if (tampilTambahBesar) Text(
+                        stringResource(R.string.kasir_tambah_besar, p.satuanBesar ?: "", p.isiSatuanBesar),
+                        style = MaterialTheme.typography.labelMedium, color = skema.primary,
+                        modifier = Modifier.clickable(role = Role.Button, onClick = onTambahBesar).heightIn(min = 48.dp).padding(vertical = 8.dp),
+                    )
+                }
+            }
+        } else Column(Modifier.fillMaxWidth().padding(6.dp)) {
             if (tampilFoto) {
-                Box(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(10.dp))
+                // Hindari area kosong setinggi foto pada produk impor tanpa gambar.
+                val tinggiFoto = if (!p.fotoPath.isNullOrBlank()) 104.dp
+                    else if (cv.offcash.pos.ui.theme.LocalPilihanTema.current.bingkai != cv.offcash.pos.data.Bingkai.TANPA) 72.dp
+                    else 52.dp
+                Box(Modifier.fillMaxWidth().height(tinggiFoto).clip(RoundedCornerShape(10.dp))
                     .background(skema.primaryContainer), contentAlignment = Alignment.Center) {
                     FotoProduk(p.fotoPath, Modifier.fillMaxSize(), bingkai = true) {
                         Text(inisialProduk(p.nama), style = MaterialTheme.typography.titleLarge, color = skema.onPrimaryContainer)

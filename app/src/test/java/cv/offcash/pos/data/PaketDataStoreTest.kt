@@ -74,6 +74,9 @@ class PaketDataStoreTest {
             assertFalse(uji.premium())
             uji.setPilihanTema(PilihanTema(PaletTema.CUSTOM))
             assertEquals(PaletTema.ASLI,uji.pilihanTema.first().palet)
+            val temaDipilih = PilihanTema(PaletTema.COFFEE, bingkai = Bingkai.SALJU)
+            uji.setPilihanTema(temaDipilih)
+            assertEquals(temaDipilih, uji.pilihanTema.first())
             uji.setOutletAktif("A",ModeUsaha.RETAIL)
             uji.setOutletAktif("B",ModeUsaha.RETAIL)
             assertEquals("A",uji.outletAktifId.first())
@@ -89,6 +92,7 @@ class PaketDataStoreTest {
             val ulang = SettingsStore(db,"hp",pk,false,true)
             assertTrue(ulang.migrasiAktif())
             assertTrue(ulang.premium())
+            assertEquals(temaDipilih, ulang.pilihanTema.first())
             val d = ulang.dataMasaAktivasi.first()
             val nanti = now + 40 * Aktivasi.MS_PER_HARI
             assertFalse(ulang.diizinkan(d,Fitur.SYNC,nanti))

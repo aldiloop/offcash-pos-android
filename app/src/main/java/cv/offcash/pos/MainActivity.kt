@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
             val temaGelap by container.settingsStore.temaGelap.collectAsState(initial = false)
             val premium by container.penjagaAktivasi.premium.collectAsState(initial = false)
             val tersimpan by container.settingsStore.pilihanTema.collectAsState(initial = PilihanTema())
-            val pilihanTema = if (!premium && tersimpan.palet == cv.offcash.pos.data.PaletTema.CUSTOM) PilihanTema() else tersimpan
+            val pilihanTema = if (!premium && tersimpan.palet == cv.offcash.pos.data.PaletTema.CUSTOM) tersimpan.copy(palet = cv.offcash.pos.data.PaletTema.ASLI) else tersimpan
             // Adaptive layout (R50): kelas ukuran jendela dihitung ulang saat rotasi/split-screen
             // (configChanges mencegah Activity dibuat ulang; Compose cukup recompose).
             val ukuranLayar = UkuranLayar.dari(calculateWindowSizeClass(this))
