@@ -17,20 +17,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Store
-import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,13 +32,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -73,10 +60,10 @@ fun AkunScreen(
     peran: Peran?,
     onGantiPin: () -> Unit,
     onBantuan: () -> Unit,
+    modifier: Modifier = Modifier,
     onPengaturan: () -> Unit = {},
     onKunciLayar: () -> Unit,
     onKeluar: () -> Unit,
-    modifier: Modifier = Modifier,
     /** Status + perpanjang kode aktivasi (hanya prod; null di demo). */
     onKodeAktivasi: (() -> Unit)? = null,
     namaOutlet: String? = null,
@@ -111,17 +98,17 @@ internal fun AkunIsi(
     onModeGelap: (Boolean) -> Unit,
     onGantiPin: () -> Unit,
     onBantuan: () -> Unit,
+    modifier: Modifier = Modifier,
     onPengaturan: () -> Unit = {},
     onKunciLayar: () -> Unit,
     onKeluar: () -> Unit,
     onKodeAktivasi: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     val skema = MaterialTheme.colorScheme
     Scaffold(
         modifier = modifier,
         topBar = {
-            KepalaTokoVc9(judul = stringResource(R.string.nav_akun))
+            KepalaTokoVc9(judul = stringResource(R.string.nav_akun), subjudul = stringResource(R.string.c2_profil))
         },
         containerColor = skema.background,
     ) { padding ->
@@ -131,13 +118,13 @@ internal fun AkunIsi(
                 .padding(padding)
                 .batasLebarKonten()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Kartu profil
             KartuPos(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(10.dp),
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -145,13 +132,13 @@ internal fun AkunIsi(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Surface(
-                        modifier = Modifier.size(64.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.size(46.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = skema.primary,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = (sesi?.nama ?: stringResource(R.string.akun_pengguna)).first().uppercase(),
+                                text = (sesi?.nama ?: stringResource(R.string.akun_pengguna)).take(1).uppercase(),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = skema.onPrimary,
                                 fontWeight = FontWeight.Bold,
@@ -210,7 +197,7 @@ internal fun AkunIsi(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp)
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -219,7 +206,6 @@ internal fun AkunIsi(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        LingkaranIkonAkun(Icons.Filled.DarkMode)
                         Text(stringResource(R.string.akun_mode_gelap), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
                     }
                     Switch(
@@ -231,7 +217,7 @@ internal fun AkunIsi(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp)
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -240,7 +226,6 @@ internal fun AkunIsi(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        LingkaranIkonAkun(Icons.Filled.Language)
                         Text(stringResource(R.string.akun_bahasa), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
                     }
                     Row(
@@ -257,27 +242,23 @@ internal fun AkunIsi(
             SeksiAkun(stringResource(R.string.akun_keamanan)) {
                 if (cv.offcash.pos.data.RoleGuard.boleh(peran, cv.offcash.pos.data.Permission.BUKA_PENGATURAN)) {
                     BarisMenuAkun(
-                        ikon = Icons.Filled.Settings,
                         judul = stringResource(R.string.pengaturan_judul),
                         onKlik = onPengaturan,
                     )
                     HorizontalDivider(color = skema.outlineVariant.copy(alpha = 0.5f))
                 }
                 BarisMenuAkun(
-                    ikon = Icons.Filled.Key,
                     judul = stringResource(R.string.ganti_pin_judul),
                     onKlik = onGantiPin,
                 )
                 HorizontalDivider(color = skema.outlineVariant.copy(alpha = 0.5f))
                 BarisMenuAkun(
-                    ikon = Icons.Filled.Lock,
                     judul = stringResource(R.string.kunci_layar),
                     onKlik = onKunciLayar,
                 )
                 if (onKodeAktivasi != null) {
                     HorizontalDivider(color = skema.outlineVariant.copy(alpha = 0.5f))
                     BarisMenuAkun(
-                        ikon = Icons.Filled.Verified,
                         judul = stringResource(R.string.aktivasi_kode),
                         onKlik = onKodeAktivasi,
                     )
@@ -287,7 +268,6 @@ internal fun AkunIsi(
             // Seksi Bantuan
             SeksiAkun(stringResource(R.string.akun_bantuan_dukungan)) {
                 BarisMenuAkun(
-                    ikon = Icons.AutoMirrored.Filled.HelpOutline,
                     judul = stringResource(R.string.bantuan_judul),
                     onKlik = onBantuan,
                 )
@@ -332,31 +312,15 @@ private fun SeksiAkun(
         LabelSeksiVc9(teks = judul, modifier = Modifier.padding(horizontal = 4.dp))
         KartuPos(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(10.dp),
         ) {
             Column { isi() }
         }
     }
 }
 
-/** Kotak ikon krem vc9 untuk baris menu Akun. */
-@Composable
-private fun LingkaranIkonAkun(ikon: ImageVector) {
-    val skema = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.size(36.dp),
-        shape = RoundedCornerShape(10.dp),
-        color = skema.primaryContainer,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(ikon, contentDescription = null, tint = skema.onPrimaryContainer, modifier = Modifier.size(18.dp))
-        }
-    }
-}
-
 @Composable
 private fun BarisMenuAkun(
-    ikon: ImageVector,
     judul: String,
     onKlik: () -> Unit,
 ) {
@@ -364,7 +328,7 @@ private fun BarisMenuAkun(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onKlik)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -375,7 +339,6 @@ private fun BarisMenuAkun(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f),
         ) {
-            LingkaranIkonAkun(ikon)
             Text(judul, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
         }
         Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = skema.onSurfaceVariant)

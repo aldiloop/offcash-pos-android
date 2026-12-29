@@ -152,7 +152,7 @@ class AppContainer(context: Context) {
     fun jadwalkanSyncSekali() = SyncWorker.jadwalkanSekali(appContext)
 
     val backupExporter = BackupExporter(appContext, databaseManager, kredensial, settingsStore)
-    val backupRestorer = BackupRestorer(appContext, databaseManager, databaseKeyProvider, kredensial, settingsStore)
+    val backupRestorer = BackupRestorer(appContext, databaseManager, databaseKeyProvider, kredensial)
 
     /** Backup otomatis saat tutup shift (R38-AC15): folder + password diatur Owner. */
     val backupOtomatis = KonfigurasiBackupOtomatis(settingsStore, secureStore)

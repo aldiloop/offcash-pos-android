@@ -44,7 +44,6 @@
             android:name=".diagnosa.LayarCrashActivity"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:label="${appLabel}"
             android:theme="@style/Theme.OffCashPos" />
 
         <!-- Bagikan file .posbak terenkripsi lewat share sheet tanpa izin penyimpanan (T4A.4, R32-AC4).

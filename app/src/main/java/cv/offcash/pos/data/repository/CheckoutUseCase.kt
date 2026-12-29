@@ -184,6 +184,9 @@ class CheckoutUseCase(
         if (awal == null || awal.status != StatusOrder.OPEN || awal.deletedAt != null || awal.perluTinjauBayar) {
             return@transaksi HasilCheckout.TidakDitemukan
         }
+        // Jalur tunai penuh tidak boleh menagih ulang pembayaran parsial yang sudah masuk.
+        if (port.ambilPayment(orderId).any { it.status == StatusBayar.SUCCESS && it.dikembalikanPada == null })
+            return@transaksi HasilCheckout.TidakDitemukan
         val items = port.ambilItem(orderId)
         if (items.isEmpty()) return@transaksi HasilCheckout.KeranjangKosong
 
@@ -693,7 +696,8 @@ class CheckoutUseCase(
         val order = port.ambilOrder(orderId) ?: return@transaksi HasilVoidRetur.TidakDitemukan
         val pelaku = port.ambilUser(pelakuId)?.takeIf { it.aktif && it.deletedAt == null }
             ?: return@transaksi HasilVoidRetur.ButuhPersetujuanManager
-        if (!RoleGuard.boleh(pelaku.peran, Permission.TANDAI_CEK_MUTASI)) {
+        if ((pelaku.outletId != null && pelaku.outletId != order.outletId) ||
+            !RoleGuard.boleh(pelaku.peran, Permission.TANDAI_CEK_MUTASI)) {
             return@transaksi HasilVoidRetur.ButuhPersetujuanManager
         }
         val logs = port.ambilAuditRef(order.id)

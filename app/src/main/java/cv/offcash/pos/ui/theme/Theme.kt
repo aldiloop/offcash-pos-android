@@ -201,9 +201,9 @@ val BentukOffCashPos = Shapes(
 
 /** Radius kartu & tombol bersama agar layar tidak memakai angka satu-off. */
 object RadiusPos {
-    val chip = 12.dp
-    val tombol = 14.dp
-    val kartu = 16.dp
+    val chip = 24.dp
+    val tombol = 10.dp
+    val kartu = 10.dp
     val lembar = 20.dp
 }
 
@@ -221,12 +221,13 @@ fun OffCashPosTheme(
     val malam = gelap || pilihan.palet == PaletTema.MIDNIGHT
     val dasar = if (malam) SkemaGelap else SkemaTerang
     val warnaDasar = if (malam) WarnaPosGelap else WarnaPosTerang
-    val kustom = pilihan.palet != PaletTema.ASLI
+    val kustom = pilihan.palet != PaletTema.ASLI || malam
     val utama = warnaAksen(pilihan.utama, malam)
     val pendukung = warnaAksen(pilihan.pendukung, malam)
-    val latar = if (malam) Color(0xFF141725) else lerp(Color.White, utama, .06f)
-    val kartu = if (malam) Color(0xFF23283C) else Color.White
-    val garis = if (malam) Color(0xFF41465B) else lerp(Color.White, utama, .15f)
+    val bahan = if (malam) paletPermukaan[PaletTema.MIDNIGHT] else paletPermukaan[pilihan.palet]
+    val latar = bahan?.latar ?: lerp(Color.White, utama, .06f)
+    val kartu = bahan?.kartu ?: Color.White
+    val garis = bahan?.garis ?: lerp(Color.White, utama, .15f)
     val skema = if (!kustom) dasar else dasar.copy(
         primary = utama, onPrimary = if (malam) Color.Black else Color.White,
         secondary = pendukung, onSecondary = if (malam) Color.Black else Color.White,
@@ -235,6 +236,8 @@ fun OffCashPosTheme(
         secondaryContainer = lerp(kartu, pendukung, .14f),
         onSecondaryContainer = dasar.onSurface,
         background = latar, surface = latar, surfaceTint = utama,
+        onSurface = bahan?.tinta ?: dasar.onSurface,
+        onBackground = bahan?.tinta ?: dasar.onBackground,
         surfaceContainer = kartu, surfaceContainerLow = kartu,
         surfaceContainerLowest = kartu,
         surfaceContainerHigh = lerp(kartu, utama, .06f),
@@ -269,3 +272,38 @@ internal fun warnaAksen(rgb: Int, malam: Boolean): Color {
 
 val LocalPilihanTema = staticCompositionLocalOf { PilihanTema() }
 val LocalSimpanTema = staticCompositionLocalOf<((PilihanTema) -> Unit)?> { null }
+
+private data class Permukaan(val latar: Color, val kartu: Color, val garis: Color, val tinta: Color)
+private val paletPermukaan = mapOf(
+    PaletTema.ASLI to Permukaan(Color(0xFFF4F3EF), Color(0xFFFFFDF9), Color(0xFFDADBD3), Color(0xFF20221E)),
+    PaletTema.COFFEE to Permukaan(Color(0xFFF2E7D8), Color(0xFFFFFAF1), Color(0xFFD8C7B5), Color(0xFF33251D)),
+    PaletTema.EMERALD to Permukaan(Color(0xFFEDF2DF), Color(0xFFFBFCF5), Color(0xFFCDD9B9), Color(0xFF252E20)),
+    PaletTema.SUNSET to Permukaan(Color(0xFFF6E8E1), Color(0xFFFFF9F5), Color(0xFFE2C8BC), Color(0xFF382721)),
+    PaletTema.STRAWBERRY to Permukaan(Color(0xFFF5E6EC), Color(0xFFFFF8FA), Color(0xFFDFC6D2), Color(0xFF39252C)),
+    PaletTema.LAVENDER to Permukaan(Color(0xFFEFEBF6), Color(0xFFFCFAFF), Color(0xFFD5CEE4), Color(0xFF2E283B)),
+    PaletTema.CANDY to Permukaan(Color(0xFFEEEDD9), Color(0xFFFFFDF2), Color(0xFFD4D0B1), Color(0xFF30301D)),
+    PaletTema.MIDNIGHT to Permukaan(Color(0xFF20211F), Color(0xFF2B2D29), Color(0xFF4D5149), Color(0xFFF1F1EA)),
+)
+
+// Laporan dan HPP menggunakan permukaan versi asli pada palet bawaan.
+internal val LocalRincianAsli = staticCompositionLocalOf { false }
+
+@Composable
+internal fun RincianAsli(isi: @Composable () -> Unit) {
+    val skema = MaterialTheme.colorScheme
+    val asli = LocalPilihanTema.current.palet == PaletTema.ASLI && skema.background.luminance() > .5f
+    val tinta = Color(0xFF1C1B18)
+    val latar = Color(0xFFF4F2ED)
+    val garis = Color(0xFFE5E1D7)
+    val warna = LocalWarnaPos.current
+    CompositionLocalProvider(
+        LocalRincianAsli provides true,
+        LocalWarnaPos provides if (asli) warna.copy(kartu = Color.White, garisKartu = garis) else warna,
+    ) {
+        MaterialTheme(colorScheme = if (!asli) skema else skema.copy(
+            primary = tinta, onPrimaryContainer = tinta, onSecondaryContainer = tinta,
+            surface = latar, background = latar, surfaceTint = latar, onSurface = tinta, onBackground = tinta,
+            onSurfaceVariant = Color(0xFF6D6960), outlineVariant = garis, outline = Color(0xFFDAD5CA),
+        ), content = isi)
+    }
+}

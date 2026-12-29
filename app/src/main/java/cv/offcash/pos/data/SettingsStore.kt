@@ -45,6 +45,9 @@ class SettingsStore(
         kotlin.runCatching { android.provider.Settings.Secure.getString(context.contentResolver,
             android.provider.Settings.Secure.ANDROID_ID).orEmpty() }.getOrDefault(""))
 
+    // ID yang ditampilkan harus persis sama dengan yang dipakai untuk verifikasi lokal.
+    internal val idPerangkatAktivasi: String get() = perangkat
+
     val onboardingSelesai: Flow<Boolean> = dataStore.data.map { it[ONBOARDING_SELESAI] ?: false }
     val outletAktifId: Flow<String?> = dataStore.data.map { it[OUTLET_AKTIF] }
     val mode: Flow<ModeUsaha> = dataStore.data.map { p ->
@@ -68,12 +71,13 @@ class SettingsStore(
     val temaGelap: Flow<Boolean> = dataStore.data.map { it[TEMA_GELAP] ?: false }
 
     val pilihanTema: Flow<PilihanTema> = dataStore.data.map {
-        PilihanTema.dariSimpanan(it[TEMA_PALET], it[TEMA_UTAMA], it[TEMA_PENDUKUNG])
+        PilihanTema.dariSimpanan(it[TEMA_PALET], it[TEMA_UTAMA], it[TEMA_PENDUKUNG], it[TEMA_BINGKAI])
     }
 
     suspend fun setPilihanTema(pilihan: PilihanTema) {
         dataStore.edit {
             if (pilihan.palet == PaletTema.CUSTOM && !diizinkan(dataDari(it), Fitur.TEMA_CUSTOM, System.currentTimeMillis())) return@edit
+            it[TEMA_BINGKAI] = pilihan.bingkai.name
             it[TEMA_PALET] = pilihan.palet.name
             it[TEMA_UTAMA] = pilihan.customUtama
             it[TEMA_PENDUKUNG] = pilihan.customPendukung
@@ -149,6 +153,7 @@ class SettingsStore(
         return identitas(dataDari(p)) != null
     }
 
+    internal val mendukungPaket get() = terimaV3 && !demo
     internal val paket = dataMasaAktivasi.map { identitas(it)?.paket }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     internal fun diizinkan(d: DataMasaAktivasi, fitur: Fitur, waktu: Long): Boolean {
@@ -566,6 +571,7 @@ class SettingsStore(
         private val SYNC_TERAKHIR = longPreferencesKey("sync_terakhir")
         private val IZINKAN_STOK_MINUS = booleanPreferencesKey("izinkan_stok_minus")
         private val TEMA_GELAP = booleanPreferencesKey("tema_gelap")
+        private val TEMA_BINGKAI = stringPreferencesKey("tema_bingkai")
         private val TEMA_PALET = stringPreferencesKey("tema_palet")
         private val TEMA_UTAMA = intPreferencesKey("tema_utama")
         private val TEMA_PENDUKUNG = intPreferencesKey("tema_pendukung")

@@ -1,10 +1,14 @@
 package cv.offcash.pos.ui.navigation
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -32,10 +36,8 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PointOfSale
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.filled.Settings
@@ -45,23 +47,23 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TableRestaurant
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.foundation.layout.fillMaxHeight
-import cv.offcash.pos.ui.theme.LocalWarnaPos
 import androidx.compose.foundation.layout.Spacer
 import cv.offcash.pos.ui.adaptif.AdaptiveSheetOrDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +84,58 @@ import cv.offcash.pos.data.RoleGuard
  */
 @Composable
 fun BarNavigasiUtama(
+    ruteAktif: Rute,
+    onKasir: () -> Unit,
+    onProduk: () -> Unit,
+    onHpp: () -> Unit,
+    onLainnya: () -> Unit,
+    onAkun: () -> Unit,
+    tampilInventori: Boolean = true,
+    paketBisnis: Boolean = true,
+) {
+    if (ruteAktif == Rute.HITUNG_HPP) {
+        cv.offcash.pos.ui.theme.RincianAsli {
+            BarHpp(ruteAktif, onKasir, onProduk, onHpp, onLainnya, onAkun, tampilInventori, paketBisnis)
+        }
+        return
+    }
+    Column(Modifier.background(MaterialTheme.colorScheme.surface).navigationBarsPadding()) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+            @Composable
+            fun tab(rute: Rute, label: Int, aksi: () -> Unit) {
+                val aktif = ruteAktif == rute
+                val tinta = if (aktif) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                Column(
+                    Modifier.weight(1f).selectable(aktif, role = androidx.compose.ui.semantics.Role.Tab, onClick = aksi)
+                        .heightIn(min = 56.dp).padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(Modifier.size(20.dp, 3.dp).background(if (aktif) tinta else androidx.compose.ui.graphics.Color.Transparent))
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (rute == Rute.HITUNG_HPP && !paketBisnis) {
+                            Icon(Icons.Filled.Lock, stringResource(R.string.butuh_premium), Modifier.size(14.dp))
+                        }
+                        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = tinta,
+                            fontWeight = if (aktif) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal)
+                    }
+                }
+            }
+            tab(Rute.KASIR, R.string.nav_kasir, onKasir)
+            if (tampilInventori) {
+                tab(Rute.PRODUK, R.string.nav_produk, onProduk)
+                tab(Rute.HITUNG_HPP, R.string.hpp_tab_nav, onHpp)
+            }
+            tab(Rute.KELOLA, R.string.nav_lainnya, onLainnya)
+            tab(Rute.AKUN, R.string.nav_akun, onAkun)
+        }
+    }
+}
+
+@Composable
+private fun BarHpp(
     ruteAktif: Rute,
     onKasir: () -> Unit,
     onProduk: () -> Unit,

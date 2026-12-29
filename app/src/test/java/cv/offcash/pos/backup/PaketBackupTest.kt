@@ -135,4 +135,23 @@ class PaketBackupTest {
         }
         return f
     }
+
+    @Test fun interupsiFotoTidakMenimpaData() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val lama = dir.resolve("asli.jpg").apply { writeBytes(byteArrayOf(42)) }
+            val baru = mapOf("baru.jpg" to byteArrayOf(5,6))
+            check(runCatching { PaketBackup.pasangFoto(dir, baru) { error("putus") } }.isFailure)
+            assertEquals(listOf("asli.jpg"), dir.list()!!.toList())
+            repeat(2) { PaketBackup.pasangFoto(dir, baru) }
+            assertArrayEquals(byteArrayOf(5,6), dir.resolve("baru.jpg").readBytes())
+            check(runCatching { PaketBackup.pasangFoto(dir, mapOf("asli.jpg" to byteArrayOf(9))) }.isFailure)
+            assertArrayEquals(byteArrayOf(42), lama.readBytes())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test(expected = PaketBackup.PaketRusakException::class)
+    fun fotoMelebihiBatasDitolak() {
+        PaketBackup.bacaZipFoto(PaketBackup.zipFoto(mapOf("besar.jpg" to ByteArray(8*1024*1024+1))))
+    }
 }

@@ -21,6 +21,26 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk=[34],qualifiers="w360dp-h800dp-port-mdpi",application=Application::class)
 class KelolaRuteAktualTest {
  @get:Rule val compose=createComposeRule()
+ @Test fun cariPromoTanpaMemilihProdukPertamaSecaraOtomatis() {
+    val pilihan = androidx.compose.runtime.mutableStateOf<String?>(null)
+    val daftar = (1..100).map {
+        DataContohScreenshot.daftar.first().copy(id = "id$it", nama = "Menu $it", barcode = "SKU$it")
+    }
+    compose.setContent {
+        OffCashPosTheme {
+            androidx.compose.foundation.layout.Column {
+                cv.offcash.pos.ui.screens.crm.PilihProdukPromo(daftar, pilihan.value) { pilihan.value = it }
+            }
+        }
+    }
+    val cari = compose.onNodeWithText("Cari nama atau barcode")
+    cari.performTextReplacement("SKU99")
+    compose.onNodeWithText("Menu 99").assertIsNotSelected().performClick().assertIsSelected()
+    compose.runOnIdle { assertEquals("id99", pilihan.value) }
+    cari.performTextReplacement("Tidak ada")
+    compose.onNodeWithText("Produk tidak ditemukan").assertIsDisplayed()
+    compose.runOnIdle { assertNull(pilihan.value) }
+ }
  @Test fun pelangganDanPromoBedaTujuan() {
     val tujuan=mutableListOf<Rute>()
     compose.setContent {

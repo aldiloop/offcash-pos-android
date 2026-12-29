@@ -61,6 +61,20 @@ fun OnboardingScreen(
     }
     BackHandler(enabled = state.langkah > 1 && !state.sedangProses) { vm.kembali() }
 
+    OnboardingIsi(state, onPulihkanBackup, vm::kembali, vm::lanjut, vm::pilihMode, vm::ubahNama, vm::pakaiNamaDemo, vm::pilihData)
+}
+
+@Composable
+internal fun OnboardingIsi(
+    state: OnboardingState,
+    onPulihkanBackup: () -> Unit,
+    kembali: () -> Unit,
+    lanjut: () -> Unit,
+    pilihMode: (ModeUsaha) -> Unit,
+    ubahNama: (String) -> Unit,
+    pakaiNamaDemo: () -> Unit,
+    pilihData: (Boolean) -> Unit,
+) {
     Scaffold(
         bottomBar = {
             // Stitch terbaru: footer datar tanpa bayangan; Lanjut di atas, tautan Pulihkan di bawahnya (langkah 1).
@@ -74,13 +88,14 @@ fun OnboardingScreen(
                 ) {
                     if (state.langkah > 1) {
                         OutlinedButton(
-                            onClick = vm::kembali,
+                            onClick = kembali,
                             enabled = !state.sedangProses,
                             modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                         ) { Text(stringResource(R.string.kembali)) }
                     }
                     Button(
-                        onClick = vm::lanjut,
+                        shape = MaterialTheme.shapes.small,
+                        onClick = lanjut,
                         enabled = state.bolehLanjut,
                         modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                     ) {
@@ -97,7 +112,8 @@ fun OnboardingScreen(
                     }
                 }
                 if (state.langkah == 1) {
-                    TextButton(
+                    OutlinedButton(
+                        shape = MaterialTheme.shapes.small,
                         onClick = onPulihkanBackup,
                         enabled = !state.sedangProses,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -116,9 +132,9 @@ fun OnboardingScreen(
         ) {
             IndikatorLangkah(state.langkah)
             when (state.langkah) {
-                1 -> LangkahJenisUsaha(state, vm::pilihMode)
-                2 -> LangkahNamaOutlet(state, vm::ubahNama, vm::pakaiNamaDemo, vm::lanjut)
-                else -> LangkahData(state, vm::pilihData)
+                1 -> LangkahJenisUsaha(state, pilihMode)
+                2 -> LangkahNamaOutlet(state, ubahNama, pakaiNamaDemo, lanjut)
+                else -> LangkahData(state, pilihData)
             }
             state.galat?.let {
                 Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.errorContainer) {
@@ -133,24 +149,15 @@ fun OnboardingScreen(
 @Composable
 private fun IndikatorLangkah(langkah: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                stringResource(R.string.onboarding_langkah, langkah, OnboardingState.JUMLAH_LANGKAH),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.onboarding_langkah, langkah, OnboardingState.JUMLAH_LANGKAH),
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             segmenLangkah(langkah, OnboardingState.JUMLAH_LANGKAH).forEach { aktif ->
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(6.dp)
+                        .height(4.dp)
                         .clip(RoundedCornerShape(50))
                         .background(
                             if (aktif) MaterialTheme.colorScheme.primary
@@ -184,16 +191,16 @@ private fun LangkahJenisUsaha(
 ) {
     Judul(stringResource(R.string.onboarding_jenis_judul))
     KartuPilihan(
-        judul = stringResource(R.string.mode_ritel),
-        keterangan = stringResource(R.string.mode_ritel_keterangan),
-        terpilih = state.mode == ModeUsaha.RETAIL,
-        onPilih = { onPilih(ModeUsaha.RETAIL) },
-    )
-    KartuPilihan(
         judul = stringResource(R.string.mode_fnb),
         keterangan = stringResource(R.string.mode_fnb_keterangan),
         terpilih = state.mode == ModeUsaha.FNB,
         onPilih = { onPilih(ModeUsaha.FNB) },
+    )
+    KartuPilihan(
+        judul = stringResource(R.string.mode_ritel),
+        keterangan = stringResource(R.string.mode_ritel_keterangan),
+        terpilih = state.mode == ModeUsaha.RETAIL,
+        onPilih = { onPilih(ModeUsaha.RETAIL) },
     )
     Text(
         stringResource(R.string.onboarding_mode_bisa_diganti),

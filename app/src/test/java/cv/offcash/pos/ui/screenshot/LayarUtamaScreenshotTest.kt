@@ -1,6 +1,9 @@
 package cv.offcash.pos.ui.screenshot
 
 import android.app.Application
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -70,6 +73,118 @@ class KasirScreenshotTest {
             }
         }
         compose.rekam("kasir")
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port-mdpi")
+    fun fotoDanTema() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val folder = java.io.File(context.filesDir, "foto_produk").apply { mkdirs() }
+        val tema = androidx.compose.runtime.mutableStateOf(cv.offcash.pos.data.PilihanTema())
+        val daftar = listOf("Ayam geprek", "Es teh manis", "Air mineral", "Kopi susu").mapIndexed { i, nama ->
+            val berkas = java.io.File(folder, "contoh$i.png")
+            requireNotNull(javaClass.getResourceAsStream("/c2/contoh$i.png")).use { sumber ->
+                berkas.outputStream().use { sumber.copyTo(it) }
+            }
+            kotlinx.coroutines.runBlocking {
+                requireNotNull(cv.offcash.pos.ui.screens.kasir.PenyimpanFoto.muat(context, berkas.name))
+            }
+            DataContohScreenshot.daftar.first().copy(id = "p$i", nama = nama, fotoPath = berkas.name,
+                hargaJual = listOf(15_000L, 5_000L, 4_000L, 10_000L)[i], lacakStok = false)
+        }
+        compose.setContent {
+            BingkaiTab(Rute.KASIR, pilihan = tema.value) {
+                KasirIsi(
+                    namaOutlet = "Kedai Uji",
+                    shiftTerbuka = true,
+                    kata = "",
+                    ubahKata = {},
+                    kategori = DataContohScreenshot.kategori,
+                    kategoriTerpilih = null,
+                    pilihKategori = {},
+                    favorit = emptyList(),
+                    produk = daftar,
+                    b1g1 = emptySet(),
+                    qtyDiKeranjang = mapOf("p0" to 2, "p1" to 1, "p2" to 1),
+                    ditahanJumlah = 0,
+                    deskripsiDitahan = "",
+                    jumlahItem = 4,
+                    total = 39_000,
+                    modeUsaha = ModeUsaha.FNB,
+                    tampilBilahKeranjang = true,
+                    pesanTeks = null,
+                    pesanGalat = false,
+                    onPesanTutup = {},
+                    onScan = {},
+                    onDitahan = {},
+                    onRiwayat = {},
+                    onKeranjang = {},
+                    onItemCepat = {},
+                    onTambah = {},
+                    tambahBesarAktif = { false },
+                    onTambahBesar = {},
+                )
+            }
+        }
+        for (p in cv.offcash.pos.data.paletC2) {
+            compose.runOnIdle { tema.value = cv.offcash.pos.data.PilihanTema(p) }
+            compose.waitForIdle()
+            compose.rekam("foto-" + p.label)
+        }
+        for (b in cv.offcash.pos.data.Bingkai.entries.drop(1)) {
+            compose.runOnIdle { tema.value = cv.offcash.pos.data.PilihanTema(bingkai = b) }
+            compose.waitForIdle()
+            compose.rekam("foto-" + b.name.lowercase())
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-port-mdpi")
+    fun kasirPendekFnb() {
+        var bayar = 0
+        var keranjang = 0
+        compose.setContent {
+            BingkaiTab(Rute.KASIR) {
+                KasirIsi(
+                    namaOutlet = "aldi store",
+                    shiftTerbuka = true,
+                    kata = "",
+                    ubahKata = {},
+                    kategori = DataContohScreenshot.kategori,
+                    kategoriTerpilih = null,
+                    pilihKategori = {},
+                    favorit = DataContohScreenshot.favorit,
+                    produk = DataContohScreenshot.daftarKasir,
+                    b1g1 = emptySet(),
+                    qtyDiKeranjang = mapOf("f1" to 1),
+                    ditahanJumlah = 1,
+                    deskripsiDitahan = "",
+                    jumlahItem = 1,
+                    total = 39_000,
+                    modeUsaha = ModeUsaha.FNB,
+                    tampilBilahKeranjang = true,
+                    pesanTeks = null,
+                    pesanGalat = false,
+                    onPesanTutup = {},
+                    onScan = {},
+                    onDitahan = {},
+                    onRiwayat = {},
+                    onKeranjang = { keranjang++ },
+                    onBayar = { bayar++ },
+                    onItemCepat = {},
+                    onTambah = {},
+                    tambahBesarAktif = { false },
+                    onTambahBesar = {},
+                )
+            }
+        }
+        compose.rekam("kasir-fnb-360-pendek")
+        compose.onNodeWithText("Rp39.000").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Bayar").assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            org.junit.Assert.assertEquals(1, keranjang)
+            org.junit.Assert.assertEquals(1, bayar)
+        }
     }
 
     @Test

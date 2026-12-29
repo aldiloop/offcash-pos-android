@@ -133,6 +133,7 @@ fun StrukScreen(
     val pesan by vm.pesan.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var pinSendiri by remember { mutableStateOf<(() -> Unit)?>(null) }
     var dialogVoid by rememberSaveable { mutableStateOf(false) }
     var dialogRetur by rememberSaveable { mutableStateOf(false) }
     var alasanTertunda by remember { mutableStateOf<String?>(null) }
@@ -229,7 +230,7 @@ fun StrukScreen(
                                     )
                                     if (vm.bolehTandaiRefund()) {
                                         OutlinedButton(
-                                            onClick = vm::tandaiRefundTerverifikasi,
+                                            onClick = { pinSendiri = { vm.tandaiRefundTerverifikasi() } },
                                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                         ) { Text(stringResource(R.string.refund_tandai_selesai)) }
                                     }
@@ -239,77 +240,15 @@ fun StrukScreen(
                     }
                 }
             }
-            // Kepala sukses hanya untuk transaksi yang baru selesai (bukan salinan/riwayat).
-            if (baru && !salinan && !d.dibatalkan) {
-                val belumVerifikasi = order?.perluCekMutasi == true
-                Column(
-                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        if (belumVerifikasi) Icons.Filled.Schedule else Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = if (belumVerifikasi) LocalWarnaPos.current.peringatan else LocalWarnaPos.current.sukses,
-                    )
-                    Text(
-                        stringResource(if (belumVerifikasi) R.string.status_belum_terverifikasi else R.string.struk_berhasil),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    if (belumVerifikasi) {
-                        Text(
-                            stringResource(R.string.status_belum_terverifikasi_info),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    Text(RupiahFormatter.format(d.total), style = GayaUang.totalBesar, color = MaterialTheme.colorScheme.primary)
-                    if (d.kembalian > 0) {
-                        Text(
-                            stringResource(R.string.struk_kembalian_info, RupiahFormatter.format(d.kembalian)),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            KartuPos(Modifier.fillMaxWidth()) {
-                // Struk di tengah kartu: di panel/tablet lebar kartu jauh di atas 32 kolom struk.
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    Text(
-                        vm.teks(d),
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(12.dp).horizontalScroll(rememberScrollState()),
-                    )
-                }
-            }
-            // Aksi struk dalam grid 2 kolom berukuran sama (tidak lagi bertumpuk beda lebar).
-            val cetakAktif = status != StatusCetak.Mencetak
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TombolAksiStruk(
-                    Icons.Filled.Print,
-                    stringResource(if (salinan) R.string.struk_cetak_ulang else R.string.struk_cetak),
-                    onClick = mintaCetak,
-                    enabled = cetakAktif,
-                )
-                // Kirim struk ke WhatsApp tanpa menyimpan nomor (R46-AC4).
-                TombolAksiStruk(Icons.AutoMirrored.Filled.Send, stringResource(R.string.struk_kirim_wa), onClick = { dialogWa = true })
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TombolAksiStruk(Icons.Filled.Share, stringResource(R.string.struk_bagikan_teks), onClick = ::bagikanTeks)
-                TombolAksiStruk(
-                    Icons.Filled.Image,
-                    stringResource(R.string.struk_bagikan_gambar),
-                    onClick = { scope.launch { BagikanStruk.gambar(context, vm.baris(d), d.nomorStruk, judulBagikan) } },
-                )
-            }
+            StrukTerbit(
+                d, vm.teks(d), baru, salinan, order?.perluCekMutasi == true, status != StatusCetak.Mencetak,
+                mintaCetak, { dialogWa = true }, ::bagikanTeks,
+                { scope.launch { BagikanStruk.gambar(context, vm.baris(d), d.nomorStruk, judulBagikan) } },
+            )
             if (waGagal) Text(stringResource(R.string.wa_tidak_terpasang), color = MaterialTheme.colorScheme.error)
             // Tiket dapur tanpa harga (R48-AC1): hanya mode Kafe/Resto.
             if (mode == cv.offcash.pos.data.ModeUsaha.FNB) {
-                OutlinedButton(onClick = vm::cetakTiketDapur, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = vm::cetakTiketDapur, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Icon(Icons.Filled.Restaurant, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))
                     Text(stringResource(R.string.tiket_dapur_cetak))
@@ -336,7 +275,7 @@ fun StrukScreen(
         }
         // Tombol utama selalu tampil (baru maupun salinan) di bilah bawah: kembali ke kasir
         // untuk transaksi berikutnya tanpa menggulir atau menekan panah kembali.
-        Surface(color = LocalWarnaPos.current.kartu, shadowElevation = 8.dp) {
+        Surface(color = LocalWarnaPos.current.kartu, shadowElevation = 0.dp) {
             Button(
                 onClick = onTransaksiBaru,
                 modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 56.dp),
@@ -385,7 +324,6 @@ fun StrukScreen(
         }
     }
 
-    var pinSendiri by remember { mutableStateOf<(() -> Unit)?>(null) }
     pinSendiri?.let { aksi ->
         cv.offcash.pos.ui.screens.auth.PinUlang("Konfirmasi pembatalan atau retur", { pinSendiri = null }) {
             pinSendiri = null
@@ -589,7 +527,23 @@ fun RiwayatScreen(
     onAturPrinter: () -> Unit = {},
     vm: RiwayatViewModel = viewModel(factory = RiwayatViewModel.Factory),
 ) {
-    val daftar by vm.riwayat.collectAsStateWithLifecycle()
+    val transaksi by vm.riwayat.collectAsStateWithLifecycle()
+    RiwayatIsi(transaksi, onKembali, onBuka, onTransaksiBaru, onAturPrinter)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun RiwayatIsi(
+    transaksi: List<cv.offcash.pos.data.Order>,
+    onKembali: () -> Unit,
+    onBuka: (String) -> Unit,
+    onTransaksiBaru: () -> Unit,
+    onAturPrinter: () -> Unit,
+) {
+    var cari by remember { mutableStateOf("") }
+    var periode by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    var tanggal by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(java.time.LocalDate.now().toEpochDay()) }
+    val daftar = saringStruk(transaksi, cari, periode, tanggal, java.time.LocalDate.now(), java.time.ZoneId.systemDefault())
     val duaPanel = LocalUkuranLayar.current.duaPanel
     var terpilih by rememberSaveable { mutableStateOf<String?>(null) }
     val isiDaftar: @Composable (Modifier) -> Unit = { m ->
@@ -606,7 +560,7 @@ fun RiwayatScreen(
                 )
             },
         ) { padding ->
-            if (daftar.isEmpty()) {
+            if (transaksi.isEmpty()) {
                 Text(stringResource(R.string.riwayat_kosong), modifier = Modifier.padding(padding).padding(24.dp))
             } else {
                 LazyColumn(
@@ -614,6 +568,10 @@ fun RiwayatScreen(
                     contentPadding = PaddingValues(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    item {
+                        FilterRiwayat(cari, periode, tanggal, daftar.size, { cari = it }, { periode = it },
+                            { tanggal = it; periode = 3 })
+                    }
                     items(daftar, key = { it.id }) { o ->
                         val dipilih = duaPanel && o.id == terpilih
                         KartuPos(
@@ -742,10 +700,10 @@ private fun DialogKirimWa(onTeks: (String?) -> Unit, onGambar: (String?) -> Unit
                     color = if (bolehKirim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                 )
                 Text(stringResource(R.string.wa_tidak_disimpan), style = MaterialTheme.typography.bodySmall)
-                Button(onClick = { onTeks(tujuan) }, enabled = bolehKirim, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Button(shape = MaterialTheme.shapes.small, onClick = { onTeks(tujuan) }, enabled = bolehKirim, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.wa_kirim_teks))
                 }
-                OutlinedButton(onClick = { onGambar(tujuan) }, enabled = bolehKirim, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { onGambar(tujuan) }, enabled = bolehKirim, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.wa_kirim_gambar))
                 }
             }
@@ -785,11 +743,152 @@ private fun BadgeRiwayat(label: LabelRiwayat) {
 private fun RowScope.TombolAksiStruk(ikon: ImageVector, label: String, onClick: () -> Unit, enabled: Boolean = true) {
     OutlinedButton(
         onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
         enabled = enabled,
         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
     ) {
         Icon(ikon, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(8.dp))
-        Text(label, maxLines = 2)
+        Text(label)
+    }
+}
+
+internal fun saringStruk(
+    daftar: List<cv.offcash.pos.data.Order>, cari: String, periode: Int, tanggal: Long,
+    hari: java.time.LocalDate, zona: java.time.ZoneId,
+): List<cv.offcash.pos.data.Order> {
+    val awal = when (periode) {
+        1 -> hari
+        2 -> hari.minusDays(6)
+        3 -> java.time.LocalDate.ofEpochDay(tanggal)
+        else -> null
+    }
+    val dari = awal?.atStartOfDay(zona)?.toInstant()?.toEpochMilli() ?: Long.MIN_VALUE
+    val hingga = (if (periode == 3) awal else hari)?.plusDays(1)?.atStartOfDay(zona)?.toInstant()?.toEpochMilli()
+    val teks = cari.trim().removePrefix("#")
+    return daftar.filter { o ->
+        val waktu = o.dibayarPada ?: o.updatedAt
+        o.nomorStruk.orEmpty().contains(teks, ignoreCase = true) &&
+            (awal == null || waktu >= dari && hingga != null && waktu < hingga)
+    }
+}
+
+@Composable
+internal fun FilterRiwayat(
+    cari: String, periode: Int, tanggal: Long, jumlah: Int, ubahCari: (String) -> Unit,
+    ubahPeriode: (Int) -> Unit, pilihTanggal: (Long) -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val t = java.time.LocalDate.ofEpochDay(tanggal)
+    var kalender by remember { mutableStateOf(false) }
+    if (kalender) {
+        androidx.compose.runtime.DisposableEffect(context) {
+            val dialog = android.app.DatePickerDialog(context, { _, y, m, d ->
+                pilihTanggal(java.time.LocalDate.of(y, m + 1, d).toEpochDay())
+            }, t.year, t.monthValue - 1, t.dayOfMonth)
+            dialog.setOnDismissListener { kalender = false }
+            dialog.show()
+            onDispose { dialog.setOnDismissListener(null); dialog.dismiss() }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(value = cari, onValueChange = ubahCari, modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.c2_cari_struk)) }, singleLine = true)
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(R.string.kasir_kategori_semua, R.string.laporan_periode_hari_ini, R.string.laporan_periode_tujuh_hari,
+                R.string.c2_tanggal).forEachIndexed { i, label ->
+                item {
+                    cv.offcash.pos.ui.screens.ChipPilihan(selected = i == periode,
+                        onClick = {
+                            if (i != 3) ubahPeriode(i)
+                            else kalender = true
+                        },
+                        label = { Text(if (i == 3 && periode == 3) t.toString() else stringResource(label)) },
+                    )
+                }
+            }
+        }
+        Text(stringResource(R.string.c2_hasil_struk, jumlah), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+internal fun StrukTerbit(
+    d: cv.offcash.pos.printer.DataStruk,
+    teks: String,
+    baru: Boolean,
+    salinan: Boolean,
+    belumVerifikasi: Boolean,
+    cetakAktif: Boolean,
+    mintaCetak: () -> Unit,
+    kirimWa: () -> Unit,
+    bagikanTeks: () -> Unit,
+    gambar: () -> Unit,
+) {
+    // Kepala sukses hanya untuk transaksi yang baru selesai (bukan salinan/riwayat).
+    if (baru && !salinan && !d.dibatalkan) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                if (belumVerifikasi) Icons.Filled.Schedule else Icons.Filled.CheckCircle,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = if (belumVerifikasi) LocalWarnaPos.current.peringatan else LocalWarnaPos.current.sukses,
+            )
+            Text(
+                stringResource(if (belumVerifikasi) R.string.status_belum_terverifikasi else R.string.struk_berhasil),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            if (belumVerifikasi) {
+                Text(
+                    stringResource(R.string.status_belum_terverifikasi_info),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Text(RupiahFormatter.format(d.total), style = GayaUang.totalBesar, color = MaterialTheme.colorScheme.primary)
+            if (d.kembalian > 0) {
+                Text(
+                    stringResource(R.string.struk_kembalian_info, RupiahFormatter.format(d.kembalian)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    KartuPos(Modifier.fillMaxWidth()) {
+        // Struk di tengah kartu: di panel/tablet lebar kartu jauh di atas 32 kolom struk.
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            Text(
+                teks,
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(12.dp).horizontalScroll(rememberScrollState()),
+            )
+        }
+    }
+    // Aksi struk dalam grid 2 kolom berukuran sama (tidak lagi bertumpuk beda lebar).
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TombolAksiStruk(
+            Icons.Filled.Print,
+            stringResource(if (salinan) R.string.struk_cetak_ulang else R.string.struk_cetak),
+            onClick = mintaCetak,
+            enabled = cetakAktif,
+        )
+        // Kirim struk ke WhatsApp tanpa menyimpan nomor (R46-AC4).
+        TombolAksiStruk(Icons.AutoMirrored.Filled.Send, stringResource(R.string.struk_kirim_wa), onClick = kirimWa)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TombolAksiStruk(Icons.Filled.Share, stringResource(R.string.struk_bagikan_teks), onClick = bagikanTeks)
+        TombolAksiStruk(
+            Icons.Filled.Image,
+            stringResource(R.string.struk_bagikan_gambar),
+            onClick = gambar,
+        )
     }
 }

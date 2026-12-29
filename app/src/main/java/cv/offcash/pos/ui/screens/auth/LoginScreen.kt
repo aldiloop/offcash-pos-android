@@ -163,14 +163,8 @@ fun PilihPenggunaRingkas(
     }
 }
 
-/** Latar hijau sangat muda ala Stitch (tema gelap memakai skema gelap). */
-private val AbuLatarLogin = Color(0xFFF6FBF5)
-
 @Composable
-private fun warnaLatarPin(): Color {
-    val temaGelap = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (temaGelap) MaterialTheme.colorScheme.background else AbuLatarLogin
-}
+private fun warnaLatarPin(): Color = MaterialTheme.colorScheme.background
 
 /** Kepala layar PIN ala Stitch: ikon toko + nama aplikasi + pengguna terpilih (nama · peran). */
 @Composable
@@ -250,6 +244,19 @@ fun LoginScreen(
         }
     }
 
+    LoginIsi(s, onLupaPin, vm::pilih, vm::tekan, vm::hapus, vm::bersihkan, vm::ok)
+}
+
+@Composable
+internal fun LoginIsi(
+    s: cv.offcash.pos.ui.viewmodel.LoginState,
+    onLupaPin: () -> Unit,
+    pilih: (User) -> Unit,
+    tekan: (Char) -> Unit,
+    hapus: () -> Unit,
+    bersihkan: () -> Unit,
+    ok: () -> Unit,
+) {
     Scaffold(containerColor = warnaLatarPin()) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             KolomPin(
@@ -263,7 +270,7 @@ fun LoginScreen(
                 if (s.pengguna.isEmpty()) {
                     Text(stringResource(R.string.login_tidak_ada_pengguna), style = MaterialTheme.typography.bodyLarge)
                 } else if (s.pengguna.size > 1 || s.terpilih == null) {
-                    PilihPenggunaRingkas(s.pengguna, s.terpilih, vm::pilih)
+                    PilihPenggunaRingkas(s.pengguna, s.terpilih, pilih)
                 }
                 s.terpilih?.let {
                     val judulPin = when (s.tahap) {
@@ -290,15 +297,15 @@ fun LoginScreen(
                     )
                     TitikDanPesan(s.panjangPin, s.pesan)
                     PapanPin(
-                        onAngka = vm::tekan,
-                        onHapus = vm::hapus,
-                        onBersihkan = vm::bersihkan,
+                        onAngka = tekan,
+                        onHapus = hapus,
+                        onBersihkan = bersihkan,
                         aktif = !s.terkunci && !s.sedangProses,
                         modifier = Modifier.keypadPin(),
                         isiTinggi = true,
                     )
                     Button(
-                        onClick = vm::ok,
+                        onClick = ok, shape = MaterialTheme.shapes.small,
                         // PIN 6 digit langsung diproses saat digit ke-6; tombol tetap ada untuk
                         // PIN warisan 4–5 digit (migrasi) dan aksesibilitas.
                         enabled = !s.terkunci && !s.sedangProses &&

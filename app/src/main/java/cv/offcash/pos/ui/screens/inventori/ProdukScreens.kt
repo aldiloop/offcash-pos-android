@@ -709,7 +709,7 @@ private fun KeadaanProdukKosong(semuaKosong: Boolean, kata: String, onHapusCari:
             modifier = Modifier.padding(vertical = 12.dp),
         )
         if (!semuaKosong && kata.isNotBlank()) {
-            OutlinedButton(onClick = onHapusCari, shape = RoundedCornerShape(50), modifier = Modifier.heightIn(min = 44.dp)) {
+            OutlinedButton(onClick = onHapusCari, shape = RoundedCornerShape(50), modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.kasir_hapus_cari))
             }
         }
@@ -922,6 +922,7 @@ internal fun ProdukDaftarIsi(
     terpilihKategori: String?,
     pilihKategori: (String?) -> Unit,
     produkDitampilkan: List<Product>,
+    modifier: Modifier = Modifier,
     memuat: Boolean = false,
     galat: Boolean = false,
     onCobaLagi: () -> Unit = {},
@@ -940,7 +941,6 @@ internal fun ProdukDaftarIsi(
     onArsip: (Product) -> Unit,
     onHapus: (Product) -> Unit,
     onTambahBaru: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
         KolomCariFilter(
@@ -1054,30 +1054,15 @@ internal fun ProdukBilahAtas(
     onImpor: (() -> Unit)? = null,
     onOpname: (() -> Unit)? = null,
 ) {
-    KepalaKembaliVc9(
-        judul = stringResource(R.string.produk_judul),
-        onKembali = onKembali,
-        trailing = {
-            if (onImpor != null) {
-                var opsiBuka by remember { mutableStateOf(false) }
-                Box {
-                    IconButton(onClick = { opsiBuka = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.produk_opsi))
-                    }
-                    DropdownMenu(expanded = opsiBuka, onDismissRequest = { opsiBuka = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.impor_judul)) },
-                            onClick = { opsiBuka = false; onImpor() },
-                        )
-                        if (onOpname != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.opname_judul)) },
-                                onClick = { opsiBuka = false; onOpname() },
-                            )
-                        }
-                    }
-                }
+    Column {
+        KepalaKembaliVc9(judul = stringResource(R.string.produk_judul), onKembali = onKembali)
+        if (onImpor != null || onOpname != null) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onImpor != null) OutlinedButton(onClick = onImpor, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.c2_csv)) }
+                if (onOpname != null) OutlinedButton(onClick = onOpname, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.opname_judul)) }
             }
-        },
-    )
+        }
+    }
 }

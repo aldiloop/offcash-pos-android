@@ -264,6 +264,7 @@ fun PosNavHost(
                 KatalogKasir(
                     tambahDariKode = { navController.navigate(TujuanRute.produkBaru(it)) },
                     onKeranjang = { keranjangBuka = true },
+                    onBayar = { navController.navigate(TujuanRute.checkout()) { launchSingleTop = true } },
                     onScan = { navController.navigate(Rute.SCAN.path) },
                     onDitahan = { navController.navigate(Rute.DITAHAN.path) },
                     onRiwayat = { navController.navigate(Rute.RIWAYAT.path) },
@@ -344,19 +345,25 @@ fun PosNavHost(
             PiutangScreen(onKembali = { navController.popBackStack() })
         }
         composableTerjaga(Rute.HITUNG_HPP, sesi, { keAwal(Rute.LOGIN) }) {
-            HitungHppScreen(onKembali = { navController.popBackStack() })
+            cv.offcash.pos.ui.theme.RincianAsli {
+                HitungHppScreen(onKembali = { navController.popBackStack() })
+            }
         }
         composableTerjaga(Rute.HITUNG_HPP_MENU, sesi, { keAwal(Rute.LOGIN) }) { backStack ->
-            HitungHppScreen(
-                onKembali = { navController.popBackStack() },
-                produkIdAwal = backStack.arguments?.getString("produkId"),
-            )
+            cv.offcash.pos.ui.theme.RincianAsli {
+                HitungHppScreen(
+                    onKembali = { navController.popBackStack() },
+                    produkIdAwal = backStack.arguments?.getString("produkId"),
+                )
+            }
         }
         composableTerjaga(Rute.PEMBELIAN, sesi, { keAwal(Rute.LOGIN) }) {
             PembelianScreen(onKembali = { navController.popBackStack() })
         }
         composableTerjaga(Rute.LAPORAN, sesi, { keAwal(Rute.LOGIN) }) {
-            LaporanScreen(onKembali = { navController.popBackStack() })
+            cv.offcash.pos.ui.theme.RincianAsli {
+                LaporanScreen(onKembali = { navController.popBackStack() })
+            }
         }
         composableTerjaga(Rute.SHIFT, sesi, { keAwal(Rute.LOGIN) }) {
             ShiftScreen(onKembali = { navController.popBackStack() })

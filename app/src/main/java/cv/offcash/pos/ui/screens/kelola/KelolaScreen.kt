@@ -1,9 +1,9 @@
 package cv.offcash.pos.ui.screens.kelola
 
-import cv.offcash.pos.ui.screens.KartuVc9
-import cv.offcash.pos.ui.screens.KepalaTokoVc9
-import cv.offcash.pos.ui.screens.LabelSeksiVc9
-import cv.offcash.pos.ui.screens.PilStatusVc9
+import cv.offcash.pos.ui.theme.BingkaiC2
+import cv.offcash.pos.ui.theme.AreaBingkai
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -18,45 +18,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.platform.testTag
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.LocalOffer
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.RequestQuote
-import androidx.compose.material.icons.filled.ShoppingBag
-import androidx.compose.material.icons.filled.Store
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.TableRestaurant
-import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -64,22 +42,6 @@ import cv.offcash.pos.R
 import cv.offcash.pos.data.ModeUsaha
 import cv.offcash.pos.data.Peran
 import cv.offcash.pos.ui.theme.LocalWarnaPos
-
-private fun ikon(m: MenuKelola): ImageVector = when (m) {
-    MenuKelola.CEK_MUTASI -> Icons.Filled.Verified
-    MenuKelola.PIUTANG -> Icons.Filled.AccountBalanceWallet
-    MenuKelola.BILL_MEJA -> Icons.Filled.TableRestaurant
-    MenuKelola.KELOLA_MEJA -> Icons.Filled.Edit
-    MenuKelola.LAPORAN -> Icons.Filled.Assessment
-    MenuKelola.LAPORAN_PAJAK -> Icons.Filled.RequestQuote
-    MenuKelola.SHIFT -> Icons.Filled.People
-    MenuKelola.PEMBELIAN -> Icons.Filled.ShoppingBag
-    MenuKelola.OUTLET -> Icons.Filled.Store
-    MenuKelola.PELANGGAN -> Icons.Filled.Group
-    MenuKelola.PROMO -> Icons.Filled.LocalOffer
-    MenuKelola.SINKRONISASI -> Icons.Filled.Sync
-    MenuKelola.BACKUP -> Icons.Filled.Backup
-}
 
 @Composable
 private fun judul(m: MenuKelola): String = stringResource(
@@ -190,74 +152,74 @@ internal fun KelolaIsi(
     modifier: Modifier = Modifier,
 ) {
     val skema = MaterialTheme.colorScheme
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            KepalaTokoVc9(
-                judul = stringResource(R.string.nav_lainnya),
-                trailing = {
-                    if (!namaOutlet.isNullOrBlank()) {
-                        PilStatusVc9(teks = namaOutlet, panah = true)
+    val cari = rememberSaveable { mutableStateOf("") }
+    // Hanya cari di menu yang sudah lolos pemeriksaan peran, mode dan paket.
+    val grup = seksiMenu.mapNotNull { (seksi, menu) ->
+        val label = judulSeksi(seksi)
+        val entri = menu.mapNotNull { m ->
+            val nama = if (m == MenuKelola.CEK_MUTASI) stringResource(R.string.kelola_cek_mutasi) else judul(m)
+            val cocok = "$label $nama ${keterangan(m)}".contains(cari.value.trim(), ignoreCase = true)
+            if (cocok) m to nama else null
+        }
+        if (entri.isEmpty()) null else label to entri
+    }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(cari.value) { if (cari.value.isNotBlank()) list.scrollToItem(0) }
+    LazyColumn(
+        state = list,
+        modifier = modifier.fillMaxSize().testTag("kelola-list"),
+        contentPadding = PaddingValues(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(key = "cari") {
+            Box {
+                val hias = cv.offcash.pos.ui.theme.LocalPilihanTema.current.bingkai != cv.offcash.pos.data.Bingkai.TANPA
+                BingkaiC2(AreaBingkai.KEPALA)
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth(if (hias) .66f else 1f)) {
+                        Text(stringResource(R.string.nav_lainnya), style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold, color = if (hias) androidx.compose.ui.graphics.Color.White else skema.onSurface)
+                        if (!namaOutlet.isNullOrBlank()) Text(namaOutlet, style = MaterialTheme.typography.bodySmall,
+                            color = if (hias) androidx.compose.ui.graphics.Color.White else skema.onSurfaceVariant)
                     }
-                },
-            )
-        },
-        containerColor = skema.background,
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).testTag("kelola-list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            seksiMenu.forEach { (seksi, isi) ->
-                item(key = "seksi-$seksi") {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        LabelSeksiVc9(teks = judulSeksi(seksi), modifier = Modifier.padding(top = 8.dp))
-                        Surface(shape = RoundedCornerShape(14.dp), color = LocalWarnaPos.current.kartu,
-                            border = BorderStroke(1.dp, skema.outlineVariant)) {
-                            Column {
-                                isi.forEachIndexed { index, m ->
-                                    if (index > 0) HorizontalDivider(color = skema.outlineVariant)
-                                    KartuItemKelola(
-                                        ikon = ikon(m),
-                                        judul = if (m == MenuKelola.CEK_MUTASI) stringResource(R.string.kelola_cek_mutasi) else judul(m),
-                                        keterangan = keterangan(m),
-                                    ) { onMenu(m) }
+                    androidx.compose.material3.OutlinedTextField(
+                        value = cari.value, onValueChange = { cari.value = it }, singleLine = true,
+                        placeholder = { Text(stringResource(R.string.c2_cari)) }, modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.small,
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = LocalWarnaPos.current.kartu,
+                            unfocusedContainerColor = LocalWarnaPos.current.kartu,
+                        ),
+                    )
+                }
+            }
+        }
+        if (grup.isEmpty()) item { Text(stringResource(R.string.c2_tidak_ada), Modifier.padding(16.dp)) }
+        grup.forEach { (label, menu) ->
+            item(key = label) {
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(label, style = MaterialTheme.typography.labelLarge, color = skema.onSurfaceVariant)
+                    menu.chunked(2).forEach { pasangan ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pasangan.forEach { (m, nama) ->
+                                Surface(onClick = { onMenu(m) }, modifier = Modifier.weight(1f),
+                                    color = LocalWarnaPos.current.kartu, shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, skema.outlineVariant)) {
+                                    Box {
+                                        BingkaiC2(AreaBingkai.FITUR)
+                                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            Text(nama, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp))
+                                        }
+                                    }
                                 }
                             }
+                            if (pasangan.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                         }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun KartuItemKelola(
-    ikon: ImageVector,
-    judul: String,
-    keterangan: String,
-    onClick: () -> Unit,
-) {
-    val skema = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(skema.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(ikon, contentDescription = null, tint = skema.onPrimaryContainer, modifier = Modifier.size(20.dp))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(judul, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = skema.onSurface)
-            Text(keterangan, style = MaterialTheme.typography.bodySmall, color = skema.onSurfaceVariant)
-        }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = skema.onSurfaceVariant)
     }
 }

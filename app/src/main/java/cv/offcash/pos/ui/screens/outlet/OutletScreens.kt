@@ -41,6 +41,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -206,12 +207,12 @@ fun OutletScreen(
                 }
             }
             item(key = "outlet-laporan") {
-                OutlinedButton(onClick = onLaporan, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onLaporan, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.laporan_judul))
                 }
             }
             if (premium) item(key = "outlet-tambah") {
-                Button(onClick = { tambah = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Button(shape = MaterialTheme.shapes.small, onClick = { tambah = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.outlet_tambah))
                 }
             }
@@ -250,15 +251,15 @@ fun OutletScreen(
                                     }
                                 }
                             }
-                            OutlinedButton(onClick = { editOutlet = o }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { editOutlet = o }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                 Text(stringResource(R.string.edit))
                             }
                             if (o.id != aktifId) {
-                                OutlinedButton(onClick = { vm.gantiOutletAktif(o.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { vm.gantiOutletAktif(o.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                     Text(stringResource(R.string.outlet_ganti))
                                 }
                             }
-                            if (premium) OutlinedButton(onClick = { vm.nonaktifkanOutlet(o.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            if (premium) OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { vm.nonaktifkanOutlet(o.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                 Text(stringResource(R.string.outlet_nonaktifkan))
                             }
                         }
@@ -309,7 +310,7 @@ fun OutletScreen(
         var service by remember(lama.id) { mutableStateOf(lama.servicePersen.toString()) }
         var pajak by remember(lama.id) { mutableStateOf(lama.pajakPersen.toString()) }
         var jenisPajak by remember(lama.id) { mutableStateOf(lama.jenisPajak) }
-        var pembulatan by remember(lama.id) { mutableStateOf(lama.pembulatan) }
+        var pembulatan by remember(lama.id) { mutableIntStateOf(lama.pembulatan) }
         val serviceAngka = service.toIntOrNull() ?: 0
         val pajakAngka = pajak.toIntOrNull() ?: 0
         val biayaValid = serviceAngka in 0..BiayaTambahan.PERSEN_MAKS && pajakAngka in 0..BiayaTambahan.PERSEN_MAKS

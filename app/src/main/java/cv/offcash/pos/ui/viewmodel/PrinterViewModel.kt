@@ -46,7 +46,7 @@ class PrinterViewModel(private val container: AppContainer) : ViewModel() {
     private val _pesan = MutableStateFlow<Pesan?>(null)
     val pesan: StateFlow<Pesan?> = _pesan.asStateFlow()
 
-    private fun boleh() = RoleGuard.boleh(sesi.peranAktif.value, Permission.ATUR_PRINTER)
+    private fun boleh() = sesi.userIdTerautentikasi() != null && RoleGuard.boleh(sesi.peranAktif.value, Permission.ATUR_PRINTER)
 
     fun adaBluetooth() = manager.adaBluetooth()
     fun bluetoothAktif() = manager.bluetoothAktif()
@@ -85,30 +85,23 @@ class PrinterViewModel(private val container: AppContainer) : ViewModel() {
             _pesan.value = Pesan(R.string.akses_ditolak_pesan)
             return
         }
+        if (_status.value == StatusCetak.Mencetak) return
+        _status.value = StatusCetak.Diam
         viewModelScope.launch { blok() }
     }
 
-    fun tesCetak() {
-        if (!boleh() || _status.value == StatusCetak.Mencetak) return
-        _status.value = StatusCetak.Mencetak
-        viewModelScope.launch {
-            _status.value = when (val h = container.layananCetak.tesCetak()) {
-                HasilCetak.Berhasil -> StatusCetak.Berhasil
-                is HasilCetak.Gagal -> StatusCetak.Gagal(pesanGagalCetak(h.alasan))
-            }
-        }
+    fun tesCetak() = uji { container.layananCetak.tesCetak() }
+
+    fun tesCetakStruk() = uji {
+        val waktu = cv.offcash.pos.util.TanggalFormatter.tanggalJam(System.currentTimeMillis())
+        container.layananCetak.tesCetakStruk(waktu)
     }
 
-    /** Cetak struk contoh (R46-AC5) untuk memeriksa tata letak 58/80 mm. */
-    fun tesCetakStruk() {
+    private fun uji(kirim: suspend () -> HasilCetak) {
         if (!boleh() || _status.value == StatusCetak.Mencetak) return
         _status.value = StatusCetak.Mencetak
         viewModelScope.launch {
-            val waktu = cv.offcash.pos.util.TanggalFormatter.tanggalJam(System.currentTimeMillis())
-            _status.value = when (val h = container.layananCetak.tesCetakStruk(waktu)) {
-                HasilCetak.Berhasil -> StatusCetak.Berhasil
-                is HasilCetak.Gagal -> StatusCetak.Gagal(pesanGagalCetak(h.alasan))
-            }
+            _status.value = ujiAman(kirim)
         }
     }
 
@@ -127,4 +120,15 @@ class PrinterViewModel(private val container: AppContainer) : ViewModel() {
     companion object {
         val Factory = pabrikVm { PrinterViewModel(it) }
     }
+}
+
+internal suspend fun ujiAman(kirim: suspend () -> HasilCetak): StatusCetak = try {
+    when (val hasil = kirim()) {
+        HasilCetak.Berhasil -> StatusCetak.Berhasil
+        is HasilCetak.Gagal -> StatusCetak.Gagal(pesanGagalCetak(hasil.alasan))
+    }
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (_: Exception) {
+    StatusCetak.Gagal(Pesan(R.string.cetak_gagal_umum))
 }

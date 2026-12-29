@@ -268,7 +268,7 @@ fun PembelianScreen(
                                             }
                                         }
                                         if (poBisaDiterima(p.status)) {
-                                            Button(onClick = { terimaPo = p }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                                            Button(shape = MaterialTheme.shapes.small, onClick = { terimaPo = p }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                                                 Text(stringResource(R.string.po_terima_barang))
                                             }
                                         }

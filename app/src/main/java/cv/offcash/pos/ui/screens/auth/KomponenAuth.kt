@@ -167,9 +167,9 @@ fun IndikatorPin(panjang: Int, maks: Int = 6) {
 fun PapanPin(
     onAngka: (Char) -> Unit,
     onHapus: () -> Unit,
+    modifier: Modifier = Modifier,
     onBersihkan: (() -> Unit)? = null,
     aktif: Boolean = true,
-    modifier: Modifier = Modifier,
     isiTinggi: Boolean = false,
 ) {
     val baris = listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9'))
@@ -217,7 +217,7 @@ private fun TombolPapan(
     sekunder: Boolean = false,
     isi: @Composable () -> Unit,
 ) {
-    val bentuk: Shape = RoundedCornerShape(12.dp)
+    val bentuk: Shape = RoundedCornerShape(8.dp)
     Surface(
         onClick = onClick,
         enabled = aktif,

@@ -18,7 +18,7 @@ fun PinUlang(tujuan: String, batal: () -> Unit, disetujui: () -> Unit) {
     val awal = remember { manager.sesi.value }
     val scope = rememberCoroutineScope()
     val pin = remember { BufferPin() }
-    var n by remember { mutableStateOf(0) }
+    var n by remember { mutableIntStateOf(0) }
     var pesan by remember { mutableStateOf<Pesan?>(null) }
     var sibuk by remember { mutableStateOf(false) }
     var ditutup by remember { mutableStateOf(false) }

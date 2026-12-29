@@ -132,7 +132,7 @@ fun BackupScreen(
 
     KerangkaLayar(stringResource(R.string.backup_judul), onKembali) {
         KartuPos(modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val sudah = statusCadangan(terakhir) == StatusCadangan.SUDAH
                 Icon(
                     if (sudah) Icons.Filled.CheckCircle else Icons.Filled.Warning,
@@ -164,11 +164,13 @@ fun BackupScreen(
         }
         TeksPesan(s.pesan)
         Button(
+            shape = MaterialTheme.shapes.small,
             onClick = vm::bukaDialog,
             enabled = !s.sedangProses,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) { Text(stringResource(R.string.backup_buat)) }
         OutlinedButton(
+            shape = MaterialTheme.shapes.small,
             onClick = onPulihkan,
             enabled = !s.sedangProses,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -296,7 +298,7 @@ private fun BagianPengingat(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedButton(onClick = onTunda, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onTunda, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.pengingat_tunda))
             }
             if (!notifDiizinkan) {
@@ -388,10 +390,10 @@ private fun BagianBackupOtomatis(
                     color = if (statusGagal) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedButton(onClick = onSekarang, enabled = !sibuk, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onSekarang, enabled = !sibuk, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.backup_otomatis_sekarang))
             }
-            OutlinedButton(onClick = onUbah, enabled = !sibuk, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onUbah, enabled = !sibuk, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.backup_otomatis_ubah))
             }
         }
@@ -508,7 +510,7 @@ fun PulihkanScreen(
             TahapPulihkan.BERHASIL -> {
                 Text(stringResource(R.string.pulihkan_berhasil), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.pulihkan_isi_ulang_kunci), style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = onSelesai, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Button(shape = MaterialTheme.shapes.small, onClick = onSelesai, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.masuk))
                 }
             }
@@ -586,7 +588,7 @@ private fun LangkahKonfirmasi(
     if (adaLebihBaru) {
         Text(stringResource(R.string.pulihkan_ada_lebih_baru), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         if (onBuatBackupDulu != null) {
-            OutlinedButton(onClick = onBuatBackupDulu, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onBuatBackupDulu, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.pulihkan_backup_dulu))
             }
         }

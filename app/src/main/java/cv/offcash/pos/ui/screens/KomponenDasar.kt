@@ -59,7 +59,7 @@ object KartuPosDefaults {
 @Composable
 fun KartuPos(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(RadiusPos.kartu),
+    shape: Shape = RoundedCornerShape(if (cv.offcash.pos.ui.theme.LocalRincianAsli.current) 16.dp else RadiusPos.kartu),
     colors: CardColors = KartuPosDefaults.warna(),
     elevation: CardElevation = CardDefaults.cardElevation(),
     border: BorderStroke? = KartuPosDefaults.garis(),
@@ -82,7 +82,7 @@ fun KartuPos(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = RoundedCornerShape(RadiusPos.kartu),
+    shape: Shape = RoundedCornerShape(if (cv.offcash.pos.ui.theme.LocalRincianAsli.current) 16.dp else RadiusPos.kartu),
     colors: CardColors = KartuPosDefaults.warna(),
     elevation: CardElevation = CardDefaults.cardElevation(),
     border: BorderStroke? = KartuPosDefaults.garis(),
@@ -102,7 +102,7 @@ fun KartuPos(
     )
 }
 
-/** Bentuk chip: radius 12 dp (bukan pill) dan tinggi sentuh 48 dp. */
+/** Bentuk chip: radius 24 dp dan tinggi sentuh 48 dp. */
 private val BentukChip = RoundedCornerShape(RadiusPos.chip)
 
 /** Nilai bawaan [ChipPilihan]. */
@@ -151,7 +151,7 @@ fun ChipPilihan(
         selected = selected,
         onClick = onClick,
         label = label,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
@@ -163,7 +163,7 @@ fun ChipPilihan(
     )
 }
 
-/** Tombol utama OffCash POS: tinta hitam, tinggi ≥ 52 dp, radius 14 dp, teks tebal. */
+/** Tombol utama OffCash POS: tinta hitam, tinggi ≥ 52 dp, radius 10 dp, teks tebal. */
 @Composable
 fun TombolUtama(
     teks: String,
@@ -192,7 +192,7 @@ fun TombolUtama(
     }
 }
 
-/** Tombol garis tepi (aksi sekunder): putih, garis tepi, tinggi ≥ 48 dp, radius 14 dp. */
+/** Tombol garis tepi (aksi sekunder): putih, garis tepi, tinggi ≥ 48 dp, radius 10 dp. */
 @Composable
 fun TombolGaris(
     teks: String,

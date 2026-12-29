@@ -11,6 +11,18 @@ class PairingSyncTest {
     private val outlet = listOf("outlet-1")
     private val token = "x".repeat(43)
 
+    @Test fun batasServerDanWaktuMonotonTetapBerlakuSaatDialogDibukaUlang() {
+        val u = HasilPairing.Undangan(kode, 900_000L, url, 100_000L)
+        assertEquals(300, u.sisaDetik(100_000, 600_000))
+        assertEquals(80, u.sisaDetik(320_000, 820_000))
+        assertEquals(80, u.sisaDetik(320_000, 400_000))
+        assertEquals(1, u.sisaDetik(320_000, 899_999))
+        assertEquals(0, u.sisaDetik(320_000, 900_000))
+        assertEquals(0, u.sisaDetik(400_000, 300_000))
+        assertEquals(0, u.sisaDetik(1, 400_000))
+        assertFalse(KodePairing.valid(kode + "X"))
+    }
+
     @Test fun QRHanyaUndanganDanAlamat() {
         val qr = requireNotNull(KodePairing.qr(url, "abcd2-34567"))
         val isi = requireNotNull(KodePairing.baca(qr))
@@ -26,7 +38,7 @@ class PairingSyncTest {
     @Test fun undanganMemakaiTokenHanyaKeServerUtama() = runBlocking {
         val h = HttpClientPalsu()
         h.antre(h.ok(isi = """{"code":"$kode","expiresAt":123456789,"outletIds":["outlet-1"]}"""))
-        val res = PairingSyncApi(h).undang(KonfigurasiSync(url, token, "hp1", "A1"), outlet)
+        val res = PairingSyncApi(h) { 500L }.undang(KonfigurasiSync(url, token, "hp1", "A1"), outlet)
         assertTrue(res is HasilPairing.Undangan)
         assertEquals("$url/v1/pairing/invite", h.permintaan.single().url)
         assertEquals("Bearer $token", h.permintaan.single().header["Authorization"])

@@ -139,6 +139,7 @@ class ProdukViewModel(private val container: AppContainer) : ViewModel() {
         biayaLain: Long,
         /** Dipanggil dengan id produk bila tersimpan (mis. lanjut ke layar resep & HPP). */
         setelahTersimpan: ((String) -> Unit)? = null,
+        simpanCepat: ((Boolean) -> Unit)? = null,
     ): Boolean {
         // F5: tolak panggilan kedua selama simpan pertama berjalan (cegah produk ganda dari ketukan ganda).
         if (_sedangMenyimpan.value) {
@@ -150,7 +151,7 @@ class ProdukViewModel(private val container: AppContainer) : ViewModel() {
             try {
                 simpanProdukInti(
                     ada, nama, hargaJual, hpp, stok, stokMinimum, barcode, sku,
-                    categoryId, tipe, lacakStok, biayaLain, setelahTersimpan,
+                    categoryId, tipe, lacakStok, biayaLain, setelahTersimpan, simpanCepat,
                 )
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { _pesan.value = Pesan(R.string.galat_umum) }
@@ -175,6 +176,7 @@ class ProdukViewModel(private val container: AppContainer) : ViewModel() {
         lacakStok: Boolean,
         biayaLain: Long,
         setelahTersimpan: ((String) -> Unit)?,
+        simpanCepat: ((Boolean) -> Unit)?,
     ) {
         val sesi = container.sessionManager
         if (sesi.userIdTerautentikasi() == null ||
@@ -184,6 +186,11 @@ class ProdukViewModel(private val container: AppContainer) : ViewModel() {
         }
         val outlet = settings.outletAktifId.first()
             ?: container.repositori.db.outletDao().ambilPertama()?.id ?: return
+        val asal = sesi.sesi.value ?: return
+        val target = if (simpanCepat != null && stok > 0 && ada == null && !barcode.isNullOrBlank()) {
+            cv.offcash.pos.data.repository.KeranjangUseCase.TargetCepat(
+                repo.kasir.observeKeranjangAktif(outlet, asal.userId).first()?.id, hargaJual, barcode.trim())
+        } else null
         if (ada == null && !barcode.isNullOrBlank() && repo.kasir.ambilProdukByBarcode(outlet, barcode) != null) {
             _pesan.value = Pesan(R.string.produk_barcode_duplikat)
             return
@@ -232,7 +239,18 @@ class ProdukViewModel(private val container: AppContainer) : ViewModel() {
             runCatching { repo.bahanBaku.perbaruiHppDariResep(produk.id) }
         }
         _pesan.value = pesanHasilSimpan(hasil) ?: Pesan(R.string.produk_tersimpan, galat = false)
-        if (hasil == HasilSimpan.Berhasil) setelahTersimpan?.invoke(produk.id)
+        if (hasil != HasilSimpan.Berhasil) return
+        if (simpanCepat != null) {
+            // Simpan katalog sekali. Jangan ulangi otomatis bila konteks kasir berubah.
+            val masuk = try {
+                target != null && settings.outletAktifId.first() == outlet &&
+                    sesi.sesi.value === asal && sesi.userIdTerautentikasi() == asal.userId &&
+                    repo.kasir.keranjang.tambahProduk(outlet, asal.userId, produk.id, false,
+                        cepat = target) is cv.offcash.pos.data.repository.HasilKeranjang.Berhasil
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { false }
+            if (sesi.sesi.value === asal && sesi.userIdTerautentikasi() != null) simpanCepat(masuk)
+        } else setelahTersimpan?.invoke(produk.id)
     }
 
     /** Arsipkan produk (nonaktif) — riwayat tetap ada (T14.1, R18-AC1). */

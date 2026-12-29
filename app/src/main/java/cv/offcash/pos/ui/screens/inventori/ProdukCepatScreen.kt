@@ -24,7 +24,7 @@ import cv.offcash.pos.ui.viewmodel.ProdukViewModel
 import cv.offcash.pos.util.DekoderBarcode
 
 /** Route already has the KELOLA_INVENTORI permission guard. Save is explicit and uses the
- * normal inventory use case; no new item is added to the cart and no stock is guessed. */
+ * normal inventory use case; the button explicitly indicates whether one item will be added. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProdukCepatScreen(
@@ -41,8 +41,8 @@ fun ProdukCepatScreen(
             hpp = modal, stok = stok,
             stokMinimum = 0, barcode = barcode.trim(), sku = null, categoryId = null,
             tipe = TipeProduk.RETAIL, lacakStok = true, biayaLain = 0L,
-            setelahTersimpan = {
-                android.widget.Toast.makeText(konteks, R.string.scan_produk_cepat_tersimpan,
+            simpanCepat = { masuk ->
+                android.widget.Toast.makeText(konteks, if (masuk) R.string.cepat_masuk else R.string.scan_produk_cepat_tersimpan,
                     android.widget.Toast.LENGTH_SHORT).show()
                 onKembali()
             },
@@ -83,12 +83,12 @@ internal fun FormProdukCepat(
         bottomBar = {
             Surface {
                 Button(
-                    enabled = valid && !sedang,
+                    enabled = valid && !sedang, shape = MaterialTheme.shapes.small,
                     onClick = {
                         simpan(nama.trim(), harga.toLong(), modal.toLongOrNull() ?: 0L, stok.toInt(), barcode.trim())
                     },
                     modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp),
-                ) { Text(stringResource(R.string.simpan)) }
+                ) { Text(stringResource(if ((stok.toIntOrNull() ?: 0) > 0) R.string.cepat_tambah else R.string.simpan)) }
             }
         },
     ) { padding ->
@@ -96,9 +96,12 @@ internal fun FormProdukCepat(
             Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.scan_produk_cepat_info), style = MaterialTheme.typography.bodyMedium)
             OutlinedTextField(barcode, { barcode = it }, modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.produk_barcode)) }, singleLine = true, enabled = !sedang)
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = cv.offcash.pos.ui.theme.LocalWarnaPos.current.suksesWadah,
+                    unfocusedTextColor = cv.offcash.pos.ui.theme.LocalWarnaPos.current.padaSuksesWadah,
+                ),
+                label = { Text(stringResource(R.string.cepat_barcode)) }, singleLine = true, enabled = !sedang)
             OutlinedTextField(nama, { nama = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.produk_nama)) }, singleLine = true, enabled = !sedang)
             OutlinedTextField(harga, { harga = it }, modifier = Modifier.fillMaxWidth(),
@@ -107,6 +110,12 @@ internal fun FormProdukCepat(
             OutlinedTextField(stok, { stok = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.scan_produk_cepat_stock)) }, singleLine = true, enabled = !sedang,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            if (!valid && nama.isNotBlank() && harga.isNotBlank() && stok.isNotBlank()) {
+                Text(stringResource(R.string.scan_produk_cepat_validasi), color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text(stringResource(R.string.scan_produk_cepat_info), style = MaterialTheme.typography.bodySmall)
+            }
             OutlinedTextField(modal, { modal = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.scan_produk_cepat_hpp)) }, singleLine = true, enabled = !sedang,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))

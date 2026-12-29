@@ -31,7 +31,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,7 +60,7 @@ fun MejaDaftarScreen(
     vm: MejaDaftarViewModel = viewModel(factory = MejaDaftarViewModel.Factory),
 ) {
     val ringkasan by vm.ringkasanMeja.collectAsStateWithLifecycle()
-    var sekarang by remember { mutableStateOf(System.currentTimeMillis()) }
+    var sekarang by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(30_000)
@@ -88,35 +88,40 @@ fun MejaDaftarScreen(
 }
 
 @Composable
-private fun GridMeja(
+internal fun GridMeja(
     ringkasan: List<RingkasanMeja>,
     modifier: Modifier,
     sekarang: Long,
     onMeja: (String) -> Unit,
 ) {
+    val filter = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<StatusMeja?>(null) }
+    val aktif = if (cv.offcash.pos.ui.theme.LocalPremium.current) filter.value else null
+    val terlihat = ringkasan.filter { aktif == null || it.status == aktif }
     Column(modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            LegendaStatusMeja(
-                label = stringResource(R.string.meja_kosong),
-                warna = MaterialTheme.colorScheme.surfaceVariant,
-                warnaTeks = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            LegendaStatusMeja(
-                label = stringResource(R.string.meja_terisi_label),
-                warna = MaterialTheme.colorScheme.primaryContainer,
-                warnaTeks = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
+        if (cv.offcash.pos.ui.theme.LocalPremium.current) {
+            androidx.compose.foundation.lazy.LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val pilihan = listOf(null to R.string.kasir_kategori_semua, StatusMeja.EMPTY to R.string.meja_kosong,
+                    StatusMeja.OCCUPIED to R.string.meja_terisi_label)
+                pilihan.forEach { (status, label) ->
+                    item {
+                        cv.offcash.pos.ui.screens.ChipPilihan(
+                            selected = aktif == status, onClick = { filter.value = status },
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
+                }
+            }
         }
-        if (ringkasan.isEmpty()) {
+        if (terlihat.isEmpty()) {
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    stringResource(R.string.beranda_meja_kosong),
+                    stringResource(if (ringkasan.isEmpty()) R.string.beranda_meja_kosong else R.string.c2_meja_hasil),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -128,7 +133,7 @@ private fun GridMeja(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(ringkasan, key = { it.mejaId }) { m ->
+                items(terlihat, key = { it.mejaId }) { m ->
                     val terisi = m.status == StatusMeja.OCCUPIED
                     KartuPos(
                         onClick = { onMeja(m.mejaId) },
@@ -184,23 +189,6 @@ private fun GridMeja(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun LegendaStatusMeja(label: String, warna: androidx.compose.ui.graphics.Color, warnaTeks: androidx.compose.ui.graphics.Color) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = warna,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Surface(modifier = Modifier.size(8.dp), shape = CircleShape, color = warnaTeks) {}
-            Text(label, style = MaterialTheme.typography.labelMedium, color = warnaTeks)
         }
     }
 }

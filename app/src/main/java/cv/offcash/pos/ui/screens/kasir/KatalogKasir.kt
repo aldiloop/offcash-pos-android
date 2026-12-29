@@ -4,39 +4,27 @@ import cv.offcash.pos.util.PenyanggaHid
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import cv.offcash.pos.data.PaletTema
-import cv.offcash.pos.ui.theme.LocalPilihanTema
 import cv.offcash.pos.ui.theme.warnaAksen
-import cv.offcash.pos.ui.theme.TombolTema
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import cv.offcash.pos.ui.theme.GayaUang
 import cv.offcash.pos.ui.theme.LocalWarnaPos
 import cv.offcash.pos.ui.screens.BadgeStokHabisVc9
-import cv.offcash.pos.ui.screens.ChipPilihan
 import cv.offcash.pos.ui.screens.KartuVc9
-import cv.offcash.pos.ui.screens.KepalaTokoVc9
 import cv.offcash.pos.ui.screens.KotakInisialVc9
 import cv.offcash.pos.ui.screens.PilKategoriVc9
 import cv.offcash.pos.ui.screens.PilStatusVc9
 import cv.offcash.pos.ui.screens.TombolKotakVc9
 import cv.offcash.pos.ui.screens.KartuPos
-import cv.offcash.pos.ui.screens.KartuPosDefaults
-import cv.offcash.pos.ui.adaptif.LocalUkuranLayar
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.height
@@ -52,9 +40,9 @@ import androidx.compose.ui.focus.FocusRequester
 import cv.offcash.pos.data.Category
 import cv.offcash.pos.data.ModeUsaha
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.width
@@ -76,17 +64,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -133,11 +115,12 @@ fun KatalogKasir(
     onScan: () -> Unit,
     onDitahan: () -> Unit,
     onRiwayat: () -> Unit,
+    modifier: Modifier = Modifier,
     /** false di split-pane tablet: keranjang sudah selalu terlihat di panel kanan (R50-AC3). */
     tampilBilahKeranjang: Boolean = true,
-    modifier: Modifier = Modifier,
     tambahDariKode: ((String) -> Unit)? = null,
     katalog: KatalogViewModel = viewModel(factory = KatalogViewModel.Factory),
+    onBayar: () -> Unit = onKeranjang,
     cart: CartViewModel = viewModel(factory = CartViewModel.Factory),
 ) {
     val peran by cart.peran.collectAsStateWithLifecycle()
@@ -213,6 +196,7 @@ fun KatalogKasir(
             onDitahan = onDitahan,
             onRiwayat = onRiwayat,
             onKeranjang = onKeranjang,
+            onBayar = onBayar,
             onItemCepat = { dialogItemCepat = true },
             onTambah = ketukProduk,
             tambahBesarAktif = { p -> mode == ModeUsaha.RETAIL && p.isiSatuanBesar > 1 },
@@ -275,8 +259,9 @@ internal fun KasirIsi(
     modifier: Modifier = Modifier,
     modeUsaha: ModeUsaha = ModeUsaha.RETAIL,
     onBaru: ((String) -> Unit)? = null,
+    onBayar: () -> Unit = onKeranjang,
 ) {
-    var urutan by rememberSaveable { mutableStateOf(0) }
+    var urutan by rememberSaveable { mutableIntStateOf(0) }
     var menuUrut by remember { mutableStateOf(false) }
     var hanyaFavorit by rememberSaveable { mutableStateOf(false) }
     val produkTampil = remember(produk, favorit, urutan, hanyaFavorit) {
@@ -290,60 +275,64 @@ internal fun KasirIsi(
     }
 
     Column(modifier.fillMaxSize()) {
-        // Kepala vc9: kotak toko hitam + nama outlet + subjudul, pil shift di kanan.
-        val tema = LocalPilihanTema.current
-        if (tema.palet == PaletTema.ASLI) {
-            KepalaTokoVc9(
-                judul = namaOutlet,
-                subjudul = stringResource(R.string.kasir_subjudul),
-                trailing = { ChipShift(shiftTerbuka); TombolTema(ikonSaja = true) },
-            )
-        } else {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp))
-                    .background(Brush.horizontalGradient(listOf(warnaAksen(tema.utama, false), warnaAksen(tema.pendukung, false))))
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(namaOutlet, color = Color.White, style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.kasir_subjudul), color = Color.White,
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                ChipShift(shiftTerbuka)
-                TombolTema(ikonSaja = true, tint = Color.White)
-            }
-        }
-
-        // Baris cari: kolom putih + tombol QR hitam + tombol urutkan putih.
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(if (modeUsaha == ModeUsaha.FNB) 148.dp else 138.dp),
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedTextField(
-                value = kata,
-                onValueChange = ubahKata,
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = LocalWarnaPos.current.kartu,
-                    unfocusedContainerColor = LocalWarnaPos.current.kartu,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                ),
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                trailingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (kata.isNotEmpty()) {
-                            IconButton(onClick = { ubahKata("") }) {
-                                Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.kasir_hapus_cari))
-                            }
+            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                Column {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.nav_kasir), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(namaOutlet, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                        ChipShift(shiftTerbuka)
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = kata,
+                            onValueChange = ubahKata,
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = LocalWarnaPos.current.kartu,
+                                unfocusedContainerColor = LocalWarnaPos.current.kartu,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                            trailingIcon = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (kata.isNotEmpty()) {
+                                        IconButton(onClick = { ubahKata("") }) {
+                                            Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.kasir_hapus_cari))
+                                        }
+                                    }
+
+                                }
+                            },
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.kasir_cari_ringkas),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        )
                         val deskripsiScan = stringResource(R.string.scan_judul)
-                        IconButton(onClick = onScan, modifier = Modifier.semantics { contentDescription = deskripsiScan }) {
-                            val tinta = MaterialTheme.colorScheme.primary
+                        IconButton(onClick = onScan, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primary).semantics { contentDescription = deskripsiScan }) {
+                            val tinta = MaterialTheme.colorScheme.onPrimary
                             Canvas(Modifier.size(24.dp)) {
                                 val x = size.width
                                 val y = size.height
@@ -353,143 +342,117 @@ internal fun KasirIsi(
                                 }
                             }
                         }
+                        Box {
+                            TombolKotakVc9(
+                                ikon = Icons.Filled.Tune,
+                                deskripsi = stringResource(R.string.kasir_filter),
+                                onClick = { menuUrut = true },
+                            )
+                            DropdownMenu(expanded = menuUrut, onDismissRequest = { menuUrut = false }) {
+                                listOf(
+                                    R.string.kasir_urut_bawaan to 0,
+                                    R.string.kasir_urut_nama to 1,
+                                    R.string.kasir_urut_termurah to 2,
+                                    R.string.kasir_urut_termahal to 3,
+                                ).forEach { (teks, nilai) ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(teks)) },
+                                        onClick = { urutan = nilai; menuUrut = false },
+                                    )
+                                }
+                            }
+                        }
                     }
-                },
-                placeholder = {
-                    Text(
-                        stringResource(R.string.kasir_cari_ringkas),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            )
-            Box {
-                TombolKotakVc9(
-                    ikon = Icons.Filled.Tune,
-                    deskripsi = stringResource(R.string.kasir_filter),
-                    onClick = { menuUrut = true },
-                )
-                DropdownMenu(expanded = menuUrut, onDismissRequest = { menuUrut = false }) {
-                    listOf(
-                        R.string.kasir_urut_bawaan to 0,
-                        R.string.kasir_urut_nama to 1,
-                        R.string.kasir_urut_termurah to 2,
-                        R.string.kasir_urut_termahal to 3,
-                    ).forEach { (teks, nilai) ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(teks)) },
-                            onClick = { urutan = nilai; menuUrut = false },
+
+                    LazyRow(
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item(key = "semua") {
+                            PilKategoriVc9(
+                                label = stringResource(R.string.kasir_kategori_semua),
+                                terpilih = kategoriTerpilih == null && !hanyaFavorit,
+                                onClick = { hanyaFavorit = false; pilihKategori(null) },
+                            )
+                        }
+                        if (favorit.isNotEmpty() || hanyaFavorit) item(key = "favorit") {
+                            PilKategoriVc9(
+                                label = stringResource(R.string.kasir_favorit),
+                                terpilih = hanyaFavorit,
+                                onClick = { hanyaFavorit = true; pilihKategori(null) },
+                            )
+                        }
+                        items(kategori, key = { it.id }) { k ->
+                            PilKategoriVc9(
+                                label = k.nama,
+                                terpilih = kategoriTerpilih == k.id && !hanyaFavorit,
+                                onClick = { hanyaFavorit = false; pilihKategori(k.id) },
+                            )
+                        }
+                    }
+
+                    // Baris aksi putih bergaris: Item Cepat, Ditahan, Riwayat.
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TombolPill(
+                            ikon = Icons.Filled.Add,
+                            label = stringResource(R.string.item_cepat_chip),
+                            deskripsi = stringResource(R.string.item_cepat_judul),
+                            onClick = onItemCepat,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TombolPill(
+                            ikon = Icons.Filled.Pause,
+                            label = stringResource(R.string.kasir_aksi_ditahan),
+                            deskripsi = deskripsiDitahan,
+                            onClick = onDitahan,
+                            lencana = ditahanJumlah,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TombolPill(
+                            ikon = Icons.Filled.History,
+                            label = stringResource(R.string.kasir_aksi_riwayat),
+                            deskripsi = stringResource(R.string.riwayat_judul),
+                            onClick = onRiwayat,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    pesanTeks?.let {
+                        Text(
+                            it,
+                            color = if (pesanGalat) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(vertical = 4.dp).clickable(onClick = onPesanTutup),
                         )
                     }
                 }
             }
-        }
-
-        // Baris aksi putih bergaris: Item Cepat, Ditahan, Riwayat.
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TombolPill(
-                ikon = Icons.Filled.Add,
-                label = stringResource(R.string.item_cepat_chip),
-                deskripsi = stringResource(R.string.item_cepat_judul),
-                onClick = onItemCepat,
-                modifier = Modifier.weight(1f),
-            )
-            TombolPill(
-                ikon = Icons.Filled.Pause,
-                label = stringResource(R.string.kasir_aksi_ditahan),
-                deskripsi = deskripsiDitahan,
-                onClick = onDitahan,
-                lencana = ditahanJumlah,
-                modifier = Modifier.weight(1f),
-            )
-            TombolPill(
-                ikon = Icons.Filled.History,
-                label = stringResource(R.string.kasir_aksi_riwayat),
-                deskripsi = stringResource(R.string.riwayat_judul),
-                onClick = onRiwayat,
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item(key = "semua") {
-                PilKategoriVc9(
-                    label = stringResource(R.string.kasir_kategori_semua),
-                    terpilih = kategoriTerpilih == null && !hanyaFavorit,
-                    onClick = { hanyaFavorit = false; pilihKategori(null) },
-                )
-            }
-            if (favorit.isNotEmpty() || hanyaFavorit) item(key = "favorit") {
-                PilKategoriVc9(
-                    label = stringResource(R.string.kasir_favorit),
-                    terpilih = hanyaFavorit,
-                    onClick = { hanyaFavorit = true; pilihKategori(null) },
-                )
-            }
-            items(kategori, key = { it.id }) { k ->
-                PilKategoriVc9(
-                    label = k.nama,
-                    terpilih = kategoriTerpilih == k.id && !hanyaFavorit,
-                    onClick = { hanyaFavorit = false; pilihKategori(k.id) },
-                )
-            }
-        }
-
-        pesanTeks?.let {
-            Text(
-                it,
-                color = if (pesanGalat) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).clickable(onClick = onPesanTutup),
-            )
-        }
-
-        Box(Modifier.weight(1f)) {
             if (produkTampil.isEmpty()) {
-                KeadaanKosongKasir(kata, onBaru, onHapusCari = { hanyaFavorit = false; pilihKategori(null); ubahKata("") })
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                    KeadaanKosongKasir(kata, onBaru, onHapusCari = { hanyaFavorit = false; pilihKategori(null); ubahKata("") })
+                }
             } else {
-                Column(Modifier.fillMaxSize()) {
-                    Text(
-                        stringResource(R.string.kasir_semua_produk),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp),
+                items(produkTampil, key = { it.id }) { p ->
+                    KartuProduk(
+                        p,
+                        b1g1 = p.id in b1g1,
+                        qtyDiKeranjang = qtyDiKeranjang[p.id] ?: 0,
+                        onTambah = { onTambah(p) },
+                        // Satuan besar (dus) hanya mode Ritel (R47-AC2).
+                        tampilTambahBesar = tambahBesarAktif(p),
+                        onTambahBesar = { onTambahBesar(p) },
+                        tampilFoto = modeUsaha == ModeUsaha.FNB,
                     )
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(if (modeUsaha == ModeUsaha.FNB) 148.dp else 138.dp),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        items(produkTampil, key = { it.id }) { p ->
-                            KartuProduk(
-                                p,
-                                b1g1 = p.id in b1g1,
-                                qtyDiKeranjang = qtyDiKeranjang[p.id] ?: 0,
-                                onTambah = { onTambah(p) },
-                                // Satuan besar (dus) hanya mode Ritel (R47-AC2).
-                                tampilTambahBesar = tambahBesarAktif(p),
-                                onTambahBesar = { onTambahBesar(p) },
-                                tampilFoto = modeUsaha == ModeUsaha.FNB,
-                            )
-                        }
-                    }
                 }
             }
         }
 
         if (jumlahItem > 0 && tampilBilahKeranjang) {
-            BilahKeranjang(jumlahItem, total, onKeranjang)
+            BilahKeranjang(jumlahItem, total, onKeranjang, onBayar)
         }
     }
 }
@@ -519,7 +482,7 @@ private fun KeadaanKosongKasir(kata: String, onBaru: ((String) -> Unit)?, onHapu
             if (onBaru != null && kata.trim().length <= 64 && cv.offcash.pos.util.DekoderBarcode.barcodeValid(kata)) {
                 androidx.compose.material3.Button(onClick = { onBaru(kata.trim()) }) { Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.barcode_baru_aksi)) }
             }
-            OutlinedButton(onClick = onHapusCari, shape = CircleShape, modifier = Modifier.heightIn(min = 44.dp)) {
+            OutlinedButton(onClick = onHapusCari, shape = CircleShape, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.kasir_hapus_cari))
             }
         }
@@ -545,15 +508,16 @@ private fun KartuProduk(
     KartuVc9(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onTambah)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.kasir_ketuk_tambah), onClick = onTambah)
             .semantics { contentDescription = deskripsi },
     ) {
-        Column(Modifier.fillMaxWidth().padding(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(if (tampilFoto) 6.dp else 10.dp)) {
             if (tampilFoto) {
-                Box(Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(10.dp))
+                Box(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(10.dp))
                     .background(skema.primaryContainer), contentAlignment = Alignment.Center) {
-                    Text(inisialProduk(p.nama), style = MaterialTheme.typography.titleLarge, color = skema.onPrimaryContainer)
-                    FotoProduk(p.fotoPath, Modifier.fillMaxSize())
+                    FotoProduk(p.fotoPath, Modifier.fillMaxSize(), bingkai = true) {
+                        Text(inisialProduk(p.nama), style = MaterialTheme.typography.titleLarge, color = skema.onPrimaryContainer)
+                    }
                 }
                 Spacer(Modifier.height(6.dp))
             }
@@ -566,7 +530,7 @@ private fun KartuProduk(
                     p.nama,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     maxLines = 2,
-                    minLines = 2,
+                    minLines = if (tampilFoto) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -627,8 +591,8 @@ private fun KartuProduk(
                 }
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = skema.primary,
-                    contentColor = skema.onPrimary,
+                    color = if (habis) skema.surfaceVariant else skema.primary,
+                    contentColor = if (habis) skema.onSurfaceVariant else skema.onPrimary,
                     modifier = Modifier.size(28.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -661,9 +625,9 @@ private fun TombolPill(
     label: String,
     deskripsi: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     utama: Boolean = false,
     lencana: Int = 0,
-    modifier: Modifier = Modifier,
 ) {
     val skema = MaterialTheme.colorScheme
     Surface(
@@ -716,57 +680,29 @@ private fun ChipShift(terbuka: Boolean) {
     )
 }
 
-/** Bilah keranjang vc9: kartu hitam melayang, total + jumlah item di kiri, "Bayar >" di kanan. */
 @Composable
-private fun BilahKeranjang(jumlah: Int, total: Long, onKeranjang: () -> Unit) {
+private fun BilahKeranjang(jumlah: Int, total: Long, onKeranjang: () -> Unit, onBayar: () -> Unit) {
     val skema = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Surface(
-            onClick = onKeranjang,
-            shape = RoundedCornerShape(20.dp),
-            color = skema.primary,
-            contentColor = skema.onPrimary,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                Modifier.padding(horizontal = 18.dp, vertical = 8.dp).heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        RupiahFormatter.format(total),
-                        style = GayaUang.nominal.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                        color = skema.onPrimary,
-                        maxLines = 1,
-                    )
-                    Text(
-                        stringResource(R.string.kasir_item_di_keranjang, jumlah),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = skema.onPrimary.copy(alpha = 0.78f),
-                        maxLines = 1,
-                    )
-                }
-                Text(
-                    stringResource(R.string.keranjang_judul),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = skema.onPrimary,
-                    maxLines = 1,
-                )
-                Icon(
-                    Icons.Filled.ChevronRight,
-                    contentDescription = null,
-                    tint = skema.onPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+    Row(Modifier.fillMaxWidth().background(skema.surface).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = stringResource(R.string.kasir_lihat_keranjang), onClick = onKeranjang).heightIn(min = 56.dp),
+            verticalArrangement = Arrangement.Center) {
+            val keterangan = stringResource(R.string.kasir_item_di_keranjang, jumlah)
+            Text(stringResource(R.string.kasir_jumlah_item, jumlah) + " ⌃",
+                modifier = Modifier.semantics { contentDescription = keterangan }, style = MaterialTheme.typography.labelMedium,
+                color = skema.primary)
+            Text(RupiahFormatter.format(total), style = GayaUang.nominal.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold))
+        }
+        androidx.compose.material3.Button(onClick = onBayar, shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.keranjang_bayar))
         }
     }
 }
 
 /** Kartu warna peringatan kecil, dipakai beberapa layar kasir. */
 @Composable
-internal fun KartuInfo(teks: String, galat: Boolean = false, modifier: Modifier = Modifier) {
+internal fun KartuInfo(teks: String, modifier: Modifier = Modifier, galat: Boolean = false) {
     KartuPos(
         colors = CardDefaults.cardColors(
             containerColor = if (galat) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,

@@ -31,7 +31,9 @@ internal object DriveBackup {
     const val KERJA = "drive-offcash"
     private const val API = "https://www.googleapis.com/"
     private const val LIMIT = 256L * 1024 * 1024
-    val aktif get() = BuildConfig.DRIVE_CLIENT.isNotBlank() && !BuildConfig.IS_DEMO
+    internal fun tersedia(client: String, demo: Boolean): Boolean =
+        !demo && client.matches(Regex("[0-9]+-[A-Za-z0-9_-]+[.]apps[.]googleusercontent[.]com"))
+    val aktif get() = tersedia(BuildConfig.DRIVE_CLIENT, BuildConfig.IS_DEMO)
     val mutex = Mutex()
 
     suspend fun pemilik(c: AppContainer): String {

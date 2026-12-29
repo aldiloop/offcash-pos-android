@@ -190,4 +190,61 @@ class MasaAktivasiCheckoutTest {
         assertEquals(HasilManual.Berhasil(lunas = true), qris)
         assertEquals(StatusOrder.PAID, port.order.getValue(orderId).status)
     }
+
+    @Test fun stokHabisSaatPelunasanTunaiTidakMeninggalkanPaymentSukses() = runBlocking {
+        val pay = payment(true)
+        assertTrue(pay.bayarTunaiSebagian(orderId, kasir, 3000, false) is HasilBayarSebagian.Berhasil)
+        port.produk["p1"] = port.produk.getValue("p1").copy(stok=0)
+        val n = port.sync.size
+        assertTrue(pay.bayarTunaiSebagian(orderId, kasir, 7000, false) is HasilBayarSebagian.StokKurang)
+        assertEquals(3000L, port.payment.values.single().jumlah)
+        assertEquals(7000L, pay.sisaBayar(orderId))
+        assertEquals(n, port.sync.size)
+        assertTrue(port.mutasi.isEmpty())
+        port.produk["p1"] = port.produk.getValue("p1").copy(stok=10)
+        assertTrue(checkout(true).bayarTunai(orderId, kasir, 10000, false) is HasilCheckout.TidakDitemukan)
+        assertTrue(pay.bayarTunaiSebagian(orderId, kasir, 7000, false) is HasilBayarSebagian.Berhasil)
+        assertEquals(2, port.payment.size)
+        assertEquals(9, port.produk.getValue("p1").stok)
+    }
+
+    @Test fun qrisIdempotensiDanNominal() = runBlocking {
+        val pay = payment(true)
+        suspend fun buat(n: Long) = pay.buatPaymentQris(orderId, kasir, n, "ID-uji", "payload",
+            waktu + 60000, PenyediaGateway.MIDTRANS)
+        assertNull(buat(0))
+        assertNull(buat(10001))
+        val qr = checkNotNull(buat(10000))
+        assertEquals(qr.id, buat(10000)?.id)
+        assertNull(buat(9000))
+        assertEquals(1, port.payment.size)
+        assertEquals(StatusBayar.PENDING, qr.status)
+        assertTrue(port.mutasi.isEmpty())
+    }
+
+    private fun pesananC2() {
+        port.order[orderId] = port.order.getValue(orderId).copy(subtotal = 39_000, total = 39_000)
+        port.item["it-1"] = port.item.getValue("it-1").copy(hargaSnapshot = 39_000)
+    }
+
+    @Test fun tunaiC2() = runBlocking {
+        pesananC2()
+        val hasil = checkout(true).bayarTunai(orderId, kasir, 50_000, false)
+        assertEquals(11_000L, (hasil as HasilCheckout.Berhasil).kembalian)
+        assertEquals(StatusOrder.PAID, port.order.getValue(orderId).status)
+        assertEquals(9, port.produk.getValue("p1").stok)
+    }
+
+    @Test fun bertahapC2() = runBlocking {
+        pesananC2()
+        val p = payment(true)
+        assertEquals(HasilBayarSebagian.Berhasil(false, 0, null), p.bayarTunaiSebagian(orderId, kasir, 20_000, false))
+        assertEquals(19_000L, p.sisaBayar(orderId))
+        assertNull(port.order.getValue(orderId).nomorStruk)
+        assertEquals(StatusOrder.OPEN, port.order.getValue(orderId).status)
+        assertEquals(10, port.produk.getValue("p1").stok)
+        assertTrue((p.bayarTunaiSebagian(orderId, kasir, 19_000, false) as HasilBayarSebagian.Berhasil).lunas)
+        assertEquals(9, port.produk.getValue("p1").stok)
+        assertEquals(1, port.mutasi.size)
+    }
 }

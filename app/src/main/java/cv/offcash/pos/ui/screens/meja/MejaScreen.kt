@@ -50,6 +50,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -104,7 +106,7 @@ fun MejaScreen(
     // Alasan void yang menunggu persetujuan PIN Manager (kasir tidak boleh void langsung, R25).
     var alasanBatalTertunda by remember { mutableStateOf<String?>(null) }
     // Jam berjalan untuk durasi (diperbarui tiap 30 detik).
-    var sekarang by remember { mutableStateOf(System.currentTimeMillis()) }
+    var sekarang by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(30_000)
@@ -184,7 +186,7 @@ fun MejaScreen(
         },
         bottomBar = {
             order?.let { o ->
-                Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
+                Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Row(
                             modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -739,7 +741,7 @@ private fun DialogBagiRata(
     vm: MejaViewModel,
     onTutup: () -> Unit,
 ) {
-    var jumlah by remember { mutableStateOf(2) }
+    var jumlah by remember { mutableIntStateOf(2) }
     val bagian = remember(jumlah) { runCatching { vm.bagiRata(jumlah) }.getOrElse { emptyList() } }
     AlertDialog(
         onDismissRequest = onTutup,

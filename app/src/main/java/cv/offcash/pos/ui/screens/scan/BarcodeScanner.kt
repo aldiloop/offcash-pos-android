@@ -48,7 +48,7 @@ import java.util.concurrent.Executors
 /** QR hanya untuk aktivasi. Satu grup CameraX membuat crop analisis sesuai pratinjau. */
 @Composable
 fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier,
-                   onGalat: () -> Unit = {}, qr: Boolean = false) {
+                   onGalat: () -> Unit = {}, qr: Boolean = false, terimaFrame: Boolean = true) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val callback by rememberUpdatedState(onKode)
@@ -61,23 +61,55 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier,
     var kamera by remember { mutableStateOf<Camera?>(null) }
     var lampu by remember { mutableStateOf(false) }
     var fokus by remember { mutableStateOf<Offset?>(null) }
-    val kunci = remember { KunciBidikan() }
+    var permintaan by remember { mutableStateOf<Any?>(null) }
+    var hasilFokus by remember { mutableStateOf<Boolean?>(null) }
+    val kunci = remember(ukuran, owner) { KunciBidikan() }
+    val putaran by rememberUpdatedState(remember(terimaFrame) { Any() })
+    val menerima by rememberUpdatedState(terimaFrame)
     val utama = remember(context) { ContextCompat.getMainExecutor(context) }
 
-    fun fokuskan(cam: Camera, titik: Offset) {
+    fun fokuskan(cam: Camera, titik: Offset, manual: Boolean = false) {
+        val token = Any()
+        permintaan = token
+        hasilFokus = null
+        fun lapor(sukses: Boolean) {
+            if (qr || cam !== kamera || permintaan !== token) return
+            hasilFokus = sukses
+            if (!sukses && manual) android.widget.Toast.makeText(
+                context, R.string.scan_bidik_fokus, android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
         val point = view.meteringPointFactory.createPoint(titik.x, titik.y)
         runCatching {
-            cam.cameraControl.startFocusAndMetering(FocusMeteringAction.Builder(point,
-                FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE).build())
-        }
+            val aksi = FocusMeteringAction.Builder(point,
+                FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+            // Bebaskan kunci AF lebih cepat agar jarak baru dapat difokuskan kontinu.
+            if (!qr) aksi.setAutoCancelDuration(2, java.util.concurrent.TimeUnit.SECONDS)
+            val perintah = aksi.build()
+            if (!qr && !cam.cameraInfo.isFocusMeteringSupported(perintah)) {
+                lapor(false)
+                return
+            }
+            val hasil = cam.cameraControl.startFocusAndMetering(perintah)
+            if (!qr) hasil.addListener({
+                lapor(runCatching { hasil.get().isFocusSuccessful }.getOrDefault(false))
+            }, utama)
+        }.onFailure { lapor(false) }
     }
     LaunchedEffect(kamera, ukuran) {
         val cam = kamera ?: return@LaunchedEffect
         kotlinx.coroutines.delay(550)
+        if (!qr) {
+            while (view.previewStreamState.value != PreviewView.StreamState.STREAMING)
+                kotlinx.coroutines.delay(100)
+        }
         if (fokus == null) fokuskan(cam, Offset(ukuran.width / 2f, ukuran.height / 2f))
     }
-    LaunchedEffect(fokus) {
-        if (fokus != null) { kotlinx.coroutines.delay(800); fokus = null }
+    LaunchedEffect(fokus, permintaan, hasilFokus) {
+        if (fokus != null) {
+            kotlinx.coroutines.delay(if (!qr && hasilFokus == null) 2200L else 800L)
+            fokus = null
+        }
     }
     DisposableEffect(owner, view, ukuran, qr) {
         if (ukuran.width == 0 || ukuran.height == 0) return@DisposableEffect onDispose {}
@@ -102,15 +134,21 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier,
                 preview.setSurfaceProvider(view.surfaceProvider)
                 val bingkai = BingkaiProduk(qr)
                 var rusak = 0
+                var waktu = 0L
                 analisis.setAnalyzer(executor) { image ->
                     try {
+                        val saat = android.os.SystemClock.elapsedRealtime()
+                        if (!qr && (!menerima || saat - waktu < 70)) return@setAnalyzer
+                        waktu = saat
+                        val awal = putaran
                         val plane = image.planes[0]
                         val r = image.cropRect
                         val kode = bingkai.baca(plane.buffer.duplicate(), plane.rowStride, plane.pixelStride,
                             Bidang(r.left, r.top, r.width(), r.height()), image.imageInfo.rotationDegrees)
                         rusak = 0
                         utama.execute {
-                            if (aktif && (qr || kunci.terima(kode)) && kode != null) callback(kode)
+                            if (aktif && (qr || (menerima && awal === putaran &&
+                                    kunci.terima(kode, saat))) && kode != null) callback(kode)
                         }
                     } catch (_: RuntimeException) {
                         if (++rusak == 5) utama.execute { if (aktif) galat() }
@@ -123,6 +161,8 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier,
         }, utama)
         onDispose {
             aktif = false
+            permintaan = null
+            fokus = null
             analisis.clearAnalyzer()
             runCatching { provider?.unbind(preview, analisis) }
             kamera = null
@@ -144,7 +184,7 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier,
     Box(modifier) {
         AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().onSizeChanged { ukuran = it })
         Canvas(Modifier.fillMaxSize().pointerInput(kamera) {
-            detectTapGestures { titik -> kamera?.let { fokus = titik; fokuskan(it, titik) } }
+            detectTapGestures { titik -> kamera?.let { fokus = titik; fokuskan(it, titik, manual = true) } }
         }) {
             if (!qr) {
                 val b = bidik(size.width.toInt(), size.height.toInt())
@@ -161,7 +201,14 @@ fun BarcodeScanner(onKode: (String) -> Unit, modifier: Modifier = Modifier,
                     }
                 }
             }
-            fokus?.let { drawCircle(Color.Yellow, 23.dp.toPx(), it, style = Stroke(2.dp.toPx())) }
+            fokus?.let {
+                val warna = when (hasilFokus) {
+                    true -> Color(0xFFB8DA70)
+                    false -> Color(0xFFFF865C)
+                    null -> Color.Yellow
+                }
+                drawCircle(warna, 23.dp.toPx(), it, style = Stroke(2.dp.toPx()))
+            }
         }
         kamera?.takeIf { it.cameraInfo.hasFlashUnit() }?.let { cam ->
             Button(modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp), onClick = {

@@ -49,20 +49,20 @@ fun ketikNominal(diterima: Long?, tombol: TombolNominal): String {
 }
 
 /**
- * Keypad nominal besar 3×4 (checklist Checkout: tombol 56–64 dp) untuk uang diterima tunai.
+ * Keypad nominal besar 3×4 (checklist Checkout: tombol minimal 48 dp) untuk uang diterima tunai.
  * Tidak memunculkan keyboard sistem, jadi kasir bisa mengetik satu tangan.
  */
 @Composable
-fun PapanNominal(onTekan: (TombolNominal) -> Unit, aktif: Boolean = true, modifier: Modifier = Modifier) {
+fun PapanNominal(onTekan: (TombolNominal) -> Unit, modifier: Modifier = Modifier, aktif: Boolean = true) {
     val baris = TombolNominal.entries.chunked(3)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         baris.forEach { r ->
-            Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 r.forEach { t ->
                     Surface(
                         onClick = { onTekan(t) },
                         enabled = aktif,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = if (t == TombolNominal.HAPUS) {
                             MaterialTheme.colorScheme.surfaceContainerLow
                         } else {

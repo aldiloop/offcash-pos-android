@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PilihanTemaTest {
+    @Test fun temaC2() {
+        assertEquals(listOf("Monochrome", "Latte", "Matcha", "Terracotta", "Berry", "Lavender", "Olive", "Dark"),
+            paletC2.map { it.label })
+        assertEquals(Bingkai.TANPA, PilihanTema.dariSimpanan("ASLI", null, null, "?").bingkai)
+        Bingkai.entries.forEach {
+            assertEquals(it, PilihanTema.dariSimpanan("COFFEE", null, null, it.name).bingkai)
+        }
+    }
+
     @Test fun temaLamaTetapAsli() {
         assertEquals(PaletTema.ASLI, PilihanTema.dariSimpanan(null, null, null).palet)
         assertEquals(PaletTema.ASLI, PilihanTema.dariSimpanan("unknown", null, null).palet)

@@ -14,6 +14,7 @@ fun bidik(w: Int, h: Int): Bidang {
 
 class BingkaiProduk(private val qr: Boolean = false) {
     private val decoder = DekoderBarcode(qr)
+    private val baris = if (qr) null else BarisRedup()
     private var raw = ByteArray(0)
 
     fun baca(y: ByteBuffer, stride: Int, pixel: Int, crop: Bidang, rotasi: Int): String? {
@@ -43,6 +44,7 @@ class BingkaiProduk(private val qr: Boolean = false) {
                 j += dx
             }
         }
+        baris?.baca(raw, b.w, b.h)?.let { return it }
         if (!qr && max - min in 12..110) {
             for (k in raw.indices) raw[k] = (((raw[k].toInt() and 255) - min) * 255 / (max - min)).toByte()
         }
@@ -57,11 +59,13 @@ class KunciBidikan(private val konfirmasi: Int = 2, private val kosongMinimum: I
     private var beruntun = 0
     private var kosong = 0
 
-    fun terima(kode: String?): Boolean {
+    private var waktuCalon = 0L
+    fun terima(kode: String?, saat: Long = 0L): Boolean {
+        if (calon != null && saat - waktuCalon !in 0L..650L) { calon = null; beruntun = 0 }
         if (kode == null) {
-            calon = null
-            beruntun = 0
-            if (++kosong >= kosongMinimum) terakhir = null
+            // Izinkan satu frame buram di antara dua hasil identik.
+            if (++kosong > 1) { calon = null; beruntun = 0 }
+            if (kosong >= kosongMinimum) terakhir = null
             return false
         }
         kosong = 0
@@ -70,7 +74,7 @@ class KunciBidikan(private val konfirmasi: Int = 2, private val kosongMinimum: I
             beruntun = 0
             return false
         }
-        if (kode != calon) { calon = kode; beruntun = 0 }
+        if (kode != calon) { calon = kode; waktuCalon = saat; beruntun = 0 }
         if (++beruntun < konfirmasi) return false
         terakhir = kode
         calon = null

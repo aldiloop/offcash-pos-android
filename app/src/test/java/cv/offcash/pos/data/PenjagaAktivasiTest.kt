@@ -53,8 +53,12 @@ class PenjagaAktivasiTest {
     }
 
     @Test
-    fun `belum aktif dianggap selamanya (layar aktivasi diurus StartupViewModel)`() {
-        assertEquals(Aktivasi.StatusMasa.Selamanya, status(data(selesai = false, sampai = hariIni - 10)))
+    fun belumAktifTidakMemberiHakSelamanya() {
+        for (akhir in listOf(null, hariIni - 10, hariIni + 10)) {
+            val hasil = status(data(selesai = false, sampai = akhir))
+            assertEquals(Aktivasi.StatusMasa.BelumAktif, hasil)
+            assertFalse(Aktivasi.bolehPenjualan(hasil))
+        }
     }
 
     @Test

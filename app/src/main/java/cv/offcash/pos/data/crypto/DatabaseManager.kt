@@ -54,6 +54,7 @@ class DatabaseManager(
 
     private val fileDb: File get() = context.getDatabasePath(AppDatabase.NAMA_FILE)
 
+    private val terkunci get() = cv.offcash.pos.backup.JurnalTerkunci(fileDb)
     private val jurnal get() = cv.offcash.pos.backup.JurnalPulih(fileDb, secureStore::ambilString, { k, v ->
         if (v == null) secureStore.hapus(k) else secureStore.simpanString(k, v)
     })
@@ -82,6 +83,11 @@ class DatabaseManager(
     internal suspend fun selesaikanMetadata() {
         val simpan = metadata ?: return
         val nilai = secureStore.ambilString(META_RESTORE) ?: return
+        secureStore.ambilString(META_PRINTER)?.let { teks ->
+            val printer = checkNotNull(cv.offcash.pos.backup.PaketBackup.bacaPrinter(teks))
+            cv.offcash.pos.printer.PengaturanPrinterStore(context).pulihkan(printer)
+            secureStore.hapus(META_PRINTER)
+        }
         simpan(nilai)
         secureStore.hapus(META_RESTORE)
     }
@@ -89,6 +95,7 @@ class DatabaseManager(
     suspend fun buka(): Status = mutex.withLock {
         withContext(Dispatchers.IO) {
             if (database == null) {
+                if (terkunci.tertunda) return@withContext Status.KunciTidakTerbaca
                 try { jurnal.pulihkan() } catch (e: Exception) { return@withContext gagal("restore", e) }
             }
             val status = database?.let { Status.Siap(it) } ?: bukaAman()
@@ -113,27 +120,34 @@ class DatabaseManager(
                 return@withContext Status.Gagal("pindahkanFileTerkunci: folder databases tidak dapat ditulis")
             }
             resetPenyimpananAman(akhiran)
+            terkunci.selesai()
             bukaAman()
         }
     }
 
-    /**
-     * Penukaran file database untuk restore `.posbak` (T4A.7). Database aktif ditutup, [blok]
-     * menukar file di folder `databases/`, lalu database dibuka lagi. Galat dari [blok] diteruskan
-     * setelah percobaan membuka ulang, sehingga pemanggil dapat melakukan rollback.
-     */
-    suspend fun gantiFile(blok: (fileDb: File) -> Unit): Status = mutex.withLock {
-        withContext(Dispatchers.IO) {
-            database?.close()
-            database = null
-            val galat = try {
-                blok(fileDb)
-                null
-            } catch (e: Exception) {
-                e
-            }
+    /** Khusus restore dari layar DB terkunci. Jangan pernah membuat DB kosong setelah interupsi. */
+    internal suspend fun gantiTerkunci(
+        akhiran: String, nilai: String, printer: String?, blok: (File) -> Unit,
+    ): Status = mutex.withLock {
+        withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+            check(database == null)
+            val transaksi = terkunci
+            transaksi.mulai(akhiran)
+            resetPenyimpananAman(akhiran)
+            blok(fileDb)
+            check(fileDb.isFile && fileDb.length() > 0)
+            secureStore.simpanString(META_RESTORE, nilai)
+            if (printer != null) secureStore.simpanString(META_PRINTER, printer)
             val status = bukaAman()
-            if (galat != null) throw galat
+            if (status is Status.Siap) {
+                try {
+                    transaksi.selesai()
+                } catch (e: Exception) {
+                    database = null
+                    status.db.close()
+                    throw e
+                }
+            }
             status
         }
     }
@@ -150,7 +164,7 @@ class DatabaseManager(
         val ada = PENDAMPING.any { File(dir, AppDatabase.NAMA_FILE + it).exists() }
         if (!ada) return true
         val tujuan = File(dir, "terkunci-$akhiran")
-        if (!tujuan.mkdirs() && !tujuan.isDirectory) return false
+        if (!tujuan.mkdir()) return false
         for (a in PENDAMPING) {
             val f = File(dir, AppDatabase.NAMA_FILE + a)
             if (f.exists() && !f.renameTo(File(tujuan, f.name))) return false
@@ -241,6 +255,7 @@ class DatabaseManager(
     }
 
     companion object {
+        internal const val META_PRINTER = "printer_restore_v1"
         internal const val META_RESTORE = "metadata_restore_v1"
         private val PENDAMPING = listOf("", "-wal", "-shm", "-journal")
 

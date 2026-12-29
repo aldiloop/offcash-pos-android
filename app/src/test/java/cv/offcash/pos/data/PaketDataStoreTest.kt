@@ -22,9 +22,8 @@ class PaketDataStoreTest {
     private val pk = Base64.getEncoder().encodeToString(pair.public.encoded)
     private val hari = LocalDate.now().toEpochDay()
     private val now = System.currentTimeMillis()
-    private fun buat(tier: String, t: Long = hari): String {
+    private fun buat(tier: String, t: Long = hari, akhir: Long = hari + 30): String {
         val prefix = when (tier) { "STANDARD" -> "V3S"; "PREMIUM" -> "V3P"; else -> "" }
-        val akhir = hari + 30
         val der = Signature.getInstance("SHA256withECDSA").run {
             initSign(pair.private)
             update(if (prefix.isEmpty()) Aktivasi.pesan("hp", t, akhir)
@@ -32,6 +31,31 @@ class PaketDataStoreTest {
             sign()
         }
         return prefix + Aktivasi.susunKode(t, akhir, checkNotNull(Aktivasi.derKeMentah(der)))
+    }
+
+    @Test fun statusPerpanjanganMemerlukanIdentitasSah() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val db = PreferenceDataStoreFactory.create(scope = scope) { temp.root.resolve("status.preferences_pb") }
+        try {
+            val s = SettingsStore(db, "hp", pk, false, true)
+            val guard = PenjagaAktivasi(s, false)
+            assertEquals(Aktivasi.StatusMasa.BelumAktif, guard.statusSekarang())
+            assertFalse(guard.bolehPenjualan())
+            assertNotNull(s.terapkanKode(buat("STANDARD"), now).isi)
+            val lewat = PenjagaAktivasi(s, false, cv.offcash.pos.util.Jam { now + 40 * Aktivasi.MS_PER_HARI })
+            assertTrue(lewat.status.first() is Aktivasi.StatusMasa.Habis)
+            assertFalse(lewat.bolehPenjualan())
+            db.edit { it.remove(longPreferencesKey("aktivasi_berlaku_sampai")) }
+            assertEquals(Aktivasi.StatusMasa.BelumAktif, guard.status.first())
+            assertFalse(guard.bolehPenjualan())
+            db.edit { it.clear() }
+            assertNotNull(s.terapkanKode(buat("V2", akhir = Aktivasi.HARI_SELAMANYA), now).isi)
+            assertEquals(Aktivasi.StatusMasa.Selamanya, guard.status.first())
+            assertTrue(guard.bolehPenjualan())
+            val beda = PenjagaAktivasi(SettingsStore(db, "lain", pk, false, true), false)
+            assertEquals(Aktivasi.StatusMasa.BelumAktif, beda.status.first())
+            assertFalse(beda.bolehPenjualan())
+        } finally { scope.coroutineContext.job.cancelAndJoin() }
     }
 
     @Test fun perangkatPaketDanRestart() = runBlocking {
@@ -42,6 +66,8 @@ class PaketDataStoreTest {
         try {
             val standar = buat("STANDARD", hari - 1)
             val uji = SettingsStore(db,"hp",pk,false,true)
+            assertEquals("hp", uji.idPerangkatAktivasi)
+            assertEquals("", SettingsStore(db).idPerangkatAktivasi)
             assertFalse(uji.premium())
             assertNull(SettingsStore(db,"hp",pk,false,false).terapkanKode(standar,now).isi)
             assertNotNull(uji.terapkanKode(standar,now).isi)
@@ -121,5 +147,33 @@ class PaketDataStoreTest {
     @Test fun driveTanpaKonfigurasiTertutup() {
         if (cv.offcash.pos.BuildConfig.DRIVE_CLIENT.isEmpty() || cv.offcash.pos.BuildConfig.IS_DEMO)
             assertFalse(cv.offcash.pos.backup.DriveBackup.aktif)
+    }
+
+    @Test fun batasProBisnisDanPerpanjanganOffline() = runBlocking {
+        for (tier in listOf("STANDARD", "PREMIUM")) {
+            val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            try {
+                val db = PreferenceDataStoreFactory.create(scope = scope) { temp.root.resolve("$tier.preferences_pb") }
+                val s = SettingsStore(db, "hp", pk, false, true)
+                val pertama = buat(tier, hari-2, hari+1)
+                assertNotNull(s.terapkanKode(pertama, now).isi)
+                val d = s.dataMasaAktivasi.first()
+                for (fitur in Fitur.entries) {
+                    val khusus = fitur in setOf(Fitur.HPP_RESEP, Fitur.LAPORAN_LANJUT, Fitur.MEJA,
+                        Fitur.MULTI_OUTLET, Fitur.SYNC, Fitur.TEMA_CUSTOM)
+                    val arsip = fitur in setOf(Fitur.RIWAYAT, Fitur.STRUK, Fitur.REKONSILIASI,
+                        Fitur.BACKUP_LOKAL, Fitur.EKSPOR)
+                    assertEquals(fitur.name, !khusus || tier == "PREMIUM", s.diizinkan(d, fitur, now))
+                    assertEquals(fitur.name, arsip, s.diizinkan(d, fitur, now + 10 * Aktivasi.MS_PER_HARI))
+                }
+                val ubah = (if (tier == "STANDARD") "V3P" else "V3S") + pertama.drop(3)
+                assertNull(s.terapkanKode(ubah, now).isi)
+                assertEquals(d, s.dataMasaAktivasi.first())
+                assertNotNull(s.terapkanKode(buat(tier, hari, hari+30), now).isi)
+                assertNull(s.terapkanKode(pertama, now).isi)
+                assertEquals(hari+30, s.dataMasaAktivasi.first().berlakuSampaiHari)
+                assertEquals(tier == "PREMIUM", s.premium())
+            } finally { scope.coroutineContext.job.cancelAndJoin() }
+        }
     }
 }

@@ -174,7 +174,7 @@ fun ScanScreen(
                         if (dariManual) manual = ""
                     }
                     is HasilScan.TidakDikenal -> {
-                        // Kamera sudah mengonfirmasi dua frame berturut-turut sebelum callback.
+                        // Kamera sudah mengonfirmasi dua frame yang cocok sebelum callback.
                         // Jangan menunggu callback kedua, karena KunciBidikan menahan barcode yang sama.
                         tidakDikenal = h.kode
                     }
@@ -229,6 +229,7 @@ fun ScanScreen(
                         Button(onClick = { jeda = false; manual = "" }) { Text(stringResource(R.string.barcode_lanjut)) }
                     } else BarcodeScanner(
                         onKode = { proses(it) },
+                        terimaFrame = !sedangProses && tidakDikenal == null && opsi == null,
                         modifier = Modifier.fillMaxSize(),
                         onGalat = { hasil = Pesan(R.string.scan_camera_error) },
                     )
@@ -278,16 +279,15 @@ fun ScanScreen(
 
             // Input barcode manual selalu tersedia sebagai cadangan (R32-AC2), sebaris dengan tombol cari.
             KartuPos(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.scan_manual_judul), style = MaterialTheme.typography.labelLarge)
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = manual,
                             onValueChange = { v -> manual = kodeManualBersih(v) },
                             singleLine = true,
-                            placeholder = { Text(stringResource(R.string.scan_manual_label)) },
+                            label = { Text(stringResource(R.string.scan_manual_judul)) },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { if (manual.isNotBlank()) prosesManual() }),
+                            keyboardActions = KeyboardActions(onSearch = { if (manual.isNotBlank() && !sedangProses) prosesManual() }),
                             modifier = Modifier.weight(1f),
                         )
                         FilledTonalButton(
@@ -344,7 +344,7 @@ private fun KartuIzin(judul: String, pesan: String, tombol: String, onTombol: ()
             ) {
                 Text(judul, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                 Text(pesan, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-                Button(onClick = onTombol, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Button(shape = MaterialTheme.shapes.small, onClick = onTombol, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(tombol, textAlign = TextAlign.Center)
                 }
             }

@@ -92,9 +92,20 @@ fun PrinterScreen(onKembali: () -> Unit, vm: PrinterViewModel = viewModel(factor
     var panduan by remember { mutableStateOf(false) }
     val android12 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { hasil ->
-        izinDitolak = hasil.values.any { !it }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+        izinDitolak = !vm.izinConnect()
         vm.muatTerpasang()
+    }
+    val siklus = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(siklus, vm) {
+        val pantau = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                izinDitolak = !vm.izinConnect()
+                vm.muatTerpasang()
+            }
+        }
+        siklus.addObserver(pantau)
+        onDispose { siklus.removeObserver(pantau) }
     }
     LaunchedEffect(Unit) {
         if (android12 && !vm.izinConnect()) {
@@ -149,7 +160,14 @@ fun PrinterScreen(onKembali: () -> Unit, vm: PrinterViewModel = viewModel(factor
         // Stitch terbaru Printer: tombol uji cetak sticky di bawah.
         bottomBar = {
             Surface(tonalElevation = 2.dp) {
-                Row(
+                Column {
+                    when (val s = status) {
+                        StatusCetak.Mencetak -> KartuInfo(stringResource(R.string.cetak_mencetak))
+                        StatusCetak.Berhasil -> KartuInfo(stringResource(R.string.cetak_berhasil), galat = false)
+                        is StatusCetak.Gagal -> KartuInfo(teksPesan(s.pesan), galat = true)
+                        StatusCetak.Diam -> Unit
+                    }
+                    Row(
                     Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -165,6 +183,7 @@ fun PrinterScreen(onKembali: () -> Unit, vm: PrinterViewModel = viewModel(factor
                         modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                     ) { Text(stringResource(R.string.printer_tes_cetak_struk), textAlign = TextAlign.Center) }
                 }
+                }
             }
         },
     ) { padding ->
@@ -175,7 +194,7 @@ fun PrinterScreen(onKembali: () -> Unit, vm: PrinterViewModel = viewModel(factor
             Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.printer_keterangan), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    OutlinedButton(onClick = { panduan = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { panduan = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.printer_panduan_judul))
                     }
                 }
@@ -286,12 +305,7 @@ fun PrinterScreen(onKembali: () -> Unit, vm: PrinterViewModel = viewModel(factor
                     Text(stringResource(R.string.printer_lupakan))
                 }
             }
-            when (val s = status) {
-                StatusCetak.Mencetak -> KartuInfo(stringResource(R.string.cetak_mencetak))
-                StatusCetak.Berhasil -> KartuInfo(stringResource(R.string.cetak_berhasil), galat = false)
-                is StatusCetak.Gagal -> KartuInfo(teksPesan(s.pesan), galat = true)
-                StatusCetak.Diam -> Unit
-            }
+
         }
     }
 
@@ -338,7 +352,7 @@ internal fun keteranganProfil(kolom: Int): Int? = when (kolom) {
 
 @Composable
 private fun BarisPerangkat(d: PerangkatBluetooth, terpilih: Boolean, onPilih: () -> Unit) {
-    PilihanRadio(d.nama ?: d.alamat, terpilih, onPilih, keterangan = d.alamat)
+    PilihanRadio(d.nama ?: d.alamat, terpilih, onPilih, modifier = Modifier.fillMaxWidth(), keterangan = d.alamat)
 }
 
 @Composable
@@ -346,8 +360,8 @@ private fun PilihanRadio(
     judul: String,
     terpilih: Boolean,
     onPilih: () -> Unit,
+    modifier: Modifier = Modifier,
     keterangan: String? = null,
-    modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     Surface(
         modifier = modifier,

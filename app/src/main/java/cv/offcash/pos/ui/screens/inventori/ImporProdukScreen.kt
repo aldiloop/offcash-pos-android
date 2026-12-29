@@ -120,7 +120,7 @@ fun ImporProdukScreen(
                             Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(stringResource(R.string.impor_selesai, n), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         }
-                        OutlinedButton(onClick = vm::ulang, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        OutlinedButton(shape = MaterialTheme.shapes.small, onClick = vm::ulang, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.impor_lagi))
                         }
                     }

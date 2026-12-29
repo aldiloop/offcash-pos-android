@@ -67,6 +67,8 @@ class KeranjangUseCase(
      * Tambah [jumlah] unit produk ke keranjang aktif (R5-AC5, R6-AC3). [satuanBesar] true = jual
      * per satuan besar (contoh dus isi 24, R47-AC2); stok diperiksa dalam satuan dasar.
      */
+    data class TargetCepat(val orderId: String?, val harga: Long, val barcode: String)
+
     suspend fun tambahProduk(
         outletId: String,
         kasirId: String,
@@ -76,6 +78,7 @@ class KeranjangUseCase(
         satuanBesar: Boolean = false,
         /** Modifier/topping terpilih (R48-AC1); baris dengan modifier berbeda tidak digabung. */
         modifier: PilihModifier.Hasil? = null,
+        cepat: TargetCepat? = null,
     ): HasilKeranjang = port.transaksi {
         if (jumlah <= 0) return@transaksi HasilKeranjang.QtyTidakValid
         val p = port.ambilProduk(productId)
@@ -87,14 +90,21 @@ class KeranjangUseCase(
         if (satuanBesar && p.isiSatuanBesar <= 1) return@transaksi HasilKeranjang.ProdukTidakTersedia
         val faktor = if (satuanBesar) p.isiSatuanBesar else 1
         val t = jam.sekarang()
-        val order = port.keranjangAktif(outletId, kasirId) ?: Order(
+        val aktif = port.keranjangAktif(outletId, kasirId)
+        if (cepat != null && (aktif?.id != cepat.orderId || cepat.harga != p.hargaJual ||
+                cepat.barcode != p.barcode || jumlah != 1 || faktor != 1)) return@transaksi HasilKeranjang.IsianTidakValid
+        val order = aktif ?: Order(
             id = idBaru(), outletId = outletId, kasirId = kasirId, status = StatusOrder.OPEN,
             createdAt = t, updatedAt = t,
-        ).also { port.simpanOrder(it) }
+        )
         if (order.tableId != null && !premium()) return@transaksi HasilKeranjang.TidakDitemukan
         val items = port.ambilItem(order.id)
-        val qtyDiKeranjang = items.filter { it.productId == p.id }.sumOf { it.qtyDasar }
-        cekStok(p, qtyDiKeranjang + jumlah * faktor, izinkanStokMinus)?.let { return@transaksi it }
+        val produkSama = items.filter { it.productId == p.id }
+        if (cepat != null && produkSama.isNotEmpty()) return@transaksi HasilKeranjang.IsianTidakValid
+        val butuh = produkSama.sumOf { it.qty.toLong() * it.faktorSatuan } + jumlah.toLong() * faktor
+        if (butuh !in 1L..Int.MAX_VALUE.toLong()) return@transaksi HasilKeranjang.QtyTidakValid
+        cekStok(p, butuh.toInt(), izinkanStokMinus)?.let { return@transaksi it }
+        if (aktif == null) port.simpanOrder(order)
 
         // Satu baris per produk per satuan; produk yang sama menambah qty baris yang ada.
         val ada = items.firstOrNull {
@@ -163,8 +173,10 @@ class KeranjangUseCase(
             if (item.rondeTerkirim && qtyBaru < item.qty) return@transaksi HasilKeranjang.ItemSudahTerkirim
             if (qtyBaru > item.qty && !apakahItemCepat(item.productId)) {
                 val p = port.ambilProduk(item.productId) ?: return@transaksi HasilKeranjang.ProdukTidakTersedia
-                val lain = items.filter { it.productId == p.id && it.id != item.id }.sumOf { it.qtyDasar }
-                cekStok(p, lain + qtyBaru * item.faktorSatuan, izinkanStokMinus)?.let { return@transaksi it }
+                val lain = items.filter { it.productId == p.id && it.id != item.id }.sumOf { it.qty.toLong() * it.faktorSatuan }
+                val butuh = lain + qtyBaru.toLong() * item.faktorSatuan
+                if (butuh !in 1L..Int.MAX_VALUE.toLong()) return@transaksi HasilKeranjang.QtyTidakValid
+                cekStok(p, butuh.toInt(), izinkanStokMinus)?.let { return@transaksi it }
             }
             // Harga grosir bertingkat (R47-AC2) mengikuti qty baru, naik maupun turun.
             val harga = if (apakahItemCepat(item.productId) || item.rondeTerkirim || item.modifierKunci != null) {

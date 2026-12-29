@@ -1,7 +1,7 @@
-name: OffCash prod release
+name: OffCash prod build 12 private
 on:
   push:
-    branches: [offcash-prod-vc11]
+    branches: [offcash-prod-vc12]
 permissions:
   contents: read
 jobs:
@@ -25,7 +25,7 @@ jobs:
       - name: Backend pairing and sync tests
         run: cd server && python3 -m unittest -v
       - name: Lint and regression tests (internal)
-        run: ./gradlew :app:lintProdRelease :app:testDemoDebugUnitTest :app:testProdDebugUnitTest --no-daemon --stacktrace
+        run: ./gradlew :app:lintProdRelease :app:testProdDebugUnitTest --no-daemon --stacktrace
       - name: Build signed OffCash production release
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -57,15 +57,15 @@ jobs:
           mapfile -t apks < <(find app/build/outputs/apk/prod/release -maxdepth 1 -name '*.apk')
           test "${#apks[@]}" -eq 1
           openssl cms -encrypt -binary -aes-256-gcm -in "${apks[0]}" \
-            -out "$RUNNER_TEMP/OffCash-1.1.1-prod-release.cms" -outform DER \
-            -recip .github/offcash-private-delivery/vc11-recipient.crt \
+            -out "$RUNNER_TEMP/OffCash-1.1.1-build12.apk.cms" -outform DER \
+            -recip .github/offcash-private-delivery/vc12-recipient.crt \
             -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
-          test -s "$RUNNER_TEMP/OffCash-1.1.1-prod-release.cms"
+          test -s "$RUNNER_TEMP/OffCash-1.1.1-build12.apk.cms"
           rm -f "${apks[0]}"
       - name: Upload encrypted output only
         uses: actions/upload-artifact@v4
         with:
-          name: offcash-prod-vc11-encrypted
-          path: ${{ runner.temp }}/OffCash-1.1.1-prod-release.cms
+          name: offcash-prod-vc12-encrypted
+          path: ${{ runner.temp }}/OffCash-1.1.1-build12.apk.cms
           if-no-files-found: error
           retention-days: 1

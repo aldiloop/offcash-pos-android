@@ -32,8 +32,8 @@
     <!-- Onboarding (R2) -->
     <string name="onboarding_langkah">Langkah %1$d dari %2$d</string>
     <string name="onboarding_jenis_judul">Apa jenis usaha Anda?</string>
-    <string name="onboarding_mode_bisa_diganti">Jenis usaha bisa diganti nanti di Pengaturan tanpa kehilangan data.</string>
-    <string name="onboarding_punya_backup">Sudah punya file backup? Pulihkan</string>
+    <string name="onboarding_mode_bisa_diganti">Pilih tampilan kasir. Jenis usaha bisa diganti nanti tanpa menghapus data.</string>
+    <string name="onboarding_punya_backup">Pindah HP? Pulihkan backup lokal</string>
     <string name="onboarding_nama_judul">Apa nama usaha Anda?</string>
     <string name="onboarding_nama_label">Nama usaha / outlet</string>
     <string name="onboarding_nama_bantuan">%1$d/%2$d karakter</string>
@@ -43,7 +43,7 @@
     <string name="onboarding_data_demo">Mulai dengan data demo</string>
     <string name="onboarding_data_demo_keterangan">Berisi contoh 12 produk, 8 menu, dan 4 meja. Bisa direset nanti.</string>
     <string name="onboarding_data_kosong">Mulai kosong</string>
-    <string name="onboarding_data_kosong_keterangan">Isi produk dan menu sendiri dari awal.</string>
+    <string name="onboarding_data_kosong_keterangan">Mulai dengan katalog sendiri. Kasir bisa dipakai tanpa internet setelah aktivasi.</string>
     <string name="onboarding_selesai">Selesai</string>
     <string name="onboarding_gagal_simpan">Data usaha belum tersimpan. Silakan coba lagi.</string>
 
@@ -80,13 +80,8 @@
     <string name="galat_buka_pesan">Silakan coba lagi. Jika masih gagal, tutup lalu buka lagi aplikasi.</string>
 
     <!-- Login PIN, sesi, hak akses (R25, R33, T5) -->
-    <string name="login_judul">Masuk</string>
-    <string name="login_subjudul">Kasir &amp; Manajemen Toko</string>
-    <string name="login_pin_untuk_pengguna">Masukkan PIN untuk %1$s (%2$s)</string>
     <string name="login_pin_digit">PIN 6 digit</string>
-    <string name="login_pilih_pengguna">Pilih pengguna</string>
     <string name="login_pengguna_terpilih">Pengguna terpilih</string>
-    <string name="login_petunjuk_pin">Masukkan PIN kasir untuk membuka POS.</string>
     <string name="login_tidak_ada_pengguna">Belum ada pengguna aktif.</string>
     <string name="login_buat_pin_owner">Buat PIN Owner</string>
     <string name="login_buat_pin_owner_info">Akun Owner belum punya PIN. Buat PIN 6 digit.</string>
@@ -97,7 +92,7 @@
     <string name="login_masukkan_pin">Masukkan PIN 6 digit</string>
     <string name="login_nama_peran">%1$s · %2$s</string>
     <string name="pin_terisi">%1$d digit PIN terisi</string>
-    <string name="pin_bersihkan">Clear</string>
+    <string name="pin_bersihkan">Hapus</string>
     <string name="hapus_digit">Hapus satu digit</string>
     <string name="pin_salah">PIN salah.</string>
     <string name="pin_salah_sisa">PIN salah. Sisa %1$d percobaan.</string>
@@ -150,8 +145,6 @@
 
     <!-- Beranda (R4-AC2/AC3) -->
     <string name="beranda_produk_kosong">Belum ada produk. Tambahkan produk di menu Produk.</string>
-    <string name="produk_baru_judul">Tambah produk baru</string>
-    <string name="produk_baru_pesan">Form produk lengkap dibuat di T14. Untuk sementara, produk baru ditambahkan lewat menu Produk.</string>
     <!-- Meja F&B (T11–T12, R11–R14) -->
     <string name="meja_judul">Bill Meja</string>
     <string name="meja_daftar_judul">Daftar Meja</string>
@@ -201,20 +194,15 @@
     <string name="meja_pindah_tujuan_terisi">Meja tujuan sedang terisi.</string>
     <string name="meja_bayar">Bayar</string>
     <string name="meja_batalkan">Batalkan Bill</string>
-    <string name="meja_bawa_pulang">Bawa Pulang</string>
-    <string name="meja_kelola">Kelola Meja</string>
-    <string name="meja_kurangi_judul">Kurangi item terkirim</string>
     <string name="meja_kurangi_pesan">Item ini sudah dikirim ke dapur. Pengurangan butuh PIN Manager dan tercatat di log audit.</string>
     <string name="meja_kurangi_butuh_manager">Pengurangan item terkirim butuh PIN Manager.</string>
     <string name="meja_kurangi_bukan_terkirim">Item ini belum terkirim, ubah jumlah langsung dari daftar.</string>
     <string name="meja_kurangi_berhasil">Jumlah item berhasil diubah.</string>
     <string name="meja_bill_tidak_ditemukan">Bill tidak ditemukan.</string>
-    <string name="meja_pilih_produk">Pilih produk</string>
     <string name="meja_tambah_ke_ronde">Tambah ke Ronde Baru</string>
     <string name="meja_bill_kosong">Belum ada pesanan di bill ini.</string>
     <string name="beranda_meja_kosong">Belum ada meja. Tambahkan meja di menu Meja.</string>
     <string name="beranda_stok">Stok %1$d</string>
-    <string name="meja_terisi">Terisi</string>
 
     <!-- Pengaturan -->
     <string name="pengaturan_judul">Pengaturan</string>
@@ -324,7 +312,6 @@
     <string name="pulihkan_berhasil">Data berhasil dipulihkan. Silakan masuk dengan PIN dari backup.</string>
     <string name="pulihkan_gagal_data_utuh">Pemulihan gagal. Data lama di HP ini tetap utuh.</string>
     <string name="sync_judul">Sinkronisasi antar perangkat</string>
-    <string name="sync_belum_aktif">Belum aktif — sinkronisasi antar perangkat belum dikonfigurasi. Data tersimpan di HP ini dan tetap bisa dicadangkan lewat Backup.</string>
     <string name="sync_menunggu">Menunggu dikirim: %1$d</string>
     <string name="sync_terakhir">Terakhir terkirim: %1$s</string>
     <string name="sync_belum_pernah">Belum pernah terkirim</string>
@@ -375,7 +362,6 @@
     <!-- Kasir, keranjang, checkout, struk (T6–T9, R5–R9, R15) — ditambahkan Batch 5: string ini
          dirujuk kode batch 1–3 tetapi belum pernah ditulis ke strings.xml, sehingga proyek
          tidak bisa compile sampai dilengkapi di sini. -->
-    <string name="tambah">Tambah</string>
     <string name="hapus">Hapus</string>
     <string name="simpan">Simpan</string>
     <string name="rp">Rp</string>
@@ -387,7 +373,6 @@
     <string name="kasir_cari_kosong">Tidak ada produk yang cocok.</string>
     <string name="kasir_cari_petunjuk">Cari nama, SKU, atau barcode</string>
     <string name="kasir_ditahan">Transaksi ditahan.</string>
-    <string name="kasir_habis">Habis</string>
     <string name="kasir_aksi_scan">Scan</string>
     <string name="kasir_aksi_ditahan">Ditahan</string>
     <string name="kasir_aksi_riwayat">Riwayat</string>
@@ -454,8 +439,6 @@
     <string name="item_cepat_ditambah">%1$s ditambahkan.</string>
     <string name="item_cepat_tidak_valid">Isi nama dan harga item (harga lebih dari 0).</string>
     <string name="kasir_favorit">Favorit</string>
-    <string name="kasir_semua_produk">Semua Produk</string>
-    <string name="produk_opsi">Opsi</string>
     <string name="produk_opsi_untuk">Opsi untuk %1$s</string>
     <string name="produk_favorit_jadikan">Jadikan favorit</string>
     <string name="produk_favorit_lepas">Hapus dari favorit</string>
@@ -516,8 +499,8 @@
     <string name="printer_panduan_5">Pilih ukuran kertas 58 mm atau 80 mm, lalu tekan Tes Cetak dan Tes Cetak Struk.</string>
     <string name="printer_panduan_masalah_judul">Masih gagal?</string>
     <string name="printer_panduan_masalah">• Printer hanya bisa terhubung ke satu HP: putuskan dari HP lain.\n• Matikan lalu nyalakan lagi printer dan Bluetooth HP.\n• Isi daya printer; baterai lemah sering memutus koneksi.\n• Dekatkan HP ke printer (kurang dari 5 meter).\n• Bila tetap gagal, hapus pasangan (Lupakan) di Pengaturan Bluetooth lalu pasangkan ulang.</string>
-    <string name="checkout_judul">Checkout</string>
-    <string name="checkout_metode">Metode pembayaran</string>
+    <string name="checkout_judul">Pembayaran</string>
+    <string name="checkout_opsi_lain">Lainnya</string>
     <string name="checkout_uang_diterima">Uang diterima</string>
     <string name="checkout_uang_pas">Uang pas</string>
     <string name="checkout_kembalian">Kembalian</string>
@@ -665,12 +648,12 @@
     <string name="struk_berhasil">Pembayaran berhasil</string>
     <string name="struk_kembalian_info">Kembalian %1$s</string>
     <string name="cetak_mencetak">Mencetak…</string>
-    <string name="cetak_berhasil">Struk berhasil dicetak.</string>
+    <string name="cetak_berhasil">Data terkirim. Periksa kertas printer.</string>
     <string name="cetak_gagal_judul">Gagal mencetak</string>
     <string name="cetak_gagal_belum_dipilih">Belum ada printer dipilih. Pilih printer di Pengaturan → Printer (Owner/Manager).</string>
     <string name="cetak_gagal_izin">Izin Bluetooth belum diizinkan.</string>
     <string name="cetak_gagal_tanpa_bluetooth">HP ini tidak mendukung Bluetooth.</string>
-    <string name="cetak_gagal_umum">Printer tidak terhubung. Pastikan printer menyala dan Bluetooth aktif.</string>
+    <string name="cetak_gagal_umum">Pengiriman gagal. Periksa kertas sebelum mencoba lagi. Pastikan printer menyala dan Bluetooth aktif.</string>
     <string name="void_judul">Void transaksi</string>
     <string name="void_pesan">Tulis alasan void. Stok akan dikembalikan.</string>
     <string name="void_berhasil">Transaksi berhasil di-void.</string>
@@ -689,20 +672,18 @@
     <string name="riwayat_lunas">Lunas</string>
     <string name="scan_judul">Scan barcode</string>
     <string name="scan_aktif">Scan aktif</string>
-    <string name="scan_arah_kamera">Arahkan kamera ke barcode produk</string>
     <string name="scan_izin_diperlukan">Izin Kamera Diperlukan</string>
     <string name="scan_akses_ditolak">Akses Kamera Ditolak</string>
-    <string name="scan_cari_produk">Cari Produk</string>
+    <string name="scan_cari_produk">Cari</string>
     <string name="scan_rasional">Kamera dipakai untuk scan barcode produk. Izin ini hanya dipakai saat scan.</string>
     <string name="scan_izinkan_kamera">Izinkan kamera untuk scan barcode.</string>
     <string name="scan_izin_ditolak">Izin kamera ditolak. Anda masih bisa mengetik barcode secara manual.</string>
     <string name="scan_buka_pengaturan">Buka Pengaturan HP</string>
     <string name="scan_ditambahkan">%1$s ditambahkan ke keranjang.</string>
-    <string name="scan_manual_judul">Masukkan barcode manual</string>
-    <string name="scan_manual_label">Barcode</string>
-    <string name="scan_tidak_dikenal_judul">Barcode tidak dikenal</string>
-    <string name="scan_tidak_dikenal_pesan">Barcode %1$s belum terdaftar sebagai produk.</string>
-    <string name="scan_tambah_produk_baru">Tambah sebagai produk baru</string>
+    <string name="scan_manual_judul">Ketik barcode</string>
+    <string name="scan_tidak_dikenal_judul">Produk belum terdaftar</string>
+    <string name="scan_tidak_dikenal_pesan">Kode %1$s belum ada di katalog.</string>
+    <string name="scan_tambah_produk_baru">Tambah produk</string>
     <string name="printer_judul">Printer</string>
     <string name="printer_pilih">Pilih Printer</string>
     <string name="printer_keterangan">Pilih printer thermal Bluetooth untuk mencetak struk. Printer dipasangkan lewat Pengaturan Bluetooth HP.</string>
@@ -738,7 +719,7 @@
     <string name="stok_teks">%1$d produk stoknya menipis, contoh: %2$s. Cek Inventori untuk buat PO.</string>
 
     <!-- T14: produk & kategori -->
-    <string name="produk_judul">Produk</string>
+    <string name="produk_judul">Produk &amp; stok</string>
     <string name="produk_kosong">Belum ada produk. Tambah produk pertama.</string>
     <string name="produk_galat_judul">Gagal memuat produk</string>
     <string name="produk_galat_pesan">Periksa koneksi atau coba beberapa saat lagi.</string>
@@ -753,27 +734,12 @@
     <string name="produk_edit_judul">Ubah Produk</string>
     <string name="produk_nama">Nama produk</string>
     <string name="produk_harga_jual">Harga jual (Rp)</string>
-    <string name="produk_hpp">Harga beli / HPP (Rp)</string>
-    <string name="harga_biaya_lain">Biaya overhead per porsi (Rp)</string>
-    <string name="harga_kalkulator_judul">Kalkulator Harga</string>
-    <string name="harga_rumus_info">Markup = (Harga − HPP) ÷ HPP. Margin bersih = (Harga − HPP − biaya overhead) ÷ Harga.</string>
-    <string name="harga_laba_per_pcs">Laba per pcs</string>
-    <string name="harga_margin_kotor">Margin kotor</string>
-    <string name="harga_markup">Markup</string>
     <string name="harga_margin_bersih">Margin bersih</string>
-    <string name="harga_target_margin">Target margin bersih</string>
-    <string name="harga_target_markup">Target markup</string>
-    <string name="harga_target_persen">Target (%)</string>
-    <string name="harga_hitung_saran">Hitung harga saran</string>
-    <string name="harga_saran">Harga jual saran: %1$s</string>
-    <string name="harga_pakai_harga">Pakai harga ini</string>
-    <string name="harga_belum_bisa">Isi HPP dan harga jual dulu untuk melihat margin.</string>
     <string name="produk_stok">Stok</string>
     <string name="produk_stok_minimum">Stok minimum (peringatan)</string>
     <string name="produk_barcode">Barcode (opsional)</string>
     <string name="produk_sku">SKU (opsional)</string>
     <string name="produk_kategori">Kategori</string>
-    <string name="produk_tipe">Jenis</string>
     <string name="produk_tipe_retail">Ritel</string>
     <string name="produk_tipe_menu">Menu F&amp;B</string>
     <string name="produk_lacak_stok">Lacak stok produk ini</string>
@@ -800,10 +766,6 @@
     <string name="bahan_tambah">Tambah Bahan</string>
     <string name="bahan_edit_judul">Ubah Bahan</string>
     <string name="bahan_nama">Nama bahan</string>
-    <string name="bahan_satuan_pakai">Satuan pakai (gram, ml, pcs)</string>
-    <string name="bahan_satuan_beli">Satuan beli (kg, liter, dus)</string>
-    <string name="bahan_faktor">Isi per satuan beli</string>
-    <string name="bahan_konversi_info">Beli per %1$s (1 %1$s = %2$s %3$s)</string>
     <string name="bahan_beli">Beli</string>
     <string name="bahan_beli_judul">Beli Bahan</string>
     <string name="bahan_beli_qty">Jumlah dibeli (%1$s)</string>
@@ -815,23 +777,13 @@
     <string name="bahan_riwayat_kosong">Belum ada pembelian bahan.</string>
     <string name="bahan_riwayat_total">Total</string>
     <string name="bahan_riwayat_harga_baru">Harga rata baru</string>
-    <string name="bahan_harga">Harga per satuan (Rp)</string>
     <string name="bahan_stok">Stok</string>
-    <string name="bahan_stok_minimum">Stok minimum (peringatan)</string>
     <string name="bahan_tersimpan">Bahan tersimpan.</string>
     <string name="bahan_nonaktif">Nonaktifkan</string>
     <string name="bahan_nonaktif_judul">Nonaktifkan bahan?</string>
     <string name="bahan_nonaktif_pesan">%1$s tidak tampil lagi di pilihan resep. Resep yang sudah ada tetap memakai harga terakhir bahan ini.</string>
-    <string name="resep_judul">Resep</string>
     <string name="resep_kosong">Belum ada bahan di resep ini.</string>
-    <string name="resep_tambah">Tambah ke Resep</string>
-    <string name="resep_pilih_bahan">Pilih bahan</string>
-    <string name="resep_qty">Jumlah per porsi</string>
-    <string name="resep_hpp_terhitung">HPP terhitung: %1$s</string>
-    <string name="resep_hpp_info">HPP menu dihitung otomatis dari bahan di bawah. Ubah bahan atau jumlahnya, HPP ikut berubah.</string>
-    <string name="resep_belum_tersimpan">Simpan menu ini dulu, lalu buka lagi untuk mengisi resep.</string>
     <string name="kasir_bahan_kurang">Bahan %1$s kurang.</string>
-    <string name="kategori_judul">Kategori</string>
     <string name="kategori_tambah">Tambah Kategori</string>
     <string name="kategori_nama">Nama kategori</string>
     <string name="kategori_kosong">Belum ada kategori.</string>
@@ -873,18 +825,15 @@
     <string name="po_gagal">PO gagal disimpan.</string>
     <string name="po_tambah_item">Tambah item</string>
     <string name="po_qty_pesan">Qty pesan</string>
-    <string name="po_qty_diterima">Qty diterima</string>
     <string name="po_harga_beli">Harga beli / item (Rp)</string>
 
     <!-- T16: laporan -->
     <string name="laporan_judul">Laporan</string>
     <string name="laporan_periode_hari_ini">Hari ini</string>
-    <string name="laporan_periode_minggu_ini">Minggu ini</string>
     <string name="laporan_periode_bulan_ini">Bulan ini</string>
     <string name="laporan_omzet">Omzet</string>
     <string name="laporan_laba_kotor">Laba kotor</string>
     <string name="laporan_food_cost_judul">Rasio HPP (Food Cost)</string>
-    <string name="laporan_food_cost_persen">Food cost: %1$s</string>
     <string name="laporan_food_cost_aman">Aman — di bawah target 30%</string>
     <string name="laporan_food_cost_waspada">Waspada — mendekati batas 30%</string>
     <string name="laporan_food_cost_tinggi">Terlalu tinggi — di atas 35%</string>
@@ -905,20 +854,17 @@
     <string name="laporan_top_qty">Urut: jumlah terjual</string>
     <string name="laporan_terjual">%1$d terjual</string>
     <string name="laporan_top_omzet">Urut: omzet</string>
-    <string name="laporan_grafik">Omzet per hari</string>
     <string name="laporan_grafik_kosong">Belum ada penjualan pada periode ini.</string>
     <string name="laporan_grafik_total">Total %1$d hari: %2$s</string>
     <string name="laporan_grafik_tertinggi">Tertinggi: %1$s</string>
     <string name="laporan_ekspor_csv">Ekspor CSV</string>
     <string name="laporan_csv_peringatan">File CSV tidak terenkripsi. Jangan dibagikan sembarangan.</string>
     <string name="laporan_csv_tersimpan">File CSV dibuat. Pilih lokasi penyimpanan.</string>
-    <string name="laporan_pengeluaran">Pengeluaran</string>
     <string name="laporan_pengeluaran_tambah">Catat Pengeluaran</string>
     <string name="laporan_pengeluaran_kategori">Kategori pengeluaran</string>
     <string name="laporan_pengeluaran_jumlah">Jumlah (Rp)</string>
     <string name="laporan_pengeluaran_tersimpan">Pengeluaran dicatat.</string>
     <string name="laporan_semua_outlet">Semua Outlet</string>
-    <string name="laporan_outlet_ini">Outlet ini</string>
     <string name="laporan_sync_belum_aktif">Data outlet lain hanya dari sinkronisasi. Sinkronisasi belum aktif — yang tampil hanya outlet ini.</string>
 
     <!-- T17: shift & karyawan -->
@@ -960,15 +906,12 @@
     <string name="shift_kas_masuk">Kas masuk</string>
     <string name="shift_kas_keluar">Kas keluar</string>
     <string name="shift_catat_kas">Catat Kas Masuk/Keluar</string>
-    <string name="shift_jenis">Jenis</string>
     <string name="shift_jumlah">Jumlah (Rp)</string>
     <string name="shift_riwayat">Riwayat shift</string>
     <string name="shift_status_terbuka">Terbuka</string>
     <string name="shift_status_selesai">Selesai</string>
-    <string name="shift_penjualan">Penjualan shift ini</string>
     <string name="karyawan_tambah">Tambah Karyawan</string>
     <string name="karyawan_nama">Nama karyawan</string>
-    <string name="karyawan_peran">Peran</string>
     <string name="karyawan_pin">PIN (4–6 digit, bukan 1234/0000)</string>
     <string name="karyawan_nonaktifkan">Nonaktifkan</string>
     <string name="karyawan_reset_pin">Reset PIN</string>
@@ -1002,7 +945,6 @@
     <string name="pelanggan_judul">Pelanggan</string>
     <string name="pelanggan_tambah">Tambah Pelanggan</string>
     <string name="pelanggan_nama">Nama pelanggan</string>
-    <string name="pelanggan_telepon">No. HP</string>
     <string name="pelanggan_member">Member (dapat diskon member)</string>
     <string name="pelanggan_poin">Poin</string>
     <string name="pelanggan_kosong">Belum ada pelanggan. Cari nama atau nomor HP.</string>
@@ -1026,12 +968,10 @@
     <string name="promo_hapus">Hapus promo</string>
     <string name="voucher_tambah">Tambah Voucher</string>
     <string name="voucher_kode">Kode voucher</string>
-    <string name="voucher_jenis">Jenis</string>
     <string name="voucher_jenis_nominal">Potongan nominal (Rp)</string>
     <string name="voucher_jenis_persen">Potongan persen (%)</string>
     <string name="voucher_nilai">Nilai potongan</string>
     <string name="voucher_min_belanja">Min. belanja (Rp, 0 = tanpa minimum)</string>
-    <string name="voucher_maks_potongan">Maks. potongan (Rp, kosong = tanpa batas)</string>
     <string name="voucher_kuota">Kuota pemakaian</string>
     <string name="voucher_terpakai">Terpakai %1$d dari %2$d</string>
     <string name="voucher_kosong">Belum ada voucher.</string>
@@ -1052,7 +992,6 @@
     <string name="laporan_kustom_dari">Dari (yyyy-MM-dd)</string>
     <string name="laporan_kustom_sampai">Sampai (yyyy-MM-dd)</string>
     <string name="laporan_kustom_salah">Tanggal kustom tidak valid atau tanggal akhir sebelum tanggal awal.</string>
-    <string name="laporan_grafik_per_jam">Omzet per jam hari ini</string>
     <string name="shift_bagikan">Bagikan Ringkasan</string>
     <string name="outlet_edit">Ubah outlet</string>
     <string name="outlet_alamat">Alamat</string>
@@ -1070,9 +1009,6 @@
     <string name="promo_mulai">Mulai (yyyy-MM-dd, kosong = sekarang)</string>
     <string name="promo_selesai">Selesai (yyyy-MM-dd, kosong = tanpa batas)</string>
     <string name="ya">Ya</string>
-    <string name="tidak">Tidak</string>
-    <string name="cari">Cari…</string>
-    <string name="menu_produk">Produk</string>
     <string name="menu_pembelian">Supplier &amp; PO</string>
     <string name="menu_laporan">Laporan</string>
     <string name="menu_shift">Shift &amp; Karyawan</string>
@@ -1102,48 +1038,25 @@
     <string name="kelola_ket_sinkronisasi">Antar perangkat</string>
     <string name="kelola_ket_backup">Backup &amp; pindah HP</string>
     <string name="kelola_cek_mutasi">Cek Mutasi</string>
-    <string name="kelola_seksi_penjualan">Sering digunakan</string>
-    <string name="kelola_seksi_laporan">Pengaturan usaha</string>
+    <string name="kelola_seksi_penjualan">Penjualan</string>
+    <string name="kelola_seksi_laporan">Outlet &amp; pajak</string>
     <string name="kelola_seksi_operasional">Operasional</string>
     <string name="kelola_seksi_pelanggan">Pelanggan</string>
     <string name="kelola_seksi_data">Data &amp; perangkat</string>
-    <string name="hpp_judul">HPP &amp; Bahan Baku</string>
-    <string name="hpp_pilih_menu">Pilih menu</string>
-    <string name="hpp_menu_kosong">Belum ada menu</string>
-    <string name="hpp_bahan_judul">Biaya bahan baku</string>
     <string name="hpp_bahan_total">Total biaya bahan baku</string>
-    <string name="hpp_bahan_total_batch">Total biaya 1x masak</string>
-    <string name="hpp_cara_porsi">Per porsi</string>
-    <string name="hpp_cara_batch">Per batch (1x masak)</string>
-    <string name="hpp_hasil_batch">1x masak jadi berapa porsi</string>
-    <string name="hpp_resep_qty_batch">Jumlah total 1x masak</string>
     <string name="hpp_tenaga_kerja_judul">Biaya tenaga kerja</string>
-    <string name="hpp_tenaga_kerja">Biaya tenaga kerja per porsi (Rp)</string>
     <string name="hpp_overhead_judul">Biaya overhead</string>
-    <string name="hpp_overhead">Biaya overhead per porsi (Rp)</string>
-    <string name="hpp_overhead_info">Listrik, gas, kemasan, dll.</string>
     <string name="hpp_hpp_judul">HPP</string>
-    <string name="hpp_margin_judul">Analisa margin</string>
-    <string name="hpp_ringkasan_judul">Ringkasan</string>
     <string name="hpp_ringkasan_harga_jual">Harga jual</string>
-    <string name="hpp_ringkasan_total_produksi">Total HPP untuk %1$d porsi</string>
-    <string name="hpp_per_porsi">per porsi</string>
     <string name="hpp_harga_jual">Harga jual (Rp)</string>
-    <string name="hpp_laba_per_porsi">Laba per porsi</string>
-    <string name="hpp_target_judul">Target harga jual</string>
-    <string name="hpp_target_persen">Target (%)</string>
-    <string name="hpp_simpan_judul">Simpan ke produk</string>
     <string name="hpp_simpan_menu_baru">Menu baru</string>
-    <string name="hpp_simpan_menu_ada">Menu yang sudah ada</string>
     <string name="hpp_simpan_nama_menu">Nama menu baru</string>
-    <string name="hpp_simpan">Simpan ke produk</string>
     <string name="hpp_tersimpan">HPP &amp; bahan disimpan ke produk.</string>
     <string name="hpp_nama_kosong">Isi nama menu dulu.</string>
     <string name="hpp_bahan_tidak_tersedia">Ada bahan di resep yang sudah dihapus, nonaktif, atau milik outlet lain. Hapus atau ganti bahan itu lalu simpan lagi. Belum ada yang disimpan.</string>
     <string name="hpp_masih_memuat">Data menu masih dimuat. Tunggu sebentar lalu simpan lagi.</string>
     <string name="hpp_qty_tidak_valid">Jumlah setiap bahan di resep harus lebih dari 0. Belum ada yang disimpan.</string>
     <string name="hpp_target_laba_judul">Target penjualan</string>
-    <string name="hpp_target_laba">Target laba per hari (Rp)</string>
     <string name="hpp_porsi_per_hari">porsi per hari</string>
     <string name="hpp_belanja_judul">Kebutuhan belanja</string>
     <string name="hpp_belanja_porsi">Mau jual berapa porsi</string>
@@ -1156,7 +1069,7 @@
 
     <!-- Kode aktivasi (hanya flavor prod) -->
     <string name="aktivasi_judul">Aktivasi OffCash</string>
-    <string name="aktivasi_penjelasan">Aplikasi ini perlu diaktivasi di HP ini sebelum dipakai. Kirim ID perangkat di bawah ini ke penjual. Penjual akan membalas dengan kode aktivasi panjang (atau gambar QR). Salin kode itu lalu tekan Tempel kode, atau pindai QR-nya.</string>
+    <string name="aktivasi_penjelasan">Kirim ID HP ini ke penjual. Tempel kode aktivasi yang diterima atau pindai QR.</string>
     <string name="aktivasi_device_id">ID perangkat HP ini</string>
     <string name="aktivasi_salin_id">Salin ID</string>
     <string name="aktivasi_disalin">ID disalin</string>
@@ -1189,6 +1102,7 @@
     <string name="aktivasi_perpanjang_berhasil_sampai">Kode diterima. Aktivasi berlaku sampai %1$s.</string>
     <string name="aktivasi_perpanjang_berhasil_selamanya">Kode diterima. Aktivasi berlaku selamanya.</string>
     <string name="perpanjang_aktivasi_menu">Kode aktivasi &amp; masa berlaku</string>
+    <string name="masa_belum_aktif">Belum aktif. Masukkan kode aktivasi yang sah untuk HP ini.</string>
     <string name="masa_status_selamanya">Status: aktif selamanya.</string>
     <string name="masa_status_aktif">Status: aktif sampai %1$s (%2$d hari lagi).</string>
     <string name="masa_status_hari_terakhir">Status: hari ini (%1$s) hari terakhir masa aktivasi.</string>
@@ -1210,22 +1124,10 @@
     <string name="hpp_tab_nav">HPP</string>
     <string name="hpp_tab_hitung">Hitung HPP</string>
     <string name="hpp_tab_bahan">Bahan Baku</string>
-    <string name="hpp_s1">1. Data produk</string>
-    <string name="hpp_s2">2. Biaya bahan baku</string>
-    <string name="hpp_s3">3. Biaya tenaga kerja</string>
-    <string name="hpp_s4">4. Biaya overhead</string>
-    <string name="hpp_s5">5. HPP (harga pokok produksi)</string>
-    <string name="hpp_s6">6. Penentuan harga jual</string>
-    <string name="hpp_s7">7. Analisa margin</string>
-    <string name="hpp_s8">8. Ringkasan</string>
     <string name="hpp_lainnya">Hitung lainnya (target, belanja, promo)</string>
     <string name="hpp_menu_baru_opsi">Menu baru</string>
-    <string name="hpp_jumlah_produksi">Jumlah produksi (porsi)</string>
-    <string name="hpp_jumlah_produksi_ketik">Jumlah lain</string>
-    <string name="hpp_jumlah_info">Isi jumlah bahan dan biaya untuk seluruh produksi ini. HPP per porsi = total biaya ÷ jumlah produksi.</string>
     <string name="hpp_catatan_bahan">Harga bahan berubah? Perbarui di tab Bahan</string>
     <string name="hpp_tabel_jumlah">Jumlah</string>
-    <string name="hpp_ketuk_bahan">Ketuk bahan untuk menambah:</string>
     <string name="hpp_bahan_baru_chip">+ Bahan baru</string>
     <string name="hpp_cari_bahan">Cari bahan</string>
     <string name="hpp_jumlah_bahan_judul">Jumlah %1$s</string>
@@ -1240,18 +1142,14 @@
     <string name="hpp_biaya_kosong">Belum ada. Boleh dikosongkan.</string>
     <string name="hpp_total_produksi">Total biaya produksi (%1$d porsi)</string>
     <string name="hpp_per_porsi_label">HPP per porsi</string>
-    <string name="hpp_laba_kotor_bilah">Laba kotor %1$s</string>
     <string name="hpp_untung_dari">Hitung untung dari:</string>
     <string name="hpp_dari_harga">Harga jual (margin)</string>
     <string name="hpp_dari_modal">Modal (markup)</string>
-    <string name="hpp_untung_persen">Untung yang diinginkan</string>
     <string name="hpp_persen_lain">Untung (%)</string>
     <string name="hpp_dibulatkan">Bulatkan harga ke atas ke kelipatan</string>
-    <string name="hpp_harga_ikut_target">Mengikuti target untung. Ketik harga sendiri untuk mengubah.</string>
     <string name="hpp_legend_hpp">HPP %1$s</string>
     <string name="hpp_legend_untung">Untung %1$s</string>
     <string name="hpp_legend_rugi">Rugi %1$s per porsi</string>
-    <string name="hpp_grafik_judul">HPP vs harga jual (per porsi)</string>
     <string name="hpp_isi_harga_dulu">Tambah bahan, lalu pilih target untung atau isi harga jual untuk melihat analisa.</string>
     <string-array name="hpp_opsi_tenaga">
         <item>Tenaga kerja langsung</item>
@@ -1280,7 +1178,6 @@
     <string name="bahan_stok_min_dalam">Ingatkan bila stok di bawah (%1$s)</string>
     <string name="bahan_stok_hasil">= %1$s %2$s</string>
     <string name="produk_jenis">Jenis produk</string>
-    <string name="produk_harga_beli">Harga beli / modal per pcs (Rp)</string>
     <string name="produk_modal_porsi">Modal per porsi (Rp)</string>
     <string name="produk_modal_resep">Modal per porsi (dari resep): %1$s</string>
     <string name="produk_atur_resep">Atur resep &amp; HPP</string>
@@ -1318,7 +1215,6 @@
     <string name="kasbon_nama_pelanggan">Nama pelanggan</string>
     <string name="kasbon_telepon_pelanggan">Nomor HP (opsional)</string>
     <string name="kasbon_telepon_saran">Isi nomor HP agar bisa ditagih lewat WhatsApp.</string>
-    <string name="kasbon_simpan_pelanggan">Simpan &amp; pilih</string>
     <string name="kasbon_pelanggan_gagal">Pelanggan gagal disimpan. Nomor HP mungkin sudah dipakai pelanggan lain.</string>
     <string name="void_piutang_dicicil">Transaksi kasbon ini sudah dicicil. Kembalikan uang cicilannya dulu, lalu pakai Retur.</string>
     <string name="piutang_judul">Piutang</string>
@@ -1486,7 +1382,6 @@
     <string name="pajak_perkiraan_total">Perkiraan PPh Final tahun ini</string>
     <string name="pajak_disclaimer">Angka ini hanya simulasi/perkiraan pencatatan internal, bukan nasihat pajak resmi.</string>
     <string name="pajak_per_bulan">Rincian per bulan</string>
-    <string name="pajak_kolom_bulan">Bulan • omzet</string>
     <string name="pajak_kolom_nilai">Perkiraan PPh</string>
     <string name="pajak_omzet_bulan">Omzet bulan ini</string>
     <string name="pajak_nol">Rp0</string>
@@ -1585,7 +1480,6 @@
     <string name="retur_manual_info">Retur tidak bisa dibatalkan. Bagian non-tunai (QRIS/kartu/e-wallet) harus dikembalikan manual ke pelanggan.</string>
 
     <!-- vc9: label gaya terapan 2026-12-16 -->
-    <string name="kasir_subjudul">Kasir · tersimpan di HP</string>
     <string name="kasir_ketuk_tambah">ketuk untuk tambah</string>
     <string name="kasir_stok_habis">Stok habis</string>
     <string name="kasir_item_di_keranjang">%1$d item di keranjang</string>
@@ -1594,17 +1488,7 @@
     <string name="kasir_urut_nama">Nama A–Z</string>
     <string name="kasir_urut_termurah">Harga termurah</string>
     <string name="kasir_urut_termahal">Harga termahal</string>
-    <string name="hpp_subjudul">Modal per porsi, langsung kelihatan</string>
-    <string name="hpp_bahan_sekali_masak">Bahan sekali masak</string>
-    <string name="hpp_ketuk_ubah">ketuk untuk ubah</string>
-    <string name="hpp_total_bahan">Total bahan</string>
-    <string name="hpp_tambah_bahan_aksi">Tambah bahan</string>
-    <string name="hpp_jadi_porsi">Jadi berapa porsi?</string>
-    <string name="hpp_sekali_masak_di_atas">sekali masak di atas</string>
     <string name="hpp_ganti">Ganti</string>
-    <string name="hpp_harga_jual_label">Harga jual</string>
-    <string name="hpp_bagi_porsi">%1$s ÷ %2$d porsi</string>
-    <string name="akun_pemilik">Pemilik</string>
     <string name="tema_judul">Tema aplikasi</string>
     <string name="tema_petunjuk">Pilih warna dan lihat pratinjau sebelum menerapkan.</string>
     <string name="tema_preview">Pratinjau kasir</string>
@@ -1622,19 +1506,21 @@
     <string name="pilih_modifier_dulu">Pesanan belum ditambahkan. Pilih opsi wajib melalui katalog kasir.</string>
     <string name="paket_aktif">Paket: %1$s</string>
     <string name="paket_lama">Pelanggan lama</string>
+    <string name="paket_harga_bulanan">Pro Rp29.000 · Bisnis Rp59.000\nUntuk 30 hari</string>
+    <string name="paket_uji_coba">Uji coba 30 hari perlu persetujuan dan kode resmi untuk HP ini. Tidak aktif otomatis.</string>
     <string name="paket_standard">Pro</string>
     <string name="paket_premium">Bisnis</string>
     <string name="butuh_premium">Fitur ini memerlukan paket Bisnis aktif.</string>
     <string name="lihat_paket">Lihat paket dan perpanjang</string>
     <string name="scan_senter">Senter</string>
     <string name="scan_senter_mati">Matikan senter</string>
-    <string name="scan_bidik_fokus">Susun barcode di dalam kotak. Ketuk untuk fokus.</string>
+    <string name="scan_bidik_fokus">Bidik garis barcode. Ketuk untuk fokus.</string>
     <string name="scan_tambah_minta_owner">Minta Owner atau Manager untuk menambahkan produk ini.</string>
     <string name="scan_produk_cepat">Tambah produk dari barcode</string>
-    <string name="scan_produk_cepat_info">Barcode sudah terisi. Lengkapi harga dan stok, lalu simpan ke daftar produk.</string>
+    <string name="scan_produk_cepat_info">Isi nama, harga dan stok. Stok nol hanya menyimpan produk.</string>
     <string name="scan_produk_cepat_hpp">Modal per unit (opsional)</string>
     <string name="scan_produk_cepat_validasi">Nama, harga, dan stok harus valid.</string>
-    <string name="scan_produk_cepat_tersimpan">Produk disimpan. Pindai lagi jika ingin menambah ke keranjang.</string>
+    <string name="scan_produk_cepat_tersimpan">Produk disimpan. Keranjang tidak berubah.</string>
     <string name="scan_produk_cepat_stock">Stok awal</string>
     <string name="produk_scan_ringkas">Scan</string>
     <string name="produk_harga_ringkas">Harga jual (Rp)</string>
@@ -1647,7 +1533,6 @@
     <string name="sync_pair_belum">Belum terhubung</string>
     <string name="sync_pair_belum_info">Data tetap aman di HP ini. Hubungkan ke toko yang sama dengan HP utama, atau atur server baru.</string>
     <string name="sync_pair_hubungkan">Hubungkan perangkat</string>
-    <string name="sync_pair_lanjutan">Pengaturan server (lanjutan)</string>
     <string name="sync_pair_tutup_lanjutan">Tutup pengaturan server</string>
     <string name="sync_pair_perangkat">Perangkat toko</string>
     <string name="sync_pair_kode_perangkat">Kode HP ini: %1$s</string>
@@ -1697,8 +1582,6 @@
     <string name="waktu_kunci_off">Jika dimatikan, kunci layar sendiri saat meninggalkan kasir.</string>
     <string name="waktu_kunci_label">Kunci otomatis · %1$s</string>
     <string name="pulihkan_err_tinjau">Pemulihan belum dapat dikonfirmasi. Buka ulang OffCash dan periksa data sebelum bertransaksi.</string>
-    <string name="laporan_periode_minggu_pendek">Minggu</string>
-    <string name="laporan_periode_bulan_pendek">Bulan</string>
     <string name="laporan_info_laba">Cara hitung laba</string>
     <string name="laporan_info_hpp">Tentang rasio HPP</string>
     <string name="laporan_tutup_info">Tutup</string>
@@ -1711,13 +1594,11 @@
     <string name="laporan_rata_transaksi">Rata-rata transaksi: %1$s</string>
     <string name="sync_pair_hp_utama">Jadikan HP utama</string>
     <string name="sync_pair_hp_kedua">Hubungkan HP kedua</string>
-    <string name="sync_pair_pilih_perangkat">HP utama memerlukan alamat dan token server. HP kedua memakai QR dari HP utama setelah sinkronisasi aktif.</string>
+    <string name="sync_pair_pilih_perangkat">Satu HP bisa dipakai tanpa server. Untuk HP kedua, aktifkan server di HP utama. Gunakan QR atau kode sekali pakai dalam 5 menit.</string>
     <string name="scan_manual_dijeda">Input manual — kamera dijeda</string>
     <string name="scan_dijeda">Scan dijeda</string>
     <string name="checkout_lihat_rincian">Rincian</string>
     <string name="checkout_tutup_rincian">Tutup rincian</string>
-    <string name="checkout_keypad">Tampilkan keypad</string>
-    <string name="checkout_tutup_keypad">Tutup keypad</string>
     <string name="hpp_simpan_ringkas">Simpan produk</string>
     <string name="hpp_laba_ringkas">Laba %1$s/porsi</string>
     <string name="hpp_data_produksi_ringkas">Produk &amp; hasil produksi</string>
@@ -1748,4 +1629,24 @@
     <string name="laporan_menu_ekspor">Bagikan laporan</string>
     <string name="laporan_menu_ekspor_info">Ekspor CSV atau ringkasan teks</string>
     <string name="hpp_subtotal_label">Subtotal bahan</string>
+    <string name="cepat_tambah">Simpan dan tambah 1</string>
+    <string name="cepat_barcode">Barcode</string>
+    <string name="cepat_masuk">Produk disimpan dan 1 masuk keranjang.</string>
+    <string name="promo_cari_produk">Cari nama atau barcode</string>
+    <string name="promo_tanpa_hasil">Produk tidak ditemukan</string>
+    <string name="hpp_ringkas_batch">%1$s ÷ %2$d porsi</string>
+    <string name="c2_bingkai">Bingkai foto &amp; Kelola</string>
+    <string name="c2_tanpa">Tanpa bingkai</string>
+    <string name="c2_natal">Natal</string>
+    <string name="c2_salju">Salju</string>
+    <string name="c2_api">Api</string>
+    <string name="c2_cari">Cari fitur</string>
+    <string name="c2_profil">Profil toko dan preferensi</string>
+    <string name="c2_csv">Impor CSV</string>
+    <string name="c2_tidak_ada">Fitur tidak ditemukan</string>
+    <string name="c2_meja_hasil">Tidak ada meja yang cocok.</string>
+    <string name="c2_meja_cari">Cari nama atau nomor meja</string>
+    <string name="c2_cari_struk">Cari nomor struk</string>
+    <string name="c2_tanggal">Tanggal</string>
+    <string name="c2_hasil_struk">%1$d hasil dalam 100 transaksi terakhir</string>
 </resources>

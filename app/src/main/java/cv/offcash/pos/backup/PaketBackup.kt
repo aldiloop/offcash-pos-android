@@ -33,7 +33,7 @@ object PaketBackup {
     const val PRINTER = "printer.posbak"
     const val MANIFEST = "manifest.json"
     const val UKURAN_MAKS = 512L * 1024 * 1024
-    private const val FOTO_MAKS = 64L * 1024 * 1024
+    internal const val FOTO_MAKS = 64L * 1024 * 1024
 
     class PaketRusakException(pesan: String) : Exception(pesan)
 
@@ -64,7 +64,11 @@ object PaketBackup {
                 hash[nama] = hex(md.digest())
             }
             entri(DATA) { tulisData(it) }
-            entri(FOTO) { out -> enkripsi(out, password, zipFoto(foto)) }
+            entri(FOTO) { out ->
+                val data = zipFoto(foto)
+                if (data.size > FOTO_MAKS) throw PaketRusakException("foto terlalu besar")
+                enkripsi(out, password, data)
+            }
             entri(PRINTER) { out -> enkripsi(out, password, printer?.let { jsonPrinter(it) }?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)) }
             zip.putNextEntry(ZipEntry(MANIFEST))
             val m = JsonRingkas().str("format", FORMAT).num("versi", VERSI.toLong()).str("versiApp", versiApp)
@@ -83,6 +87,7 @@ object PaketBackup {
      * entri sama. Melempar [PaketRusakException] bila tidak.
      */
     fun validasi(file: File) {
+        var total = 0L
         val dihitung = HashMap<String, String>()
         var manifest: Map<String, Any?>? = null
         ZipInputStream(file.inputStream().buffered()).use { zip ->
@@ -99,10 +104,12 @@ object PaketBackup {
                     while (true) {
                         val n = zip.read(buf)
                         if (n < 0) break
+                        total += n
+                        if (total > UKURAN_MAKS) throw PaketRusakException("paket terlalu besar")
                         md.update(buf, 0, n)
                     }
                     dihitung[e.name] = hex(md.digest())
-                }
+                } else throw PaketRusakException("entri tidak dikenal")
                 e = zip.nextEntry
             }
         }
@@ -207,16 +214,41 @@ object PaketBackup {
     fun bacaZipFoto(data: ByteArray): Map<String, ByteArray> {
         if (data.isEmpty()) return emptyMap()
         val hasil = LinkedHashMap<String, ByteArray>()
+        var sisa = FOTO_MAKS
         ZipInputStream(ByteArrayInputStream(data)).use { z ->
             var e = z.nextEntry
             while (e != null) {
                 val nama = namaAman(e.name)
                 // Hanya nama file sederhana (cegah path traversal "../").
-                if (nama.isNotEmpty() && !e.isDirectory && nama == e.name) hasil[nama] = bacaTerbatas(z, 8L * 1024 * 1024)
+                val isi = bacaTerbatas(z, minOf(8L * 1024 * 1024, sisa))
+                sisa -= isi.size
+                if (nama.isNotEmpty() && !e.isDirectory && nama == e.name && nama != "." && nama != "..") {
+                    if (hasil.size >= 10000 || hasil.put(nama, isi) != null) throw PaketRusakException("foto tidak valid")
+                }
                 e = z.nextEntry
             }
         }
         return hasil
+    }
+
+    /** File baru lengkap sebelum DB merujuknya. Tidak menimpa foto milik DB lama. */
+    internal fun pasangFoto(dir: File, foto: Map<String, ByteArray>, langkah: () -> Unit = {}) {
+        if (foto.isEmpty()) return
+        check(dir.isDirectory || dir.mkdirs())
+        for ((nama, isi) in foto) {
+            require(nama == namaAman(nama) && nama.endsWith(".jpg") && isi.isNotEmpty())
+            val tujuan = File(dir, nama)
+            if (tujuan.exists()) {
+                check(tujuan.length() == isi.size.toLong() && tujuan.readBytes().contentEquals(isi))
+                continue
+            }
+            val tmp = File.createTempFile("pulih-", ".tmp", dir)
+            try {
+                tmp.outputStream().use { it.write(isi); it.fd.sync() }
+                langkah()
+                check(!tujuan.exists() && tmp.renameTo(tujuan))
+            } finally { tmp.delete() }
+        }
     }
 
     fun jsonPrinter(p: PengaturanPrinter): String = JsonRingkas().str("nama", p.nama).str("alamat", p.alamat)

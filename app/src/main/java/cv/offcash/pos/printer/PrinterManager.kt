@@ -58,6 +58,16 @@ class PengaturanPrinterStore(private val ds: DataStore<Preferences>) {
 
     suspend fun ambil(): PengaturanPrinter = pengaturan.first()
 
+    internal suspend fun pulihkan(p: PengaturanPrinter) = ds.edit {
+        if (p.nama != null) it[NAMA] = p.nama else it.remove(NAMA)
+        if (p.alamat != null) it[ALAMAT] = p.alamat else it.remove(ALAMAT)
+        it[KOLOM] = p.kolom
+        it[POTONG] = p.potong
+        it[OTOMATIS] = p.cetakOtomatis
+        it[QR_RASTER] = p.qrRaster
+        it[QR_STRUK] = p.qrNomorStruk
+    }
+
     suspend fun pilihPrinter(nama: String?, alamat: String) = ds.edit {
         if (nama != null) it[NAMA] = nama else it.remove(NAMA)
         it[ALAMAT] = alamat

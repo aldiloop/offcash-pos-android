@@ -8,7 +8,6 @@ import cv.offcash.pos.data.AksiAudit
 import cv.offcash.pos.data.AppDatabase
 import cv.offcash.pos.data.AuditLog
 import cv.offcash.pos.data.ModeUsaha
-import cv.offcash.pos.data.SettingsStore
 import cv.offcash.pos.data.crypto.DatabaseKeyProvider
 import cv.offcash.pos.data.crypto.DatabaseManager
 import cv.offcash.pos.util.Jam
@@ -40,7 +39,6 @@ class BackupRestorer(
     private val databaseManager: DatabaseManager,
     private val keyProvider: DatabaseKeyProvider,
     private val kredensial: KredensialStore,
-    private val settings: SettingsStore,
     private val jam: Jam = Jam.SISTEM,
 ) {
     sealed interface HasilSiapkan {
@@ -72,6 +70,7 @@ class BackupRestorer(
         internal val idPenggunaBackup: Set<String>,
         internal val outletAktifId: String,
         internal val modeOutletAktif: String,
+        internal val tambahan: PaketBackup.Tambahan? = null,
     )
 
     private val mutex = Mutex()
@@ -89,6 +88,7 @@ class BackupRestorer(
         password: CharArray,
         namaFile: String?,
         ownerDrive: String? = null,
+        tambahan: PaketBackup.Tambahan? = null,
         progres: (Float) -> Unit = {},
     ): HasilSiapkan = mutex.withLock {
         withContext(Dispatchers.IO) {
@@ -107,7 +107,7 @@ class BackupRestorer(
             }
             var berhasil = false
             try {
-                val hasil = muatKeSementara(bukaInput, ukuran, password, namaFile, kunci, modeTerkunci, ownerDrive, progres)
+                val hasil = muatKeSementara(bukaInput, ukuran, password, namaFile, kunci, modeTerkunci, ownerDrive, tambahan, progres)
                 terakhir = (hasil as? HasilSiapkan.Siap)?.pratinjau
                 berhasil = hasil is HasilSiapkan.Siap
                 hasil
@@ -135,6 +135,7 @@ class BackupRestorer(
         kunci: ByteArray,
         modeTerkunci: Boolean,
         ownerDrive: String?,
+        tambahan: PaketBackup.Tambahan?,
         progres: (Float) -> Unit,
     ): HasilSiapkan {
         val (helper, passphrase) = bukaHelperSementara(kunci)
@@ -161,6 +162,28 @@ class BackupRestorer(
             sdb.version = manifest.versiSkema
             validasiDbSementara(sdb, manifest, penerima, modeTerkunci)
 
+            // Ubah referensi hanya di salinan sementara. File baru dibuat sesudah konfirmasi.
+            val siap = tambahan?.let { paket ->
+                val salinan = linkedMapOf<String, ByteArray>()
+                val adaFoto = sdb.query("PRAGMA table_info(products)").use { c ->
+                    var ada = false
+                    while (c.moveToNext()) if (c.getString(1) == "fotoPath") ada = true
+                    ada
+                }
+                if (adaFoto) {
+                    val nama = mutableListOf<String>()
+                    sdb.query("SELECT DISTINCT fotoPath FROM products WHERE deletedAt IS NULL AND fotoPath IS NOT NULL").use {
+                        while (it.moveToNext()) nama.add(it.getString(0))
+                    }
+                    for (asal in nama) {
+                        val isi = checkNotNull(paket.foto[asal])
+                        val baru = java.util.UUID.randomUUID().toString() + ".jpg"
+                        sdb.execSQL("UPDATE products SET fotoPath=? WHERE fotoPath=?", arrayOf(baru, asal))
+                        salinan[baru] = isi
+                    }
+                }
+                paket.copy(foto = salinan)
+            }
             val ringkasanBackup = SkemaDb.ringkasan(sdb)
             val idPengguna = HashSet<String>()
             sdb.query("SELECT id FROM users").use { c -> while (c.moveToNext()) idPengguna.add(c.getString(0)) }
@@ -196,7 +219,7 @@ class BackupRestorer(
                     rahasia = rahasia,
                     idPenggunaBackup = idPengguna,
                     outletAktifId = outletId,
-                    modeOutletAktif = mode,
+                    modeOutletAktif = mode, tambahan = siap,
                 )
             )
         } finally {
@@ -262,6 +285,7 @@ class BackupRestorer(
             withContext(Dispatchers.IO) {
                 if (p !== terakhir || !fileSementara.isFile) return@withContext HasilTerapkan.Gagal
                 terakhir = null
+                p.tambahan?.let { PaketBackup.pasangFoto(File(context.filesDir, "foto_produk"), it.foto) }
                 val kunciBaru = p.kunciSementara
                 val hasil = if (kunciBaru != null) terapkanSaatTerkunci(p, kunciBaru) else terapkanNormal(p)
                 if (hasil == HasilTerapkan.Berhasil) setelahBerhasil(p, pelakuId, pelakuNama)
@@ -281,6 +305,7 @@ class BackupRestorer(
         }).filter { KredensialStore.bolehDibackup(it) }
         val nilai = kunciTerdampak.associateWith { p.rahasia[it] } + mapOf(
             DatabaseManager.META_RESTORE to metadata(p),
+            DatabaseManager.META_PRINTER to p.tambahan?.printer?.let(PaketBackup::jsonPrinter),
             cv.offcash.pos.sync.KonfigurasiSyncStore.KUNCI_TOKEN to null,
             DriveBackup.PEMILIK to null, DriveBackup.AKUN to null, DriveBackup.SANDI to null,
             DriveBackup.STATUS to null, DriveBackup.TERAKHIR to null,
@@ -294,9 +319,9 @@ class BackupRestorer(
     private suspend fun terapkanSaatTerkunci(p: Pratinjau, kunciBaru: ByteArray): HasilTerapkan {
         val akhiran = jam.sekarang().toString()
         val status = try {
-            databaseManager.gantiFile { fileDb ->
-                check(databaseManager.pindahkanFileTerkunci(akhiran)) { "gagal memindahkan file lama" }
-                databaseManager.resetPenyimpananAman(akhiran)
+            databaseManager.gantiTerkunci(
+                akhiran, metadata(p), p.tambahan?.printer?.let(PaketBackup::jsonPrinter),
+            ) { fileDb ->
                 keyProvider.pasangKunci(kunciBaru)
                 for ((k, v) in p.rahasia) kredensial.simpanMentah(k, v)
                 check(fileSementara.renameTo(fileDb)) { "gagal memasang file" }
@@ -327,8 +352,7 @@ class BackupRestorer(
     }
 
     private suspend fun setelahBerhasil(p: Pratinjau, pelakuId: String?, pelakuNama: String?) {
-        if (p.kunciSementara == null) databaseManager.selesaikanMetadata()
-        else settings.terapkanMetadata(metadata(p))
+        databaseManager.selesaikanMetadata()
         val db = databaseManager.database ?: return
         val t = jam.sekarang()
         val adaPelaku = pelakuId != null && pelakuId in p.idPenggunaBackup

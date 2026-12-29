@@ -91,7 +91,9 @@ class EncryptedPrefsSecureStore(private val context: Context) : SecureStore {
     override fun ada(kunci: String): Boolean = baca { prefs().contains(kunci) }
 
     override fun hapusSemua() {
-        baca { prefs().edit().clear().commit() }
+        // Jika disk penuh, jangan salah menganggapnya sebagai kegagalan membaca Keystore.
+        val tersimpan = baca { prefs().edit().clear().commit() }
+        check(tersimpan) { "Reset penyimpanan aman belum tersimpan" }
     }
 
     /**
@@ -105,19 +107,15 @@ class EncryptedPrefsSecureStore(private val context: Context) : SecureStore {
             prefsCache = null
             val dir = java.io.File(context.applicationInfo.dataDir, "shared_prefs")
             val file = java.io.File(dir, "$NAMA_FILE.xml")
-            if (file.exists()) {
-                try {
-                    file.copyTo(java.io.File(dir, "$NAMA_FILE-terkunci-$akhiran.bak"), overwrite = true)
-                } catch (diabaikan: java.io.IOException) {
-                }
-            }
-            context.getSharedPreferences(NAMA_FILE, Context.MODE_PRIVATE).edit().clear().commit()
-            try {
-                val ks = java.security.KeyStore.getInstance("AndroidKeyStore")
-                ks.load(null)
-                ks.deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
-            } catch (diabaikan: Exception) {
-            }
+            resetFileAman(
+                file, java.io.File(dir, "$NAMA_FILE-terkunci-$akhiran.bak"),
+                kosongkan = { context.getSharedPreferences(NAMA_FILE, Context.MODE_PRIVATE).edit().clear().commit() },
+                hapusKunci = {
+                    val ks = java.security.KeyStore.getInstance("AndroidKeyStore")
+                    ks.load(null)
+                    ks.deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
+                },
+            )
         }
     }
 
@@ -154,4 +152,24 @@ class InMemorySecureStore : SecureStore {
     @Synchronized override fun hapus(kunci: String) { data.remove(kunci) }
     @Synchronized override fun ada(kunci: String) = data.containsKey(kunci)
     @Synchronized override fun hapusSemua() = data.clear()
+}
+
+/** Jangan melepas kunci sebelum salinan dan pengosongan file berhasil. */
+internal fun resetFileAman(
+    sumber: java.io.File,
+    tujuan: java.io.File,
+    kosongkan: () -> Boolean,
+    hapusKunci: () -> Unit,
+) {
+    if (sumber.exists()) {
+        check(tujuan.createNewFile()) { "Arsip penyimpanan aman sudah ada" }
+        sumber.inputStream().use { input ->
+            tujuan.outputStream().use { output ->
+                input.copyTo(output)
+                output.fd.sync()
+            }
+        }
+    }
+    check(kosongkan()) { "Reset penyimpanan aman belum tersimpan" }
+    hapusKunci()
 }

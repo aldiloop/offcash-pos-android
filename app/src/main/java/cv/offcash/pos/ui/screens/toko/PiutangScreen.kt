@@ -191,7 +191,7 @@ fun PiutangScreen(onKembali: () -> Unit, vm: PiutangViewModel = viewModel(factor
                                     onSimpan = { jumlah, tunai, catatan -> vm.cicil(b.id, jumlah, tunai, catatan) },
                                 )
                                 if (b.sisaHutang > 0) {
-                                    OutlinedButton(onClick = { tagih(b) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { tagih(b) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.piutang_tagih_wa))
                                     }
                                 }

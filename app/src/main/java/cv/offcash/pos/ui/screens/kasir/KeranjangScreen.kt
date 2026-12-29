@@ -216,117 +216,15 @@ private fun IsiKeranjang(
                     )
                 }
             } else {
-                // Pemilih pelanggan (T19.1, R28-AC1): member dapat diskon, poin tercatat.
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // weight + ellipsis: nama panjang tidak mendorong tombol keluar layar.
-                    Text(
-                        stringResource(R.string.keranjang_pelanggan) + ": " +
-                            (pelangganAktif?.nama ?: "-"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedButton(onClick = { pilihPelanggan = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.keranjang_pelanggan), maxLines = 1)
-                    }
-                    if (pelangganAktif != null) {
-                        OutlinedButton(onClick = { vm.aturPelanggan(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.keranjang_pelanggan_lepas), maxLines = 1)
-                        }
-                    }
-                }
-                // Checklist Stitch Keranjang: Voucher (T20.4) dan Tukar poin (T19.3).
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val kode = kodeVoucher
-                    OutlinedButton(
-                        onClick = { if (kode == null) dialogVoucher = true else vm.lepasVoucher() },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    ) {
-                        Text(
-                            if (kode == null) stringResource(R.string.keranjang_voucher)
-                            else stringResource(R.string.keranjang_voucher_lepas, kode),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    val poinDitukar = order?.poinDitukar ?: 0L
-                    OutlinedButton(
-                        onClick = { dialogPoin = true },
-                        enabled = (pelangganAktif?.poin ?: 0L) > 0 || poinDitukar > 0,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    ) {
-                        Text(
-                            if (poinDitukar > 0) stringResource(R.string.keranjang_poin_ditukar, poinDitukar)
-                            else stringResource(R.string.keranjang_tukar_poin),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                LazyColumn(
-                    contentPadding = PaddingValues(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(item, key = { it.id }) { i ->
-                        BarisItem(
-                            i,
-                            // Hapus langsung tanpa dialog konfirmasi: tap sampah atau
-                            // kurang saat qty sudah 1 langsung menghapus baris.
-                            onKurang = { if (i.qty <= 1) vm.hapus(i) else vm.ubahQty(i, i.qty - 1) },
-                            onTambah = { vm.ubahQty(i, i.qty + 1) },
-                            onKetikQty = { ketikQty = i.id },
-                            onCatatan = { ubahCatatan = i.id },
-                            onHapus = { vm.hapus(i) },
-                        )
-                    }
-                }
-            }
-        }
-        val o = order
-        if (o != null && item.isNotEmpty()) {
-            // Panel ringkasan putih dengan bayangan lembut (Stitch "Elevation & Depth").
-            Surface(color = LocalWarnaPos.current.kartu, shadowElevation = 8.dp) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BarisRingkas(stringResource(R.string.keranjang_subtotal), RupiahFormatter.format(o.subtotal))
-                    BarisRingkas(stringResource(R.string.keranjang_total_diskon), RupiahFormatter.format(o.diskon))
-                    if (o.diskonVoucher > 0) {
-                        BarisRingkas(stringResource(R.string.potongan_voucher), RupiahFormatter.format(o.diskonVoucher))
-                    }
-                    if (o.potonganPoin > 0) {
-                        BarisRingkas(stringResource(R.string.potongan_poin), RupiahFormatter.format(o.potonganPoin))
-                    }
-                    BarisBiaya(o)
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.keranjang_total),
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            RupiahFormatter.format(o.total),
-                            style = GayaUang.totalBesar,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    Button(onClick = onBayar, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                        Text(stringResource(R.string.keranjang_bayar), maxLines = 1)
-                        Spacer(Modifier.size(8.dp))
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
-                    }
-                    OutlinedButton(
-                        onClick = { dialogTahan = true },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.keranjang_tahan), maxLines = 1) }
-                }
+                KeranjangAktif(
+                    order, item, pelangganAktif, kodeVoucher, onBayar,
+                    tahan = { dialogTahan = true },
+                    pilihPelanggan = { pilihPelanggan = true }, lepasPelanggan = { vm.aturPelanggan(null) },
+                    voucher = { if (kodeVoucher == null) dialogVoucher = true else vm.lepasVoucher() },
+                    poin = { dialogPoin = true }, hapus = { vm.hapus(it) },
+                    ubahQty = { i, qty -> vm.ubahQty(i, qty) },
+                    ketikQty = { ketikQty = it }, ubahCatatan = { ubahCatatan = it },
+                )
             }
         }
     }
@@ -471,7 +369,7 @@ private fun BarisItem(
     onHapus: () -> Unit,
 ) {
     KartuPos(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Text(i.namaSnapshot, style = MaterialTheme.typography.titleMedium)
@@ -703,5 +601,138 @@ fun SheetKeranjang(onTutup: () -> Unit, onBayar: () -> Unit, onDitahan: () -> Un
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onTutup, sheetState = state) {
         PanelKeranjang(onBayar = onBayar, onDitahan = onDitahan,
             modifier = Modifier.fillMaxWidth().fillMaxHeight(.88f))
+    }
+}
+
+
+/** Hanya total dan aksi bayar menetap. Rincian dan aksi tambahan tetap bisa digulir. */
+@Composable
+internal fun KeranjangAktif(
+    order: cv.offcash.pos.data.Order?,
+    item: List<OrderItem>,
+    pelangganAktif: cv.offcash.pos.data.Customer?,
+    kodeVoucher: String?,
+    onBayar: () -> Unit,
+    tahan: () -> Unit,
+    pilihPelanggan: () -> Unit,
+    lepasPelanggan: () -> Unit,
+    voucher: () -> Unit,
+    poin: () -> Unit,
+    hapus: (OrderItem) -> Unit,
+    ubahQty: (OrderItem, Int) -> Unit,
+    ketikQty: (String) -> Unit,
+    ubahCatatan: (String) -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(item, key = { it.id }) { i ->
+                BarisItem(
+                    i,
+                    // Hapus langsung tanpa dialog konfirmasi: tap sampah atau
+                    // kurang saat qty sudah 1 langsung menghapus baris.
+                    onKurang = { if (i.qty <= 1) hapus(i) else ubahQty(i, i.qty - 1) },
+                    onTambah = { ubahQty(i, i.qty + 1) },
+                    onKetikQty = { ketikQty(i.id) },
+                    onCatatan = { ubahCatatan(i.id) },
+                    onHapus = { hapus(i) },
+                )
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    // Pemilih pelanggan (T19.1, R28-AC1): member dapat diskon, poin tercatat.
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        // weight + ellipsis: nama panjang tidak mendorong tombol keluar layar.
+                        Text(
+                            stringResource(R.string.keranjang_pelanggan) + ": " +
+                                (pelangganAktif?.nama ?: "-"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { pilihPelanggan() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.keranjang_pelanggan), maxLines = 1)
+                        }
+                        if (pelangganAktif != null) {
+                            OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { lepasPelanggan() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text(stringResource(R.string.keranjang_pelanggan_lepas), maxLines = 1)
+                            }
+                        }
+                    }
+                    // Checklist Stitch Keranjang: Voucher (T20.4) dan Tukar poin (T19.3).
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val kode = kodeVoucher
+                        OutlinedButton(
+                            shape = MaterialTheme.shapes.small,
+                            onClick = { voucher() },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                if (kode == null) stringResource(R.string.keranjang_voucher)
+                                else stringResource(R.string.keranjang_voucher_lepas, kode),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        val poinDitukar = order?.poinDitukar ?: 0L
+                        OutlinedButton(
+                            shape = MaterialTheme.shapes.small,
+                            onClick = { poin() },
+                            enabled = (pelangganAktif?.poin ?: 0L) > 0 || poinDitukar > 0,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                if (poinDitukar > 0) stringResource(R.string.keranjang_poin_ditukar, poinDitukar)
+                                else stringResource(R.string.keranjang_tukar_poin),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    val o = order
+                    if (o != null) {
+                        OutlinedButton(onClick = tahan, shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.keranjang_tahan))
+                        }
+                        BarisRingkas(stringResource(R.string.keranjang_subtotal), RupiahFormatter.format(o.subtotal))
+                        BarisRingkas(stringResource(R.string.keranjang_total_diskon), RupiahFormatter.format(o.diskon))
+                        if (o.diskonVoucher > 0) {
+                            BarisRingkas(stringResource(R.string.potongan_voucher), RupiahFormatter.format(o.diskonVoucher))
+                        }
+                        if (o.potonganPoin > 0) {
+                            BarisRingkas(stringResource(R.string.potongan_poin), RupiahFormatter.format(o.potonganPoin))
+                        }
+                        BarisBiaya(o)
+                    }
+                }
+            }
+        }
+        if (order != null) {
+            Surface(color = LocalWarnaPos.current.kartu) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.keranjang_total), style = MaterialTheme.typography.labelMedium)
+                        Text(RupiahFormatter.format(order.total), style = GayaUang.totalSedang)
+                    }
+                    Button(onClick = onBayar, shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                        Text(stringResource(R.string.keranjang_bayar))
+                    }
+                }
+            }
+        }
     }
 }

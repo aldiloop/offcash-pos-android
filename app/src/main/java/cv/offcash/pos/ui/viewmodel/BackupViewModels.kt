@@ -486,6 +486,7 @@ class PulihkanViewModel(private val container: AppContainer, private val app: Ap
                         password = pw,
                         namaFile = _state.value.namaFile,
                         ownerDrive = drive?.let { pemilikDrive(it) },
+                        tambahan = if (filePaket != null) tambahanPaket else null,
                         progres = { p -> _state.update { it.copy(progres = p) } },
                     )
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e }
@@ -522,7 +523,7 @@ class PulihkanViewModel(private val container: AppContainer, private val app: Ap
     /** Tahap 2: hanya bila [konfirmasi] persis `PULIHKAN` (R38-AC7). */
     fun terapkan(konfirmasi: String) {
         val p = pratinjau ?: return
-        if (konfirmasi != BackupRestorer.KONFIRMASI) return
+        if (konfirmasi != BackupRestorer.KONFIRMASI || _state.value.tahap != TahapPulihkan.KONFIRMASI) return
         _state.update { it.copy(tahap = TahapPulihkan.MENERAPKAN) }
         viewModelScope.launch {
             if (!bolehPulihkan()) {
@@ -551,7 +552,6 @@ class PulihkanViewModel(private val container: AppContainer, private val app: Ap
                     container.sessionManager.keluar()
                     container.perbaruiSync()
                     pratinjau = null
-                    tambahanPaket?.let { t -> runCatching { cv.offcash.pos.backup.PaketBackupAndroid.pasangTambahan(app, container, t) } }
                     tambahanPaket = null
                     cv.offcash.pos.backup.PaketBackupAndroid.hapusSementara(app)
                     // Keputusan Owner 1: backup bisa dari versi lama (HPP menu hanya bahan). Hitung ulang

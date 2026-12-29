@@ -76,10 +76,11 @@ class FormProdukResponsiveTest {
         simpan.assertIsNotEnabled()
         input[2].performTextReplacement("12500")
         input[3].performScrollTo().performTextReplacement("4")
-        simpan.assertIsDisplayed().assertIsEnabled()
+        val tambah = compose.onNodeWithText("Simpan dan tambah 1")
+        tambah.assertIsDisplayed().assertIsEnabled()
         compose.rekam("produk-cepat-barcode")
         assertTrue(hasil.isEmpty())
-        simpan.performClick()
+        tambah.performClick()
         compose.runOnIdle { assertEquals(listOf("Kopi", 12500L, 0L, 4, "8997225843067"), hasil.single()) }
     }
 }

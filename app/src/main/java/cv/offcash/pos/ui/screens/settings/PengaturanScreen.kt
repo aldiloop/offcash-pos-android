@@ -179,7 +179,7 @@ fun PengaturanScreen(
                 .batasLebarKonten()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Card 1: Tampilan
             KartuPos(modifier = Modifier.fillMaxWidth()) {
@@ -198,7 +198,6 @@ fun PengaturanScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Icon(Icons.Filled.DarkMode, contentDescription = null, tint = skema.onSurfaceVariant)
                             Text(stringResource(R.string.pengaturan_tema_gelap), style = MaterialTheme.typography.titleMedium)
                         }
                         Switch(checked = temaGelap, onCheckedChange = vm::setTemaGelap)
@@ -224,7 +223,7 @@ fun PengaturanScreen(
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 96.dp)
+                                .heightIn(min = 56.dp)
                                 .clickable(role = Role.RadioButton) { vm.mintaGantiMode(ModeUsaha.RETAIL) },
                             shape = RoundedCornerShape(12.dp),
                             color = if (ritelDipilih) skema.primaryContainer.copy(alpha = 0.35f) else LocalWarnaPos.current.kartu,
@@ -260,7 +259,7 @@ fun PengaturanScreen(
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 96.dp)
+                                .heightIn(min = 56.dp)
                                 .clickable(role = Role.RadioButton) { vm.mintaGantiMode(ModeUsaha.FNB) },
                             shape = RoundedCornerShape(12.dp),
                             color = if (fnbDipilih) skema.primaryContainer.copy(alpha = 0.35f) else LocalWarnaPos.current.kartu,
@@ -311,7 +310,7 @@ fun PengaturanScreen(
                         )
                         if (RoleGuard.boleh(peran, Permission.ATUR_PRINTER)) {
                             BarisPengaturan(
-                                ikon = Icons.Filled.Print,
+
                                 judul = stringResource(R.string.printer_judul),
                                 onKlik = onPrinter,
                             )
@@ -321,7 +320,7 @@ fun PengaturanScreen(
                         }
                         if (RoleGuard.boleh(peran, Permission.PENGATURAN_PEMBAYARAN)) {
                             BarisPengaturan(
-                                ikon = Icons.Filled.AccountBalanceWallet,
+
                                 judul = stringResource(R.string.pembayaran_judul),
                                 onKlik = onPembayaran,
                             )
@@ -376,7 +375,7 @@ fun PengaturanScreen(
                         Spacer(Modifier.height(8.dp))
                         HorizontalDivider(color = skema.outlineVariant.copy(alpha = 0.5f))
                         BarisPengaturan(
-                            ikon = Icons.Filled.Sync,
+
                             judul = stringResource(R.string.sync_judul),
                             onKlik = onSinkronisasi,
                             lencana = if (syncTerakhir != null) stringResource(R.string.sync_aktif_singkat) else null,
@@ -396,7 +395,7 @@ fun PengaturanScreen(
                     )
                     if (RoleGuard.boleh(peran, Permission.BACKUP_RESTORE)) {
                         BarisPengaturan(
-                            ikon = Icons.Filled.Backup,
+
                             judul = stringResource(R.string.backup_judul),
                             onKlik = onBackup,
                         )
@@ -404,32 +403,32 @@ fun PengaturanScreen(
                     }
                     if (RoleGuard.boleh(peran, Permission.KODE_PEMULIHAN)) {
                         BarisPengaturan(
-                            ikon = Icons.Filled.Lock,
+
                             judul = stringResource(R.string.keamanan_akun_judul),
                             onKlik = onKeamanan,
                         )
                         HorizontalDivider(color = skema.outlineVariant.copy(alpha = 0.5f))
                     }
                     if (peran == cv.offcash.pos.data.Peran.OWNER) BarisPengaturan(
-                        ikon = Icons.Filled.Key,
+
                         judul = androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.waktu_kunci_label, label(menit)),
                         onKlik = { pilihWaktu = true },
                     )
                     BarisPengaturan(
-                        ikon = Icons.Filled.Key,
+
                         judul = stringResource(R.string.ganti_pin_judul),
                         onKlik = onGantiPin,
                     )
                     HorizontalDivider(color = skema.outlineVariant.copy(alpha = 0.5f))
                     BarisPengaturan(
-                        ikon = Icons.AutoMirrored.Filled.HelpOutline,
+
                         judul = stringResource(R.string.bantuan_judul),
                         onKlik = onBantuan,
                     )
                     if (onAktivasi != null) {
                         HorizontalDivider(color = skema.outlineVariant.copy(alpha = 0.5f))
                         BarisPengaturan(
-                            ikon = Icons.Filled.Verified,
+
                             judul = stringResource(R.string.perpanjang_aktivasi_menu),
                             onKlik = onAktivasi,
                         )
@@ -507,7 +506,6 @@ fun PengaturanScreen(
 
 @Composable
 private fun BarisPengaturan(
-    ikon: ImageVector,
     judul: String,
     onKlik: () -> Unit,
     lencana: String? = null,
@@ -527,7 +525,6 @@ private fun BarisPengaturan(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f),
         ) {
-            Icon(ikon, contentDescription = null, tint = skema.primary, modifier = Modifier.size(22.dp))
             Text(judul, style = MaterialTheme.typography.titleMedium)
         }
         Row(

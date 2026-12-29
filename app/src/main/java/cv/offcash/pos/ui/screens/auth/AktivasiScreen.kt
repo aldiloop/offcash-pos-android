@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -152,232 +153,252 @@ fun AktivasiScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.Top,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = stringResource(if (perpanjang) R.string.perpanjang_aktivasi_menu else R.string.aktivasi_judul),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(if (perpanjang) R.string.aktivasi_perpanjang_penjelasan else R.string.aktivasi_penjelasan),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
-        if (perpanjang) {
-            paket?.let {
-                val label = when (it) {
-                    Aktivasi.Paket.WARISAN_V2 -> R.string.paket_lama
-                    Aktivasi.Paket.STANDARD -> R.string.paket_standard
-                    Aktivasi.Paket.PREMIUM -> R.string.paket_premium
-                }
-                Text(stringResource(R.string.paket_aktif, stringResource(label)))
-            }
-            statusMasa?.let { teksStatusMasa(it) }?.let { teks ->
-                Spacer(Modifier.height(16.dp))
-                val bermasalah = statusMasa is Aktivasi.StatusMasa.Habis ||
-                    statusMasa is Aktivasi.StatusMasa.JamMundur ||
-                    statusMasa is Aktivasi.StatusMasa.Tenggang
-                KartuInfo(teks, galat = bermasalah)
-            }
-            diterima?.let { isi ->
-                Spacer(Modifier.height(12.dp))
-                KartuInfo(
-                    isi.berlakuSampaiHari?.let {
-                        stringResource(R.string.aktivasi_perpanjang_berhasil_sampai, tanggalHari(it))
-                    } ?: stringResource(R.string.aktivasi_perpanjang_berhasil_selamanya),
-                )
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+            Text(
+                text = stringResource(if (perpanjang) R.string.perpanjang_aktivasi_menu else R.string.aktivasi_judul),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Start,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(if (perpanjang) R.string.aktivasi_perpanjang_penjelasan else R.string.aktivasi_penjelasan),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Start,
+            )
+            if (vm.mendukungPaket && bisaAktivasi) {
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = onSelesai, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.selesai))
-                }
-            }
-        }
-        if (!vm.kunciTersedia) {
-            Spacer(Modifier.height(16.dp))
-            KartuInfo(stringResource(R.string.aktivasi_kunci_belum_ada), galat = true)
-        }
-        Spacer(Modifier.height(16.dp))
-        KartuPos(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(R.string.aktivasi_device_id),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = vm.deviceId.ifBlank { "-" },
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = {
-                        clipboard.setText(AnnotatedString(vm.deviceId))
-                        disalin = true
-                    },
-                    enabled = vm.deviceId.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Text(
-                        stringResource(
-                            if (disalin) R.string.aktivasi_disalin else R.string.aktivasi_salin_id,
-                        ),
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-
-        // Cara cepat mengisi kode: tempel, pindai QR, atau gambar QR.
-        OutlinedButton(
-            onClick = {
-                val teks = clipboard.getText()?.text.orEmpty()
-                if (teks.isBlank()) {
-                    pesanInput = R.string.aktivasi_clipboard_kosong
-                } else {
-                    pakaiKode(teks)
-                }
-            },
-            enabled = inputAktif,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.aktivasi_tempel))
-        }
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = ::bukaKamera,
-            enabled = inputAktif && statusKamera != StatusKamera.TERBUKA,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.aktivasi_pindai_qr))
-        }
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = {
-                pesanInput = null
-                pilihGambarQr.launch("image/*")
-            },
-            enabled = inputAktif,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.aktivasi_pilih_gambar_qr))
-        }
-
-        when (statusKamera) {
-            StatusKamera.TERBUKA -> {
-                Spacer(Modifier.height(12.dp))
-                // Hanya kode aktivasi pertama yang terbaca dipakai; kamera langsung ditutup.
-                // Barcode lain (misalnya barcode produk) diabaikan dan kamera tetap terbuka.
-                var sudahTerbaca by remember { mutableStateOf(false) }
-                Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-                    BarcodeScanner(
-                        qr = true,
-                        onKode = { teks ->
-                            if (sudahTerbaca) return@BarcodeScanner
-                            if (!Aktivasi.miripKode(teks)) {
-                                pesanInput = R.string.aktivasi_qr_bukan_kode
-                            } else {
-                                sudahTerbaca = true
-                                statusKamera = StatusKamera.TERTUTUP
-                                pakaiKode(teks)
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = {
-                        statusKamera = StatusKamera.TERTUTUP
-                        pesanInput = null
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.aktivasi_tutup_kamera))
-                }
-            }
-            StatusKamera.PERLU_RASIONAL -> {
-                Spacer(Modifier.height(12.dp))
-                KartuInfo(stringResource(R.string.aktivasi_rasional_kamera))
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = { izinKamera.launch(Manifest.permission.CAMERA) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.aktivasi_izinkan_kamera))
-                }
-            }
-            StatusKamera.DITOLAK -> {
-                Spacer(Modifier.height(12.dp))
-                KartuInfo(stringResource(R.string.aktivasi_izin_kamera_ditolak), galat = true)
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = {
-                        val i = Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", context.packageName, null),
+                KartuPos(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            stringResource(R.string.paket_harga_bulanan),
+                            style = MaterialTheme.typography.titleSmall,
+                            textAlign = TextAlign.Start,
                         )
-                        runCatching { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.scan_buka_pengaturan))
+                        if (!perpanjang) Text(
+                            stringResource(R.string.paket_uji_coba),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Start,
+                        )
+                    }
                 }
             }
-            StatusKamera.TIDAK_ADA -> {
-                Spacer(Modifier.height(12.dp))
-                KartuInfo(stringResource(R.string.aktivasi_tidak_ada_kamera), galat = true)
+            if (perpanjang) {
+                paket?.let {
+                    val label = when (it) {
+                        Aktivasi.Paket.WARISAN_V2 -> R.string.paket_lama
+                        Aktivasi.Paket.STANDARD -> R.string.paket_standard
+                        Aktivasi.Paket.PREMIUM -> R.string.paket_premium
+                    }
+                    Text(stringResource(R.string.paket_aktif, stringResource(label)))
+                }
+                statusMasa?.let { teksStatusMasa(it) }?.let { teks ->
+                    Spacer(Modifier.height(10.dp))
+                    val bermasalah = statusMasa is Aktivasi.StatusMasa.Habis ||
+                        statusMasa is Aktivasi.StatusMasa.JamMundur ||
+                        statusMasa is Aktivasi.StatusMasa.Tenggang
+                    KartuInfo(teks, galat = bermasalah)
+                }
+                diterima?.let { isi ->
+                    Spacer(Modifier.height(12.dp))
+                    KartuInfo(
+                        isi.berlakuSampaiHari?.let {
+                            stringResource(R.string.aktivasi_perpanjang_berhasil_sampai, tanggalHari(it))
+                        } ?: stringResource(R.string.aktivasi_perpanjang_berhasil_selamanya),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(shape = MaterialTheme.shapes.small, onClick = onSelesai, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.selesai))
+                    }
+                }
             }
-            StatusKamera.TERTUTUP -> Unit
-        }
+            if (!vm.kunciTersedia) {
+                Spacer(Modifier.height(10.dp))
+                KartuInfo(stringResource(R.string.aktivasi_kunci_belum_ada), galat = true)
+            }
+            Spacer(Modifier.height(10.dp))
+            KartuPos(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(R.string.aktivasi_device_id),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = vm.deviceId.ifBlank { "-" },
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(vm.deviceId))
+                            disalin = true
+                        },
+                        enabled = vm.deviceId.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (disalin) R.string.aktivasi_disalin else R.string.aktivasi_salin_id,
+                            ),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
 
-        pesanInput?.let {
-            Spacer(Modifier.height(12.dp))
-            KartuInfo(stringResource(it), galat = true)
-        }
+            // Cara cepat mengisi kode: tempel, pindai QR, atau gambar QR.
+            OutlinedButton(
+                onClick = {
+                    val teks = clipboard.getText()?.text.orEmpty()
+                    if (teks.isBlank()) {
+                        pesanInput = R.string.aktivasi_clipboard_kosong
+                    } else {
+                        pakaiKode(teks)
+                    }
+                },
+                enabled = inputAktif,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.aktivasi_tempel))
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = ::bukaKamera,
+                enabled = inputAktif && statusKamera != StatusKamera.TERBUKA,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.aktivasi_pindai_qr))
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = {
+                    pesanInput = null
+                    pilihGambarQr.launch("image/*")
+                },
+                enabled = inputAktif,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.aktivasi_pilih_gambar_qr))
+            }
 
-        Spacer(Modifier.height(16.dp))
-        val pesanGalat = hasil?.let { pesanHasil(it, statusMasa) }
-        OutlinedTextField(
-            value = kode,
-            onValueChange = {
-                pesanInput = null
-                vm.ubahKode(it)
-            },
-            enabled = bisaAktivasi && !memproses,
-            label = { Text(stringResource(R.string.aktivasi_kode)) },
-            placeholder = { Text(stringResource(R.string.aktivasi_kode_contoh)) },
-            singleLine = false,
-            minLines = 3,
-            maxLines = 6,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
-            isError = pesanGalat != null,
-            supportingText = pesanGalat?.let { teks -> { Text(teks) } },
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Characters,
-                keyboardType = KeyboardType.Text,
-                autoCorrect = false,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(16.dp))
+            when (statusKamera) {
+                StatusKamera.TERBUKA -> {
+                    Spacer(Modifier.height(12.dp))
+                    // Hanya kode aktivasi pertama yang terbaca dipakai; kamera langsung ditutup.
+                    // Barcode lain (misalnya barcode produk) diabaikan dan kamera tetap terbuka.
+                    var sudahTerbaca by remember { mutableStateOf(false) }
+                    Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                        BarcodeScanner(
+                            qr = true,
+                            onKode = { teks ->
+                                if (sudahTerbaca) return@BarcodeScanner
+                                if (!Aktivasi.miripKode(teks)) {
+                                    pesanInput = R.string.aktivasi_qr_bukan_kode
+                                } else {
+                                    sudahTerbaca = true
+                                    statusKamera = StatusKamera.TERTUTUP
+                                    pakaiKode(teks)
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            statusKamera = StatusKamera.TERTUTUP
+                            pesanInput = null
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.aktivasi_tutup_kamera))
+                    }
+                }
+                StatusKamera.PERLU_RASIONAL -> {
+                    Spacer(Modifier.height(12.dp))
+                    KartuInfo(stringResource(R.string.aktivasi_rasional_kamera))
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = { izinKamera.launch(Manifest.permission.CAMERA) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.aktivasi_izinkan_kamera))
+                    }
+                }
+                StatusKamera.DITOLAK -> {
+                    Spacer(Modifier.height(12.dp))
+                    KartuInfo(stringResource(R.string.aktivasi_izin_kamera_ditolak), galat = true)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            val i = Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null),
+                            )
+                            runCatching { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.scan_buka_pengaturan))
+                    }
+                }
+                StatusKamera.TIDAK_ADA -> {
+                    Spacer(Modifier.height(12.dp))
+                    KartuInfo(stringResource(R.string.aktivasi_tidak_ada_kamera), galat = true)
+                }
+                StatusKamera.TERTUTUP -> Unit
+            }
+
+            pesanInput?.let {
+                Spacer(Modifier.height(12.dp))
+                KartuInfo(stringResource(it), galat = true)
+            }
+
+            Spacer(Modifier.height(10.dp))
+            val pesanGalat = hasil?.let { pesanHasil(it, statusMasa) }
+            OutlinedTextField(
+                value = kode,
+                onValueChange = {
+                    pesanInput = null
+                    vm.ubahKode(it)
+                },
+                enabled = bisaAktivasi && !memproses,
+                label = { Text(stringResource(R.string.aktivasi_kode)) },
+                placeholder = { Text(stringResource(R.string.aktivasi_kode_contoh)) },
+                singleLine = false,
+                minLines = 3,
+                maxLines = 6,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                isError = pesanGalat != null,
+                supportingText = pesanGalat?.let { teks -> { Text(teks) } },
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    keyboardType = KeyboardType.Text,
+                    autoCorrect = false,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.aktivasi_bantuan),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Start,
+            )
+        }
         Button(
             onClick = {
                 pesanInput = null
                 vm.aktifkan(setelahBerhasil)
             },
             enabled = !memproses && !membacaGambar && bisaAktivasi && kode.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) {
             if (memproses) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -389,13 +410,6 @@ fun AktivasiScreen(
                 Text(stringResource(R.string.aktivasi_tombol))
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = stringResource(R.string.aktivasi_bantuan),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
         if (perpanjang) {
             Spacer(Modifier.height(12.dp))
             OutlinedButton(

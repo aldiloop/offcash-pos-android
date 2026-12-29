@@ -1,7 +1,5 @@
 package cv.offcash.pos.ui.viewmodel
 
-import android.app.Application
-import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cv.offcash.pos.AppContainer
@@ -34,13 +32,10 @@ import kotlinx.coroutines.withContext
  */
 class AktivasiViewModel(
     private val container: AppContainer,
-    app: Application,
 ) : ViewModel() {
 
     /** Device ID HP ini; "" bila tidak bisa dibaca (aktivasi tidak bisa jalan). */
-    val deviceId: String = runCatching {
-        Settings.Secure.getString(app.contentResolver, Settings.Secure.ANDROID_ID) ?: ""
-    }.getOrDefault("")
+    val deviceId: String = container.settingsStore.idPerangkatAktivasi
 
     /** false bila APK ini belum berisi kunci publik aktivasi (aktivasi pasti gagal). */
     val kunciTersedia: Boolean = Aktivasi.bacaKunciPublik(BuildConfig.AKTIVASI_KUNCI_PUBLIK) != null
@@ -60,6 +55,7 @@ class AktivasiViewModel(
     val diterima: StateFlow<Aktivasi.IsiKode?> = _diterima.asStateFlow()
 
     /** Status masa berlaku saat ini (null = belum dihitung). */
+    val mendukungPaket = container.settingsStore.mendukungPaket
     val paket = container.settingsStore.paket
     val statusMasa: StateFlow<Aktivasi.StatusMasa?> = container.penjagaAktivasi.status
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -119,6 +115,6 @@ class AktivasiViewModel(
     companion object {
         private const val BATAS_PANJANG_INPUT = 400
 
-        val Factory = pabrikVmApp { container, app -> AktivasiViewModel(container, app) }
+        val Factory = pabrikVm { AktivasiViewModel(it) }
     }
 }

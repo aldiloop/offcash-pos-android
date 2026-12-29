@@ -72,8 +72,8 @@ internal fun KotakIkonToko(modifier: Modifier = Modifier, ukuran: Dp = 40.dp) {
 @Composable
 internal fun KepalaTokoVc9(
     judul: String,
-    subjudul: String? = null,
     modifier: Modifier = Modifier,
+    subjudul: String? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -81,7 +81,6 @@ internal fun KepalaTokoVc9(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        KotakIkonToko()
         Column(Modifier.weight(1f)) {
             Text(
                 judul,
@@ -108,8 +107,8 @@ internal fun KepalaTokoVc9(
 internal fun KepalaKembaliVc9(
     judul: String,
     onKembali: () -> Unit,
-    subjudul: String? = null,
     modifier: Modifier = Modifier,
+    subjudul: String? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -202,7 +201,7 @@ internal fun PilKategoriVc9(
         color = if (terpilih) skema.primary else LocalWarnaPos.current.kartu,
         contentColor = if (terpilih) skema.onPrimary else skema.onSurface,
         border = if (terpilih) null else BorderStroke(1.dp, skema.outlineVariant),
-        modifier = modifier.heightIn(min = 40.dp),
+        modifier = modifier.heightIn(min = 48.dp),
     ) {
         Box(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)

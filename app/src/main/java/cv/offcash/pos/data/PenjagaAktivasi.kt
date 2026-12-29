@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.flowOf
  * pernah terlihat supaya jam yang dimundurkan bisa dikenali.
  *
  * Flavor demo selalu [Aktivasi.StatusMasa.TidakPerlu] dan penjualan selalu boleh.
- * Device ID yang berbeda tetap ditangani StartupViewModel (layar aktivasi), bukan di sini.
+ * Identitas perangkat dan kode harus sah sebelum masa berlaku dapat ditampilkan.
  */
 class PenjagaAktivasi(
     private val settings: SettingsStore,
@@ -36,6 +36,7 @@ class PenjagaAktivasi(
             flowOf(Aktivasi.StatusMasa.TidakPerlu)
         } else {
             combine(settings.dataMasaAktivasi, detak()) { data, _ -> hitung(data, jam.sekarang()) }
+                .flowOn(kotlinx.coroutines.Dispatchers.Default)
         }
 
     val premium: Flow<Boolean> = if (isDemo) flowOf(true) else
@@ -88,7 +89,8 @@ class PenjagaAktivasi(
         putuskanKode(settings.dataMasaAktivasi.first(), sudahAktif, isi, jam.sekarang(), zona())
 
     private fun hitung(data: SettingsStore.DataMasaAktivasi, sekarangMs: Long): Aktivasi.StatusMasa =
-        hitungStatus(isDemo, data, sekarangMs, zona())
+        if (!isDemo && settings.identitas(data) == null) Aktivasi.StatusMasa.BelumAktif
+        else hitungStatus(isDemo, data, sekarangMs, zona())
 
     companion object {
         /**
@@ -119,17 +121,13 @@ class PenjagaAktivasi(
         fun hariIni(sekarangMs: Long, zona: ZoneId): Long =
             Instant.ofEpochMilli(sekarangMs).atZone(zona).toLocalDate().toEpochDay()
 
-        /**
-         * Fungsi murni (bisa diuji di JVM). HP yang belum aktif atau aktif tanpa data masa
-         * berlaku (versi lama) dianggap SELAMANYA di sini; HP yang belum aktif sudah
-         * diarahkan ke layar aktivasi oleh StartupViewModel.
-         */
+        /** Hitung masa setelah pemeriksaan identitas, termasuk pelanggan lama tanpa tanggal. */
         fun hitungStatus(
             isDemo: Boolean,
             data: SettingsStore.DataMasaAktivasi,
             sekarangMs: Long,
             zona: ZoneId,
-        ): Aktivasi.StatusMasa = Aktivasi.statusMasa(
+        ): Aktivasi.StatusMasa = if (!isDemo && !data.selesai) Aktivasi.StatusMasa.BelumAktif else Aktivasi.statusMasa(
             isDemo = isDemo,
             berlakuSampaiHari = if (data.selesai) data.berlakuSampaiHari else null,
             terbitHari = data.terbitHari,

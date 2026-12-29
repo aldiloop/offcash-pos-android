@@ -92,7 +92,7 @@ fun MejaKelolaScreen(
         },
         // Stitch terbaru Kelola meja: satu tombol utama "Tambah Meja" sticky di bawah.
         bottomBar = {
-            Surface(color = LocalWarnaPos.current.kartu, shadowElevation = 8.dp) {
+            Surface(color = LocalWarnaPos.current.kartu, shadowElevation = 0.dp) {
                 Button(
                     onClick = { tampilTambah = true },
                     modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 56.dp),
@@ -105,12 +105,21 @@ fun MejaKelolaScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
+        val cari = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+        val hasil = meja.filter { it.nama.contains(cari.value.trim(), true) || it.nomor.toString().contains(cari.value.trim()) }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(meja, key = { it.id }) { m ->
+            item {
+                androidx.compose.material3.OutlinedTextField(
+                    value = cari.value, onValueChange = { cari.value = it }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.c2_meja_cari)) },
+                )
+            }
+            if (hasil.isEmpty() && meja.isNotEmpty()) item { Text(stringResource(R.string.c2_meja_hasil)) }
+            items(hasil, key = { it.id }) { m ->
                 KartuPos(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(12.dp),

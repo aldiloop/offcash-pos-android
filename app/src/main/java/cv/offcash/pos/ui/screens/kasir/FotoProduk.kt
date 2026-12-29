@@ -1,5 +1,7 @@
 package cv.offcash.pos.ui.screens.kasir
 
+import cv.offcash.pos.ui.theme.BingkaiC2
+import cv.offcash.pos.ui.theme.AreaBingkai
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -70,11 +72,23 @@ object PenyimpanFoto {
     }
 }
 
-/** Gambar foto produk; tidak menggambar apa pun bila tidak ada/gagal dibaca. */
+/** Ubah kunci saat foto diganti supaya frame sebelumnya tidak sempat terlihat. */
 @Composable
-fun FotoProduk(nama: String?, modifier: Modifier = Modifier) {
-    if (nama == null) return
+fun FotoProduk(
+    nama: String?,
+    modifier: Modifier = Modifier,
+    bingkai: Boolean = false,
+    cadangan: @Composable () -> Unit = {},
+) {
+    if (nama.isNullOrBlank()) return cadangan()
     val context = LocalContext.current
-    val gambar by produceState<ImageBitmap?>(initialValue = null, nama) { value = PenyimpanFoto.muat(context, nama) }
-    gambar?.let { Image(bitmap = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier) }
+    androidx.compose.runtime.key(nama) {
+        val gambar by produceState<ImageBitmap?>(initialValue = null) { value = PenyimpanFoto.muat(context, nama) }
+        val foto = gambar
+        if (foto == null) cadangan()
+        else androidx.compose.foundation.layout.Box(modifier) {
+            Image(bitmap = foto, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            if (bingkai) BingkaiC2(AreaBingkai.FOTO)
+        }
+    }
 }

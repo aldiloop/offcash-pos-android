@@ -280,11 +280,11 @@ private fun KartuTinjau(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     // "Lanjutkan" hanya untuk penjualan yang belum selesai (bukan pembayaran ganda).
                     if (order.alasanTinjauBayar != AlasanTinjauBayar.PEMBAYARAN_GANDA) {
-                        Button(onClick = onLanjut, enabled = !sibuk, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Button(shape = MaterialTheme.shapes.small, onClick = onLanjut, enabled = !sibuk, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.tinjau_bayar_lanjutkan))
                         }
                     }
-                    OutlinedButton(onClick = onKembali, enabled = !sibuk, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onKembali, enabled = !sibuk, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.tinjau_bayar_kembalikan))
                     }
                 }

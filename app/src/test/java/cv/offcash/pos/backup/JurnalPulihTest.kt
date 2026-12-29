@@ -10,7 +10,7 @@ class JurnalPulihTest {
 
     @Test fun matiSaatPasangDanRollback() {
         val lama = mapOf("pin" to "A", "drive" to "akun", "izin" to "lama", "status" to "ok")
-        val perubahan = mapOf("pin" to "B", "kode" to "C", "metadata" to "123|RETAIL|T",
+        val perubahan = mapOf("pin" to "B", "kode" to "C", "metadata" to "123|RETAIL|T", "printer" to "profil",
             "drive" to null, "izin" to null, "status" to null, "terakhir" to null)
         val akhir = 11 + perubahan.size
         for (putus in 1..akhir) for (ulang in 1..(perubahan.size + 6)) {

@@ -22,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import cv.offcash.pos.R
 import cv.offcash.pos.data.PaletTema
+import cv.offcash.pos.data.Bingkai
+import cv.offcash.pos.data.paletC2
 import cv.offcash.pos.data.PilihanTema
 
 @Composable
@@ -51,10 +53,12 @@ private fun DialogTema(aktif: PilihanTema, onTutup: () -> Unit, onSimpan: (Pilih
     var palet by rememberSaveable { mutableStateOf(aktif.palet.name) }
     var primer by rememberSaveable { mutableStateOf("%06X".format(aktif.customUtama)) }
     var sekunder by rememberSaveable { mutableStateOf("%06X".format(aktif.customPendukung)) }
+    var bingkai by rememberSaveable { mutableStateOf(aktif.bingkai) }
     val pilihan = PilihanTema(
         PaletTema.entries.firstOrNull { it.name == palet } ?: PaletTema.ASLI,
         PilihanTema.parseHex(primer) ?: aktif.customUtama,
         PilihanTema.parseHex(sekunder) ?: aktif.customPendukung,
+        bingkai,
     )
     val premium = LocalPremium.current
     val valid = pilihan.palet != PaletTema.CUSTOM ||
@@ -77,7 +81,7 @@ private fun DialogTema(aktif: PilihanTema, onTutup: () -> Unit, onSimpan: (Pilih
                                         Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
                                             color = LocalWarnaPos.current.kartu) {
                                             Column(Modifier.padding(10.dp)) {
-                                                Text(stringResource(R.string.tema_produk_contoh))
+                                                Text(stringResource(R.string.tema_produk_contoh), color = MaterialTheme.colorScheme.onSurface)
                                                 Text(harga, color = MaterialTheme.colorScheme.primary,
                                                     style = MaterialTheme.typography.titleMedium)
                                             }
@@ -86,7 +90,7 @@ private fun DialogTema(aktif: PilihanTema, onTutup: () -> Unit, onSimpan: (Pilih
                                 }
                             }
                         }
-                        PaletTema.entries.filter { premium || it != PaletTema.CUSTOM }.chunked(2).forEach { baris ->
+                        (if (premium) paletC2 + PaletTema.CUSTOM else paletC2).chunked(2).forEach { baris ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 baris.forEach { p ->
                                     val terpilih = pilihan.palet == p
@@ -99,7 +103,7 @@ private fun DialogTema(aktif: PilihanTema, onTutup: () -> Unit, onSimpan: (Pilih
                                         .clickable { palet = p.name }.padding(12.dp),
                                         verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            listOf(warna.utama, warna.pendukung).forEach {
+                                            listOf(warna.utama, warna.pendukung).distinct().forEach {
                                                 Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0xFF000000L or it.toLong())))
                                             }
                                             if (terpilih) Icon(Icons.Filled.Check, stringResource(R.string.tema_terpilih),
@@ -107,6 +111,21 @@ private fun DialogTema(aktif: PilihanTema, onTutup: () -> Unit, onSimpan: (Pilih
                                         }
                                         Text(p.label, style = MaterialTheme.typography.labelLarge)
                                     }
+                                }
+                            }
+                        }
+                        Text(stringResource(R.string.c2_bingkai), style = MaterialTheme.typography.titleMedium)
+                        Bingkai.entries.chunked(2).forEach { pasangan ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                pasangan.forEach { opsi ->
+                                    FilterChip(selected = opsi == bingkai, onClick = { bingkai = opsi },
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                        label = { Text(stringResource(when (opsi) {
+                                            Bingkai.TANPA -> R.string.c2_tanpa
+                                            Bingkai.NATAL -> R.string.c2_natal
+                                            Bingkai.SALJU -> R.string.c2_salju
+                                            Bingkai.API -> R.string.c2_api
+                                        })) })
                                 }
                             }
                         }

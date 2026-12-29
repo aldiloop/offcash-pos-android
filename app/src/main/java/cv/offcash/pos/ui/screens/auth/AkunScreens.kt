@@ -56,7 +56,7 @@ fun KerangkaLayar(judul: String, onKembali: () -> Unit, isi: @Composable () -> U
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(judul) },
+                title = { Text(judul, style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onKembali) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.kembali))
@@ -72,8 +72,8 @@ fun KerangkaLayar(judul: String, onKembali: () -> Unit, isi: @Composable () -> U
                 // Tablet (R50): isi form maks 720 dp di tengah, tidak melebar ke seluruh layar.
                 .batasLebarKonten()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) { isi() }
     }
@@ -89,7 +89,7 @@ private fun KerangkaLayarPin(judul: String, onKembali: () -> Unit, isi: @Composa
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(judul) },
+                title = { Text(judul, style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onKembali) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.kembali))
@@ -145,7 +145,7 @@ fun GantiPinScreen(
             PapanPin(
                 vm::tekan,
                 vm::hapus,
-                vm::bersihkan,
+                onBersihkan = vm::bersihkan,
                 aktif = !s.sedangProses,
                 modifier = Modifier.keypadPin(),
                 isiTinggi = true,
@@ -162,7 +162,7 @@ fun GantiPinScreen(
         Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TeksPesan(s.pesan)
-                Button(onClick = onSelesai, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Button(shape = MaterialTheme.shapes.small, onClick = onSelesai, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.selesai))
                 }
             }
@@ -216,7 +216,7 @@ fun LupaPinScreen(
                         Text(stringResource(R.string.pin_aturan_baru), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         IndikatorPin(s.panjangPin)
                         TeksPesan(s.pesan)
-                        PapanPin(vm::tekan, vm::hapus, vm::bersihkan, aktif = !s.sedangProses)
+                        PapanPin(vm::tekan, vm::hapus, onBersihkan = vm::bersihkan, aktif = !s.sedangProses)
                         Button(
                             onClick = vm::okPin,
                             enabled = !s.sedangProses && s.panjangPin >= 6,
@@ -267,10 +267,10 @@ fun KeamananAkunScreen(
         }
         Text(stringResource(R.string.keamanan_akun_kode_judul), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.keamanan_akun_kode_keterangan), style = MaterialTheme.typography.bodyMedium)
-        Button(onClick = vm::mulaiBuatUlang, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Button(shape = MaterialTheme.shapes.small, onClick = vm::mulaiBuatUlang, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.keamanan_akun_buat_ulang))
         }
-        OutlinedButton(onClick = onGantiPin, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onGantiPin, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.ganti_pin_judul))
         }
     }

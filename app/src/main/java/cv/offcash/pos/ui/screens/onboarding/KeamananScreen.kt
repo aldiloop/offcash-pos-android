@@ -55,7 +55,7 @@ fun KeamananScreen(
         bottomBar = {
             Button(
                 onClick = { vm.selesai(onLanjut) },
-                enabled = dimengerti && kodeDisimpan,
+                enabled = dimengerti && kodeDisimpan, shape = MaterialTheme.shapes.small,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
@@ -68,7 +68,7 @@ fun KeamananScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(

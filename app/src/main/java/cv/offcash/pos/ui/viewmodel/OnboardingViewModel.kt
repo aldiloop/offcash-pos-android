@@ -48,7 +48,7 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
     // Prod: langsung "Mulai kosong" (pakaiDemo = false) supaya langkah 3 bisa dilanjut
     // tanpa memilih; pilihan demo tidak pernah ditawarkan di prod.
     private val _state = MutableStateFlow(
-        OnboardingState(pakaiDemo = if (BuildConfig.IS_DEMO) null else false)
+        OnboardingState(mode = ModeUsaha.FNB, pakaiDemo = if (BuildConfig.IS_DEMO) null else false)
     )
     val state: StateFlow<OnboardingState> = _state.asStateFlow()
 

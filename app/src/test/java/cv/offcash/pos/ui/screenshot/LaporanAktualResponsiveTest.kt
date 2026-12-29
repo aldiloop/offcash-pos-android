@@ -33,7 +33,7 @@ class LaporanAktualResponsiveTest {
     @OptIn(ExperimentalMaterial3Api::class)
     private fun layar(scale:Float, sample:Boolean=false) {
         compose.setContent {
-            OffCashPosTheme {
+            OffCashPosTheme { cv.offcash.pos.ui.theme.RincianAsli {
                 val d=LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(d.density,scale)) {
                     var periode by remember { mutableStateOf(PeriodeLaporan.TUJUH_HARI) }
@@ -52,7 +52,7 @@ class LaporanAktualResponsiveTest {
                         }
                     }
                 }
-            }
+            } }
         }
     }
     @Test fun ringkasanDanKasTerlihatTanpaGulirDiHp() {

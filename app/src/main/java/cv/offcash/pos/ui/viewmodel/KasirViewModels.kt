@@ -475,6 +475,10 @@ data class InfoBatasKasbon(val totalAktif: Long, val kasbonBaru: Long, val batas
 internal fun kembalianBerbedaDariPratinjau(diterima: Long, sisaPratinjau: Long, kembalianAktual: Long): Long? =
     kembalianAktual.takeIf { it != maxOf(0L, diterima - sisaPratinjau) }
 
+/** Jangan gunakan ulang uang yang sudah tercatat untuk melunasi sisa lewat ketukan kedua. */
+internal fun CheckoutState.setelahPembayaranTercatat(sisa: Long, pembayaran: List<Payment>, pesan: Pesan? = null) =
+    copy(diterima = null, sedangProses = false, sisa = sisa, pembayaran = pembayaran, pesan = pesan)
+
 /** Kelipatan pembulatan ke atas untuk saran nominal cepat (F4). */
 private val KELIPATAN_SARAN = listOf(5_000L, 10_000L, 50_000L, 100_000L)
 
@@ -577,8 +581,7 @@ class CheckoutViewModel(
                 _metode.value = metode
                 _kasbon.value = false
                 _state.update {
-                    it.copy(
-                        sedangProses = false,
+                    it.setelahPembayaranTercatat(
                         sisa = repo.payment.sisaBayar(order.id),
                         pembayaran = repo.kasir.observePayment(order.id).first(),
                         pesan = Pesan(R.string.split_tunai_tercatat, RupiahFormatter.format(h.kembalian), galat = false),
@@ -737,8 +740,7 @@ class CheckoutViewModel(
                                     kembalianBerubah = kembalianBerbedaDariPratinjau(diterima, sisa, h.kembalian),
                                 )
                             } else {
-                                it.copy(
-                                    sedangProses = false,
+                                it.setelahPembayaranTercatat(
                                     sisa = repo.payment.sisaBayar(order.id),
                                     pembayaran = repo.kasir.observePayment(order.id).first(),
                                     pesan = Pesan(R.string.checkout_sebagian, RupiahFormatter.format(diterima), galat = false),
@@ -802,8 +804,7 @@ class CheckoutViewModel(
         sisa: Long,
         kembalianDipakai: Long = 0,
     ): CheckoutState =
-        s.copy(
-            sedangProses = false,
+        s.setelahPembayaranTercatat(
             sisa = repo.payment.sisaBayar(orderId),
             pembayaran = repo.kasir.observePayment(orderId).first(),
             pesan = if (kembalianDipakai > 0) {

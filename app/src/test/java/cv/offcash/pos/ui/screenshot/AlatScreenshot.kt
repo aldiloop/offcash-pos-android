@@ -28,12 +28,15 @@ const val QUALIFIER_HP = "w390dp-h844dp-port-mdpi"
 fun BingkaiTab(
     ruteAktif: Rute,
     gelap: Boolean = false,
+    pilihan: cv.offcash.pos.data.PilihanTema = cv.offcash.pos.data.PilihanTema(),
     isi: @Composable () -> Unit,
 ) {
-    OffCashPosTheme(gelap = gelap) {
+    OffCashPosTheme(gelap = gelap, pilihan = pilihan) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxWidth()) { isi() }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (ruteAktif == Rute.HITUNG_HPP) cv.offcash.pos.ui.theme.RincianAsli(isi) else isi()
+                }
                 BarNavigasiUtama(
                     ruteAktif = ruteAktif,
                     onKasir = {},

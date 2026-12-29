@@ -167,7 +167,13 @@ class PaymentUseCase(
         penyedia: cv.offcash.pos.data.PenyediaGateway,
     ): Payment? = port.transaksi {
         val order = port.ambilOrder(orderId) ?: return@transaksi null
-        if (order.status != StatusOrder.OPEN || order.perluTinjauBayar) return@transaksi null
+        if (order.status != StatusOrder.OPEN || order.deletedAt != null || order.perluTinjauBayar) return@transaksi null
+        if (jumlah <= 0 || jumlah > sisaBayar(orderId) || gatewayOrderId.isBlank() || qrPayload.isBlank()) return@transaksi null
+        val sebelumnya = port.ambilPayment(orderId).firstOrNull { it.gatewayOrderId == gatewayOrderId }
+        if (sebelumnya != null) return@transaksi sebelumnya.takeIf {
+            it.status == StatusBayar.PENDING && it.penyedia == penyedia && it.jumlah == jumlah &&
+                it.qrPayload == qrPayload && it.dibuatOleh == kasirId
+        }
         val t = jam.sekarang()
         val payment = Payment(
             id = idBaru(), outletId = order.outletId, orderId = order.id, metode = MetodeBayar.QRIS,
@@ -358,8 +364,12 @@ class PaymentUseCase(
         izinkanStokMinus: Boolean,
     ): HasilBayarSebagian {
         if (!checkout.penjualanBaruDiizinkan()) return HasilBayarSebagian.MasaAktivasiHabis
-        return bayarTunaiSebagianTerjaga(orderId, kasirId, jumlah, izinkanStokMinus)
+        return try {
+            bayarTunaiSebagianTerjaga(orderId, kasirId, jumlah, izinkanStokMinus)
+        } catch (e: BatalTunai) { e.hasil }
     }
+
+    private class BatalTunai(val hasil: HasilBayarSebagian) : RuntimeException()
 
     private suspend fun bayarTunaiSebagianTerjaga(
         orderId: String,
@@ -374,6 +384,7 @@ class PaymentUseCase(
         if (port.ambilItem(orderId).isEmpty()) return@transaksi HasilBayarSebagian.KeranjangKosong
         if (jumlah <= 0) return@transaksi HasilBayarSebagian.JumlahTidakValid
         val sisa = sisaBayar(orderId)
+        if (sisa <= 0) return@transaksi HasilBayarSebagian.JumlahTidakValid
         val efektif = minOf(jumlah, sisa)
         val kembalian = jumlah - efektif
         val t = jam.sekarang()
@@ -390,7 +401,10 @@ class PaymentUseCase(
         // kasir tidak menyerahkan kembalian yang ternyata dibutuhkan untuk sisa tagihan.
         val lunas = checkout.tandaiLunas(orderId, kasirId, izinkanStokMinus, tunaiPenutupId = bayar.id)
         val kembalianAkhir = port.ambilPayment(orderId).firstOrNull { it.id == bayar.id }?.kembalian ?: kembalian
-        petakanLunasTunai(lunas, kembalianAkhir)
+        val hasil = petakanLunasTunai(lunas, kembalianAkhir)
+        // Batalkan hanya pembayaran tunai penutup yang ditolak. Cicilan sebelumnya tetap ada.
+        if (hasil !is HasilBayarSebagian.Berhasil && hasil !is HasilBayarSebagian.TotalBerubah) throw BatalTunai(hasil)
+        hasil
     }
 
     private fun petakanLunasTunai(lunas: HasilCheckout, kembalian: Long): HasilBayarSebagian = when (lunas) {
@@ -438,7 +452,7 @@ class PaymentUseCase(
                 return@transaksi HasilManual.TidakDitemukan
             }
             if (port.ambilItem(orderId).isEmpty()) return@transaksi HasilManual.KeranjangKosong
-            if (jumlah <= 0) return@transaksi HasilManual.InputTidakLengkap
+            if (jumlah <= 0 || jumlah > sisaBayar(orderId)) return@transaksi HasilManual.InputTidakLengkap
             // Validasi form (V10): referensi ≥ 4 karakter, 4 digit angka, alasan dari daftar,
             // "Lainnya" wajib teks.
             val referensi = input.referensi.trim()

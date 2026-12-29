@@ -136,6 +136,7 @@ object Aktivasi {
     sealed class StatusMasa {
         /** Flavor demo: aktivasi tidak dipakai. */
         object TidakPerlu : StatusMasa()
+        object BelumAktif : StatusMasa()
 
         /** Kode selamanya, atau HP yang aktif sebelum ada masa berlaku. */
         object Selamanya : StatusMasa()
@@ -296,9 +297,9 @@ object Aktivasi {
         }
     }
 
-    /** Penjualan baru boleh dibuat? false hanya untuk [StatusMasa.Habis] dan [StatusMasa.JamMundur]. */
+    /** Penjualan baru boleh dibuat? Status belum aktif tidak memberi izin. */
     fun bolehPenjualan(status: StatusMasa): Boolean =
-        status !is StatusMasa.Habis && status !is StatusMasa.JamMundur
+        status !is StatusMasa.BelumAktif && status !is StatusMasa.Habis && status !is StatusMasa.JamMundur
 
     /**
      * Aturan menerima kode baru (aktivasi pertama atau perpanjangan). Dipanggil SETELAH

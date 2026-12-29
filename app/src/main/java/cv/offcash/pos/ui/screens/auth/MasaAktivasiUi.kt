@@ -36,6 +36,7 @@ fun tanggalHari(epochDay: Long): String = TanggalFormatter.tanggalPanjang(LocalD
 @Composable
 fun teksStatusMasa(status: Aktivasi.StatusMasa): String? = when (status) {
     Aktivasi.StatusMasa.TidakPerlu -> null
+    Aktivasi.StatusMasa.BelumAktif -> stringResource(R.string.masa_belum_aktif)
     Aktivasi.StatusMasa.Selamanya -> stringResource(R.string.masa_status_selamanya)
     is Aktivasi.StatusMasa.Aktif ->
         stringResource(R.string.masa_status_aktif, tanggalHari(status.berlakuSampaiHari), status.sisaHari.toInt())
@@ -116,6 +117,15 @@ fun BannerMasaAktivasi(
 /** Layar pengganti rute penjualan baru saat masa habis atau jam HP mundur. */
 @Composable
 fun LayarPenjualanDiblokir(status: Aktivasi.StatusMasa, onPerpanjang: () -> Unit) {
+    if (status is Aktivasi.StatusMasa.BelumAktif) {
+        LayarPesan(
+            judul = stringResource(R.string.aktivasi_judul),
+            pesan = stringResource(R.string.masa_belum_aktif),
+            teksTombol = stringResource(R.string.masa_masukkan_kode_baru),
+            onTombol = onPerpanjang,
+        )
+        return
+    }
     val jamMundur = status is Aktivasi.StatusMasa.JamMundur
     val sampai = (status as? Aktivasi.StatusMasa.Habis)?.berlakuSampaiHari
     LayarPesan(

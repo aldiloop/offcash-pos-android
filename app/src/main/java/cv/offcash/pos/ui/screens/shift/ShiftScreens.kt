@@ -171,7 +171,7 @@ fun ShiftScreen(
         bottomBar = {
             // Stitch: satu tombol utama Tutup Kasir menempel di bawah selama shift terbuka.
             if (shift != null && (tab == 0 || !bolehKelolaAkun)) {
-                Surface(tonalElevation = 3.dp, shadowElevation = 3.dp) {
+                Surface(tonalElevation = 3.dp, shadowElevation = 0.dp) {
                     Button(
                         onClick = { vm.muatRingkasan(shift!!.id); vm.resetPecahan(); tutupDialog = true },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 56.dp),
@@ -224,7 +224,7 @@ fun ShiftScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Text(stringResource(R.string.shift_tidak_ada), style = MaterialTheme.typography.titleMedium)
-                                    Button(onClick = { bukaDialog = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                                    Button(shape = MaterialTheme.shapes.small, onClick = { bukaDialog = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                                         Text(stringResource(R.string.shift_buka))
                                     }
                                 }

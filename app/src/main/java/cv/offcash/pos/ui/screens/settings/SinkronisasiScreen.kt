@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -417,11 +418,11 @@ private fun PairingMasukDialog(
                     }, enabled = !sibuk, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.sync_pair_scan))
                     }
-                    OutlinedTextField(value = kode, onValueChange = { kode = KodePairing.normal(it).take(10) },
+                    OutlinedTextField(value = kode, onValueChange = { kode = KodePairing.normal(it).take(11) },
                         label = { Text(stringResource(R.string.sync_pair_kode)) }, singleLine = true,
                         enabled = !sibuk, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                         modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = url, onValueChange = { url = it.take(240) },
+                    OutlinedTextField(value = url, onValueChange = { url = it.take(241) },
                         label = { Text(stringResource(R.string.sync_pair_alamat)) },
                         singleLine = true, enabled = !sibuk, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         modifier = Modifier.fillMaxWidth())
@@ -443,12 +444,12 @@ private fun PairingMasukDialog(
 private fun PairingKeluarDialog(undangan: HasilPairing.Undangan, onTutup: () -> Unit) {
     val payload = remember(undangan) { KodePairing.qr(undangan.url, undangan.kode) }
     val gambar = remember(payload) { payload?.let { runCatching { QrRenderer.render(it, 384).asImageBitmap() }.getOrNull() } }
-    var sisa by remember(undangan) { mutableStateOf(300) }
+    fun hitungSisa() = undangan.sisaDetik(android.os.SystemClock.elapsedRealtime(), System.currentTimeMillis())
+    var sisa by remember(undangan) { mutableIntStateOf(hitungSisa()) }
     LaunchedEffect(undangan) {
-        val mulai = android.os.SystemClock.elapsedRealtime()
         while (sisa > 0) {
             kotlinx.coroutines.delay(1000)
-            sisa = (300 - ((android.os.SystemClock.elapsedRealtime() - mulai) / 1000).toInt()).coerceAtLeast(0)
+            sisa = minOf(sisa, hitungSisa())
         }
     }
     AlertDialog(

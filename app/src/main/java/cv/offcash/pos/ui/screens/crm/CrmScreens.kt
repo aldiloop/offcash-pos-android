@@ -7,6 +7,9 @@ import androidx.core.content.FileProvider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.RadioButton
+import cv.offcash.pos.data.Product
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
@@ -370,7 +373,7 @@ fun CrmScreen(
             onDismissRequest = { tambahPelanggan = false },
             title = { Text(stringResource(R.string.pelanggan_tambah)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = nama, onValueChange = { nama = it }, label = { Text(stringResource(R.string.pelanggan_nama)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = telepon, onValueChange = { telepon = it }, label = { Text(stringResource(R.string.kasbon_telepon_pelanggan)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -392,7 +395,7 @@ fun CrmScreen(
         )
     }
     if (tambahPromo) {
-        var produkId by remember { mutableStateOf(produk.firstOrNull()?.id) }
+        var produkId by remember { mutableStateOf<String?>(null) }
         var mulai by remember { mutableStateOf("") }
         var selesai by remember { mutableStateOf("") }
         var aktif by remember { mutableStateOf(true) }
@@ -400,14 +403,9 @@ fun CrmScreen(
             onDismissRequest = { tambahPromo = false },
             title = { Text(stringResource(R.string.promo_tambah)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.promo_produk), style = MaterialTheme.typography.labelMedium)
-                    produk.forEach { p ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = produkId == p.id, onCheckedChange = { produkId = p.id })
-                            Text(p.nama)
-                        }
-                    }
+                    PilihProdukPromo(produk, produkId) { produkId = it }
                     // Periode promo (T20.1): kosong = tanpa batas; toggle aktif mematikan promo lain.
                     OutlinedTextField(value = mulai, onValueChange = { mulai = it }, label = { Text(stringResource(R.string.promo_mulai)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = selesai, onValueChange = { selesai = it }, label = { Text(stringResource(R.string.promo_selesai)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -423,7 +421,7 @@ fun CrmScreen(
                         produkId?.let { vm.simpanPromo(it, aktif, mulai, selesai) }
                         tambahPromo = false
                     },
-                    enabled = produkId != null,
+                    enabled = produk.any { it.id == produkId },
                 ) { Text(stringResource(R.string.simpan)) }
             },
             dismissButton = {
@@ -441,14 +439,10 @@ fun CrmScreen(
             onDismissRequest = { tambahVoucher = false },
             title = { Text(stringResource(R.string.voucher_tambah)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = kode, onValueChange = { kode = it }, label = { Text(stringResource(R.string.voucher_kode)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = nominal, onCheckedChange = { nominal = true })
-                        Text(stringResource(R.string.voucher_jenis_nominal))
-                        Checkbox(checked = !nominal, onCheckedChange = { nominal = false })
-                        Text(stringResource(R.string.voucher_jenis_persen))
-                    }
+                    OpsiPromo(stringResource(R.string.voucher_jenis_nominal), nominal) { nominal = true }
+                    OpsiPromo(stringResource(R.string.voucher_jenis_persen), !nominal) { nominal = false }
                     OutlinedTextField(value = nilai, onValueChange = { nilai = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.voucher_nilai)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = minBelanja, onValueChange = { minBelanja = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.voucher_min_belanja)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = kuota, onValueChange = { kuota = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.voucher_kuota)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
@@ -621,4 +615,39 @@ private suspend fun bagikanBerkasEkspor(context: Context, e: CrmViewModel.Berkas
         )
         true
     }.getOrDefault(false)
+}
+
+@Composable
+private fun OpsiPromo(label: String, dipilih: Boolean, pilih: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .selectable(dipilih, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = pilih),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        RadioButton(selected = dipilih, onClick = null)
+        Text(label)
+    }
+}
+
+@Composable
+internal fun PilihProdukPromo(produk: List<Product>, pilihan: String?, pilih: (String?) -> Unit) {
+    var kata by remember { mutableStateOf("") }
+    val hasil = remember(produk, kata) {
+        produk.filter { it.nama.contains(kata.trim(), ignoreCase = true) || it.barcode == kata.trim() }
+    }
+    OutlinedTextField(
+        value = kata,
+        onValueChange = { kata = it; pilih(null) },
+        label = { Text(stringResource(R.string.promo_cari_produk)) },
+        singleLine = true, modifier = Modifier.fillMaxWidth(),
+    )
+    if (hasil.isEmpty()) Text(stringResource(R.string.promo_tanpa_hasil))
+    else androidx.compose.runtime.key(kata) {
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 144.dp)) {
+            items(hasil, key = { it.id }) { p ->
+                OpsiPromo(p.nama, pilihan == p.id) { pilih(p.id) }
+            }
+        }
+    }
 }

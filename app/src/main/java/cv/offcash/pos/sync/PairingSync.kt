@@ -39,7 +39,18 @@ internal object KodePairing {
 }
 
 internal sealed interface HasilPairing {
-    class Undangan(val kode: String, val kadaluarsa: Long, val url: String) : HasilPairing {
+    class Undangan(
+        val kode: String, val kadaluarsa: Long, val url: String,
+        private val mulaiMs: Long,
+    ) : HasilPairing {
+        // Rotasi atau jam lokal mundur tidak boleh memulai ulang hitung mundur.
+        // Server tetap memutuskan apakah undangan sudah dipakai atau kedaluwarsa.
+        fun sisaDetik(monotonMs: Long, waktuMs: Long): Int {
+            if (monotonMs < mulaiMs || waktuMs >= kadaluarsa || waktuMs < 0) return 0
+            val sisa = minOf(kadaluarsa - waktuMs, 300_000L - (monotonMs - mulaiMs))
+            return ((sisa.coerceAtLeast(0) + 999) / 1000).toInt()
+        }
+
         override fun toString() = "UndanganPairing(redacted)"
     }
     class Terhubung(val token: String, val kodePerangkat: String) : HasilPairing {
@@ -49,7 +60,10 @@ internal sealed interface HasilPairing {
 }
 
 /** Server milik Owner. Semua undangan diredeem satu kali oleh server (bukan validasi lokal). */
-internal class PairingSyncApi(private val http: HttpClient) {
+internal class PairingSyncApi(
+    private val http: HttpClient,
+    private val monoton: () -> Long = { android.os.SystemClock.elapsedRealtime() },
+) {
     private fun galat(kode: Int): HasilPairing.Gagal = when (kode) {
         401, 403 -> HasilPairing.Gagal.AKSES
         404 -> HasilPairing.Gagal.KODE
@@ -74,6 +88,7 @@ internal class PairingSyncApi(private val http: HttpClient) {
     suspend fun undang(konfigurasi: KonfigurasiSync, outlet: List<String>): HasilPairing {
         val url = KodePairing.server(konfigurasi.urlDasar) ?: return HasilPairing.Gagal.INPUT
         if (outlet.isEmpty()) return HasilPairing.Gagal.OUTLET
+        val mulai = monoton()
         val body = JsonSederhana.tulis(mapOf("outletIds" to outlet))
         return when (val h = http.post("$url/v1/pairing/invite",
             mapOf("Authorization" to "Bearer ${konfigurasi.token}", "X-Device-Id" to konfigurasi.deviceId), body)) {
@@ -83,7 +98,7 @@ internal class PairingSyncApi(private val http: HttpClient) {
                 val kode = JsonSederhana.str(obj, "code") ?: return HasilPairing.Gagal.SERVER
                 val habis = JsonSederhana.num(obj, "expiresAt") ?: return HasilPairing.Gagal.SERVER
                 if (!KodePairing.valid(kode) || habis <= 0 || !outletSama(obj, outlet)) return HasilPairing.Gagal.SERVER
-                HasilPairing.Undangan(KodePairing.normal(kode), habis, url)
+                HasilPairing.Undangan(KodePairing.normal(kode), habis, url, mulai)
             }
             else -> HasilPairing.Gagal.JARINGAN
         }

@@ -1,5 +1,4 @@
 package cv.offcash.pos.ui.screens.hpp
-import androidx.compose.material3.ButtonDefaults
 
 import cv.offcash.pos.ui.screens.KartuVc9
 import cv.offcash.pos.ui.screens.KepalaKembaliVc9
@@ -510,7 +509,11 @@ internal fun HitungHppIsi(
                 // Harga jual manual dahulu; saran margin/markup hanya saat dibutuhkan.
                 item {
                     KartuBagian(stringResource(R.string.hpp_harga_ringkas)) {
-                        if (inputSiap) BarisAngka(stringResource(R.string.hpp_total_produksi, jumlahProduksi), RupiahFormatter.format(totalProduksi))
+                        if (inputSiap) {
+                            BarisAngka(stringResource(R.string.hpp_total_produksi, jumlahProduksi), RupiahFormatter.format(totalProduksi))
+                            Text(stringResource(R.string.hpp_ringkas_batch, RupiahFormatter.format(totalProduksi), jumlahProduksi),
+                                style = MaterialTheme.typography.bodySmall)
+                        }
                         if (hargaFinal > 0 && inputSiap) {
                             marginBersihDariHarga(hppPorsi, hargaFinal)?.let { BarisAngka(stringResource(R.string.harga_margin_bersih), formatPersen(it)) }
                             if (untungPorsi < 0) Text(stringResource(R.string.hpp_rugi), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
