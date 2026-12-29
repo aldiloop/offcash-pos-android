@@ -302,6 +302,8 @@ fun PosNavHost(
             ScanScreen(
                 onKembali = { navController.popBackStack() },
                 onTambahProduk = { barcode -> navController.navigate(TujuanRute.produkBaru(barcode)) },
+                onBayar = { navController.navigate(TujuanRute.checkout()) { launchSingleTop = true } },
+                onDitahan = { navController.navigate(Rute.DITAHAN.path) { launchSingleTop = true } },
             )
         }
         composableTerjaga(Rute.CHECKOUT, sesi, { keAwal(Rute.LOGIN) }) { backStack ->

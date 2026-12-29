@@ -8,6 +8,11 @@ import cv.offcash.pos.data.Peran
 import cv.offcash.pos.data.Permission
 import cv.offcash.pos.data.RoleGuard
 import cv.offcash.pos.sync.HasilTesKoneksi
+import cv.offcash.pos.sync.ApiSyncPusat
+import cv.offcash.pos.sync.BuktiSync
+import cv.offcash.pos.sync.HasilDaftarSync
+import cv.offcash.pos.sync.LoginSync
+import cv.offcash.pos.sync.SyncPusat
 import cv.offcash.pos.sync.PemrosesAntrean
 import cv.offcash.pos.sync.PendaftaranAwal
 import cv.offcash.pos.sync.RestSyncApi
@@ -43,6 +48,8 @@ data class SinkronisasiState(
     val pesan: Int? = null,
     val sedangPairing: Boolean = false,
     val perangkatTambahan: Boolean = false,
+    val sedangMasukPusat: Boolean = false,
+    val pesanMasukPusat: Int? = null,
 )
 
 data class SinkronisasiStatus(
@@ -93,6 +100,82 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
         return db.outletDao().daftarId().all { id ->
             db.shiftDao().daftarShift(id).none { it.selesai == null } &&
                 db.orderDao().jumlahBillTerbuka(id) == 0
+        }
+    }
+
+    private suspend fun buktiPusat(): BuktiSync? {
+        val d = settings.dataMasaAktivasi.first()
+        val kode = d.kode ?: return null
+        if (settings.identitas(d) == null || !settings.premium()) return null
+        return BuktiSync(settings.idPerangkatAktivasi, kode)
+    }
+
+    fun hapusPesanPusat() = _state.update { it.copy(pesanMasukPusat = null) }
+
+    /** Once per primary device: verified cloud account + signed activation, fixed endpoint.
+     * Password and JWT remain in memory for this request only. No manual URL/token required. */
+    fun hubungkanPusat(email: String, password: String, daftar: Boolean = false) {
+        val s = _state.value
+        if (s.aktif || s.sedangPairing || s.sedangTes || s.sedangAktifkan || s.sedangMasukPusat) return
+        _state.update { it.copy(sedangMasukPusat = true, pesanMasukPusat = null) }
+        viewModelScope.launch {
+            try {
+                if (!bolehPairing()) {
+                    _state.update { it.copy(pesanMasukPusat = R.string.sync_pair_akses) }; return@launch
+                }
+                val bukti = buktiPusat() ?: run {
+                    _state.update { it.copy(pesanMasukPusat = R.string.sync_pusat_lisensi) }; return@launch
+                }
+                if (!dataSiapPairing()) {
+                    _state.update { it.copy(pesanMasukPusat = R.string.sync_pair_shift) }; return@launch
+                }
+                // Never overwrite an existing different server configuration.
+                val awal = konfigurasiSync.baca()
+                if (awal != null && awal.urlDasar != SyncPusat.URL || settings.syncPerangkatTambahan.first()) {
+                    _state.update { it.copy(pesanMasukPusat = R.string.sync_pusat_konfigurasi_lama) }; return@launch
+                }
+                val api = ApiSyncPusat(container.httpClient)
+                val login = api.masuk(email, password, daftar)
+                val jwt = when (login) {
+                    is LoginSync.Berhasil -> login.jwt
+                    LoginSync.VerifikasiEmail -> { _state.update { it.copy(pesanMasukPusat = R.string.sync_pusat_verifikasi_email) }; return@launch }
+                    LoginSync.Jaringan -> { _state.update { it.copy(pesanMasukPusat = R.string.sync_pair_jaringan) }; return@launch }
+                    LoginSync.Gagal -> { _state.update { it.copy(pesanMasukPusat = R.string.sync_pusat_masuk_gagal) }; return@launch }
+                }
+                if (!bolehPairing() || settings.syncAktif.first()) return@launch
+                val deviceId = settings.syncDeviceId.first() ?: idBaru().also { settings.setSyncDeviceId(it) }
+                val h = api.daftarkan(jwt, deviceId, bukti)
+                if (h !is HasilDaftarSync.Berhasil) {
+                    _state.update { it.copy(pesanMasukPusat = when (h) {
+                        HasilDaftarSync.Lisensi -> R.string.sync_pusat_lisensi
+                        HasilDaftarSync.Konflik -> R.string.sync_pusat_konflik
+                        HasilDaftarSync.Jaringan -> R.string.sync_pair_jaringan
+                        else -> R.string.sync_pair_server
+                    }) }
+                    return@launch
+                }
+                val k = KonfigurasiSync(SyncPusat.URL, h.token, deviceId, h.kodePerangkat)
+                if (!bolehPairing() || !dataSiapPairing() || settings.syncAktif.first() ||
+                    RestSyncApi(container.httpClient, k, settings::premium).tesKoneksi() !is HasilTesKoneksi.Ok) {
+                    _state.update { it.copy(pesanMasukPusat = R.string.sync_pair_server) }; return@launch
+                }
+                // Registration idempotent; if app stops here, retry with same cloud account + license.
+                val jumlah = PendaftaranAwal(container.repositori.db).daftarkanSemua(System.currentTimeMillis())
+                if (!bolehPairing() || settings.syncAktif.first()) return@launch
+                konfigurasiSync.simpanUrl(k.urlDasar)
+                konfigurasiSync.simpanKode(k.kodePerangkat)
+                konfigurasiSync.simpanToken(k.token)
+                settings.setSyncPerangkatTambahan(false)
+                settings.setSyncAktif(true)
+                if (!settings.syncAktif.first()) throw IllegalStateException("Sync inactive")
+                container.terapkanSyncSekarang()
+                container.jadwalkanSyncSekali()
+                _state.update { it.copy(url = k.urlDasar, kode = k.kodePerangkat, tokenInput = "",
+                    tokenTersimpan = konfigurasiSync.empatTerakhirToken(), aktif = true, perangkatTambahan = false,
+                    tesOk = true, jumlahDidaftarkan = jumlah, pesan = R.string.sync_pusat_siap) }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { _state.update { it.copy(pesanMasukPusat = R.string.sync_pair_server) } }
+            finally { _state.update { it.copy(sedangMasukPusat = false) } }
         }
     }
 
@@ -164,7 +247,10 @@ class SinkronisasiViewModel(private val container: AppContainer) : ViewModel() {
                 }
                 val deviceId = settings.syncDeviceId.first() ?: idBaru().also { settings.setSyncDeviceId(it) }
                 val db = container.repositori.db
-                when (val hasil = PairingSyncApi(container.httpClient).sambung(url, kode, deviceId, db.outletDao().daftarId())) {
+                val bukti = if (url == SyncPusat.URL) buktiPusat() ?: run {
+                    _state.update { it.copy(pesan = R.string.sync_pusat_lisensi) }; return@launch
+                } else null
+                when (val hasil = PairingSyncApi(container.httpClient).sambung(url, kode, deviceId, db.outletDao().daftarId(), bukti)) {
                     is HasilPairing.Terhubung -> {
                         // Never write credentials/reroute sync until the new token and device code
                         // are confirmed, and role/entitlement is still valid.

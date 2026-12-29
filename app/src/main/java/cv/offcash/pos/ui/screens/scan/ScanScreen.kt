@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -29,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -59,6 +62,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -72,16 +79,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cv.offcash.pos.R
 import cv.offcash.pos.data.Permission
 import cv.offcash.pos.data.RoleGuard
+import cv.offcash.pos.data.StatusOrder
 import cv.offcash.pos.ui.screens.auth.Pesan
 import cv.offcash.pos.ui.screens.auth.cariActivity
 import cv.offcash.pos.ui.screens.auth.teksPesan
 import cv.offcash.pos.ui.screens.KartuPos
 import cv.offcash.pos.ui.screens.kasir.KartuInfo
+import cv.offcash.pos.ui.screens.kasir.SheetKeranjang
 import cv.offcash.pos.ui.viewmodel.CartViewModel
 import cv.offcash.pos.ui.viewmodel.HasilScan
 import cv.offcash.pos.util.DekoderBarcode
 import cv.offcash.pos.util.Jam
 import cv.offcash.pos.util.PenyaringScan
+import cv.offcash.pos.util.RupiahFormatter
 import kotlinx.coroutines.launch
 
 private enum class StatusIzin { BELUM_DICEK, DIBERIKAN, PERLU_RASIONAL, DITOLAK }
@@ -98,11 +108,21 @@ fun ScanScreen(
     onKembali: () -> Unit,
     onTambahProduk: (barcode: String) -> Unit,
     vm: CartViewModel = viewModel(factory = CartViewModel.Factory),
+    onBayar: (() -> Unit)? = null,
+    onDitahan: () -> Unit = {},
+    pemindai: @Composable (Boolean, Modifier, (String) -> Unit, () -> Unit) -> Unit =
+        { menerima, modifier, kode, galat ->
+            BarcodeScanner(onKode = kode, terimaFrame = menerima, modifier = modifier, onGalat = galat)
+        },
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val peran by vm.peran.collectAsStateWithLifecycle()
+    val order by vm.keranjang.collectAsStateWithLifecycle()
+    val item by vm.item.collectAsStateWithLifecycle()
+    // Observasi cart dari Room, bukan hitungan hasil scan lokal; jangan campur item order sebelumnya.
+    val itemAktif = item.filter { it.orderId == order?.id }
     val penyaring = remember { PenyaringScan(Jam { SystemClock.elapsedRealtime() }) }
     var status by remember { mutableStateOf(StatusIzin.BELUM_DICEK) }
     var hasil by remember { mutableStateOf<Pesan?>(null) }
@@ -110,6 +130,8 @@ fun ScanScreen(
     var jeda by rememberSaveable { mutableStateOf(false) }
     var manual by rememberSaveable { mutableStateOf("") }
     var sedangProses by remember { mutableStateOf(false) }
+    var keranjangBuka by rememberSaveable { mutableStateOf(false) }
+    var meninggalkanScan by remember { mutableStateOf(false) }
     val nada = remember { runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70) }.getOrNull() }
     DisposableEffect(Unit) { onDispose { nada?.release() } }
 
@@ -139,6 +161,10 @@ fun ScanScreen(
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                if (meninggalkanScan) {
+                    meninggalkanScan = false
+                    jeda = true
+                }
                 val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
                 if (granted) status = StatusIzin.DIBERIKAN
                 else if (status != StatusIzin.BELUM_DICEK) {
@@ -155,7 +181,8 @@ fun ScanScreen(
         pilihan: Pair<cv.offcash.pos.data.Product, cv.offcash.pos.util.PilihModifier.Hasil?>? = null, jumlah: Int = 1) {
         val bersih = kode.trim()
         if (!dariManual && (jeda || manual.isNotEmpty())) return
-        if (sedangProses || tidakDikenal != null || opsi != null) return
+        // Frame yang sudah antre saat pengguna membuka keranjang/checkout juga ditolak.
+        if (sedangProses || tidakDikenal != null || opsi != null || keranjangBuka || meninggalkanScan) return
         if (!DekoderBarcode.barcodeValid(bersih)) {
             if (dariManual) hasil = Pesan(R.string.scan_invalid)
             return
@@ -200,6 +227,30 @@ fun ScanScreen(
         proses(manual, dariManual = true)
     }
 
+    fun scanSiap() = !sedangProses && tidakDikenal == null && opsi == null && !meninggalkanScan
+    val aksiSiap = scanSiap()
+    val bisaBayar = aksiSiap && order?.status == StatusOrder.OPEN && itemAktif.isNotEmpty() &&
+        onBayar != null && RoleGuard.boleh(peran, Permission.TRANSAKSI)
+    fun bukaKeranjang() {
+        if (!scanSiap() || keranjangBuka) return
+        keranjangBuka = true
+    }
+    fun tutupKeranjang() {
+        // Lanjutkan secara eksplisit agar barcode lama di depan kamera tidak masuk lagi.
+        jeda = true
+        keranjangBuka = false
+    }
+    fun bayarDariScan() {
+        if (!scanSiap() || onBayar == null || !RoleGuard.boleh(vm.peran.value, Permission.TRANSAKSI)) return
+        // Periksa snapshot terbaru sebelum meneruskan jalur checkout yang sudah ada.
+        val o = vm.keranjang.value ?: return
+        if (o.id != order?.id || o.status != StatusOrder.OPEN ||
+            vm.item.value.none { it.orderId == o.id }) return
+        meninggalkanScan = true
+        tutupKeranjang()
+        onBayar.invoke()
+    }
+
     // Stitch terbaru: top bar terang, kamera di kartu gelap mengisi sisa tinggi, input manual sebaris di bawahnya.
     Scaffold(
         topBar = {
@@ -227,11 +278,11 @@ fun ScanScreen(
                 ) {
                     if (jeda || manual.isNotEmpty()) {
                         Button(onClick = { jeda = false; manual = "" }) { Text(stringResource(R.string.barcode_lanjut)) }
-                    } else BarcodeScanner(
-                        onKode = { proses(it) },
-                        terimaFrame = !sedangProses && tidakDikenal == null && opsi == null,
-                        modifier = Modifier.fillMaxSize(),
-                        onGalat = { hasil = Pesan(R.string.scan_camera_error) },
+                    } else pemindai(
+                        aksiSiap && !keranjangBuka,
+                        Modifier.fillMaxSize(),
+                        { proses(it) },
+                        { hasil = Pesan(R.string.scan_camera_error) },
                     )
                     Surface(
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
@@ -239,13 +290,13 @@ fun ScanScreen(
                         shape = RoundedCornerShape(50),
                     ) {
                         Text(
-                            stringResource(if (manual.isNotEmpty()) R.string.scan_manual_dijeda else if (jeda) R.string.scan_dijeda else R.string.scan_aktif),
+                            stringResource(if (manual.isNotEmpty()) R.string.scan_manual_dijeda else if (jeda || keranjangBuka || meninggalkanScan) R.string.scan_dijeda else R.string.scan_aktif),
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             color = Color.White,
                             style = MaterialTheme.typography.labelLarge,
                         )
                     }
-                    if (!jeda && manual.isEmpty()) Surface(
+                    if (!jeda && manual.isEmpty() && !keranjangBuka && !meninggalkanScan) Surface(
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = 66.dp, start = 12.dp, end = 12.dp),
                         color = Color.Black.copy(alpha = 0.55f),
                         shape = RoundedCornerShape(12.dp),
@@ -292,13 +343,36 @@ fun ScanScreen(
                         )
                         FilledTonalButton(
                             onClick = ::prosesManual,
-                            enabled = manual.isNotBlank() && !sedangProses,
+                            enabled = manual.isNotBlank() && aksiSiap && !keranjangBuka,
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) { Text(stringResource(R.string.scan_cari_produk)) }
                     }
                 }
             }
+
+            BilahKeranjangScan(
+                jumlah = itemAktif.sumOf { it.qty },
+                total = order?.total ?: 0L,
+                bisaBuka = aksiSiap && !keranjangBuka,
+                bisaBayar = bisaBayar && !keranjangBuka,
+                onKeranjang = ::bukaKeranjang,
+                onBayar = ::bayarDariScan,
+            )
         }
+    }
+
+    if (keranjangBuka) {
+        SheetKeranjang(
+            onTutup = ::tutupKeranjang,
+            onBayar = ::bayarDariScan,
+            onDitahan = {
+                meninggalkanScan = true
+                tutupKeranjang()
+                onDitahan()
+            },
+            vm = vm,
+            tampilPesan = true,
+        )
     }
 
     opsi?.let { (kode, p) ->
@@ -329,6 +403,61 @@ fun ScanScreen(
             },
             dismissButton = { TextButton(onClick = { tidakDikenal = null }) { Text(stringResource(R.string.tutup)) } },
         )
+    }
+}
+
+/** Ringkasan nyata keranjang tetap di bawah scanner; klik kiri untuk rincian, kanan untuk bayar. */
+@Composable
+internal fun BilahKeranjangScan(
+    jumlah: Int,
+    total: Long,
+    bisaBuka: Boolean,
+    bisaBayar: Boolean,
+    onKeranjang: () -> Unit,
+    onBayar: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            modifier = Modifier.weight(1.25f)
+                .testTag("scan-cart-open")
+                .clickable(
+                    enabled = bisaBuka, role = Role.Button,
+                    onClickLabel = stringResource(R.string.kasir_lihat_keranjang), onClick = onKeranjang,
+                ),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Row(
+                Modifier.heightIn(min = 56.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(Icons.Filled.ShoppingCart, contentDescription = null, modifier = Modifier.size(22.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.kasir_jumlah_item, jumlah),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        RupiahFormatter.format(total),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        Button(
+            onClick = onBayar, enabled = bisaBayar && jumlah > 0,
+            modifier = Modifier.weight(1f).heightIn(min = 56.dp).testTag("scan-cart-checkout"),
+            shape = MaterialTheme.shapes.medium,
+        ) { Text(stringResource(R.string.keranjang_bayar)) }
     }
 }
 

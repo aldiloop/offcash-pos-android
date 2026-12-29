@@ -64,7 +64,7 @@ class RestSyncApi(
     private val premium: suspend () -> Boolean = { cv.offcash.pos.BuildConfig.IS_DEMO },
 ) : SyncApi, SumberPull {
 
-    private fun header(): Map<String, String> = mapOf(
+    private fun header(): Map<String, String> = SyncPusat.header(konfigurasi.urlDasar) + mapOf(
         "Authorization" to "Bearer ${konfigurasi.token}",
         "X-Device-Id" to konfigurasi.deviceId,
     )

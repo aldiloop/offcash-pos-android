@@ -124,6 +124,7 @@ fun PanelKeranjang(
     onDitahan: () -> Unit,
     modifier: Modifier = Modifier,
     vm: CartViewModel = viewModel(factory = CartViewModel.Factory),
+    tampilPesan: Boolean = false,
 ) {
     Column(modifier) {
         Row(
@@ -140,7 +141,7 @@ fun PanelKeranjang(
             AksiKeranjang(vm, onDitahan)
         }
         HorizontalDivider()
-        IsiKeranjang(onBayar = onBayar, vm = vm, tampilPesan = false, tampilItemCepat = false, modifier = Modifier.weight(1f))
+        IsiKeranjang(onBayar = onBayar, vm = vm, tampilPesan = tampilPesan, tampilItemCepat = false, modifier = Modifier.weight(1f))
     }
 }
 
@@ -596,11 +597,17 @@ fun BarisBiaya(o: Order) {
 /** Keranjang ponsel: koreksi jumlah tanpa meninggalkan katalog. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun SheetKeranjang(onTutup: () -> Unit, onBayar: () -> Unit, onDitahan: () -> Unit) {
+fun SheetKeranjang(
+    onTutup: () -> Unit,
+    onBayar: () -> Unit,
+    onDitahan: () -> Unit,
+    vm: CartViewModel = viewModel(factory = CartViewModel.Factory),
+    tampilPesan: Boolean = false,
+) {
     val state = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onTutup, sheetState = state) {
         PanelKeranjang(onBayar = onBayar, onDitahan = onDitahan,
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(.88f))
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(.88f), vm = vm, tampilPesan = tampilPesan)
     }
 }
 

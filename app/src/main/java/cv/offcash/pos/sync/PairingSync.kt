@@ -14,7 +14,7 @@ internal object KodePairing {
     fun server(v: String): String? = runCatching {
         val u = URI(v.trim().removeSuffix("/"))
         check(u.scheme == "https" && u.host != null && u.userInfo == null &&
-            (u.rawPath.isNullOrEmpty() || u.rawPath == "/") &&
+            (u.rawPath.isNullOrEmpty() || u.rawPath == "/" || u.toString() == SyncPusat.URL) &&
             u.rawQuery == null && u.rawFragment == null &&
             (u.port == -1 || u.port in 1..65535) && v.length <= 240)
         u.toString().removeSuffix("/")
@@ -78,7 +78,7 @@ internal class PairingSyncApi(
         val url = KodePairing.server(k.urlDasar) ?: return false
         if (kode == k.kodePerangkat || !kode.matches(Regex("[A-Z0-9]{2}"))) return false
         val respon = http.post("$url/v1/pairing/revoke",
-            mapOf("Authorization" to "Bearer ${k.token}", "X-Device-Id" to k.deviceId),
+            SyncPusat.header(url) + mapOf("Authorization" to "Bearer ${k.token}", "X-Device-Id" to k.deviceId),
             JsonSederhana.tulis(mapOf("deviceCode" to kode))) as? HasilHttp.Ok ?: return false
         if (!respon.respon.sukses) return false
         val obj = JsonSederhana.parseObjekAman(respon.respon.isi) ?: return false
@@ -91,7 +91,7 @@ internal class PairingSyncApi(
         val mulai = monoton()
         val body = JsonSederhana.tulis(mapOf("outletIds" to outlet))
         return when (val h = http.post("$url/v1/pairing/invite",
-            mapOf("Authorization" to "Bearer ${konfigurasi.token}", "X-Device-Id" to konfigurasi.deviceId), body)) {
+            SyncPusat.header(url) + mapOf("Authorization" to "Bearer ${konfigurasi.token}", "X-Device-Id" to konfigurasi.deviceId), body)) {
             is HasilHttp.Ok -> {
                 if (!h.respon.sukses) return galat(h.respon.kode)
                 val obj = JsonSederhana.parseObjekAman(h.respon.isi) ?: return HasilPairing.Gagal.SERVER
@@ -104,12 +104,17 @@ internal class PairingSyncApi(
         }
     }
 
-    suspend fun sambung(urlInput: String, kode: String, deviceId: String, outlet: List<String>): HasilPairing {
+    suspend fun sambung(urlInput: String, kode: String, deviceId: String, outlet: List<String>, bukti: BuktiSync? = null): HasilPairing {
         val url = KodePairing.server(urlInput) ?: return HasilPairing.Gagal.INPUT
         if (!KodePairing.valid(kode) || deviceId.isBlank()) return HasilPairing.Gagal.INPUT
         if (outlet.isEmpty()) return HasilPairing.Gagal.OUTLET
-        val body = JsonSederhana.tulis(mapOf("code" to KodePairing.normal(kode), "deviceId" to deviceId, "outletIds" to outlet))
-        return when (val h = http.post("$url/v1/pairing/redeem", body = body)) {
+        // Never send activation evidence to a custom/self-hosted server.
+        val ekstra = if (url == SyncPusat.URL) {
+            if (bukti == null) return HasilPairing.Gagal.AKSES
+            mapOf("activationId" to bukti.activationId, "activationCode" to bukti.activationCode)
+        } else emptyMap()
+        val body = JsonSederhana.tulis(mapOf("code" to KodePairing.normal(kode), "deviceId" to deviceId, "outletIds" to outlet) + ekstra)
+        return when (val h = http.post("$url/v1/pairing/redeem", header = SyncPusat.header(url), body = body)) {
             is HasilHttp.Ok -> {
                 if (!h.respon.sukses) return galat(h.respon.kode)
                 val obj = JsonSederhana.parseObjekAman(h.respon.isi) ?: return HasilPairing.Gagal.SERVER

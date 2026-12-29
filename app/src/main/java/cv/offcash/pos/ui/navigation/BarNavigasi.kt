@@ -96,7 +96,7 @@ fun BarNavigasiUtama(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
             @Composable
-            fun tab(rute: Rute, label: Int, aksi: () -> Unit) {
+            fun tab(rute: Rute, label: Int, ikonAktif: ImageVector, ikonBiasa: ImageVector, aksi: () -> Unit) {
                 val aktif = ruteAktif == rute
                 val tinta = if (aktif) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 Column(
@@ -105,24 +105,33 @@ fun BarNavigasiUtama(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Box(Modifier.size(20.dp, 3.dp).background(if (aktif) tinta else androidx.compose.ui.graphics.Color.Transparent))
-                    Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (rute == Rute.HITUNG_HPP && !paketBisnis) {
-                            Icon(Icons.Filled.Lock, stringResource(R.string.butuh_premium), Modifier.size(14.dp))
-                        }
-                        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = tinta,
-                            fontWeight = if (aktif) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal)
+                    val terkunci = rute == Rute.HITUNG_HPP && !paketBisnis
+                    Box(
+                        Modifier.size(width = 48.dp, height = 28.dp)
+                            .background(if (aktif) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                                RoundedCornerShape(16.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (terkunci) Icons.Filled.Lock else if (aktif) ikonAktif else ikonBiasa,
+                            contentDescription = if (terkunci) stringResource(R.string.butuh_premium) else null,
+                            modifier = Modifier.size(22.dp).testTag("nav-icon-" + rute.name),
+                            tint = if (aktif) MaterialTheme.colorScheme.onPrimaryContainer else tinta,
+                        )
                     }
+                    Spacer(Modifier.height(2.dp))
+                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = tinta,
+                        maxLines = 1,
+                        fontWeight = if (aktif) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal)
                 }
             }
-            tab(Rute.KASIR, R.string.nav_kasir, onKasir)
+            tab(Rute.KASIR, R.string.nav_kasir, Icons.Filled.PointOfSale, Icons.Outlined.PointOfSale, onKasir)
             if (tampilInventori) {
-                tab(Rute.PRODUK, R.string.nav_produk, onProduk)
-                tab(Rute.HITUNG_HPP, R.string.hpp_tab_nav, onHpp)
+                tab(Rute.PRODUK, R.string.nav_produk, Icons.Filled.Inventory2, Icons.Outlined.Inventory2, onProduk)
+                tab(Rute.HITUNG_HPP, R.string.hpp_tab_nav, Icons.Filled.Calculate, Icons.Outlined.Calculate, onHpp)
             }
-            tab(Rute.KELOLA, R.string.nav_lainnya, onLainnya)
-            tab(Rute.AKUN, R.string.nav_akun, onAkun)
+            tab(Rute.KELOLA, R.string.nav_lainnya, Icons.Filled.Storefront, Icons.Outlined.Storefront, onLainnya)
+            tab(Rute.AKUN, R.string.nav_akun, Icons.Filled.Person, Icons.Outlined.Person, onAkun)
         }
     }
 }

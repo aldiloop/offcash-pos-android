@@ -125,6 +125,7 @@ class C2TemaNavigasiTest {
         compose.onNodeWithTag("halaman").performTouchInput { swipeLeft() }
         compose.runOnIdle { assertEquals(Rute.HITUNG_HPP, aktif.value) }
         compose.onNodeWithText("HPP").assertIsSelected()
+        tab.forEach { compose.onNodeWithTag("nav-icon-" + it.name, useUnmergedTree = true).assertExists() }
         val hpp = compose.onNodeWithTag("nav-utama").fetchSemanticsNode().boundsInRoot.height
         compose.onNodeWithText("Kelola").performClick()
         compose.runOnIdle { assertEquals(Rute.KELOLA, aktif.value) }

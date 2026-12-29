@@ -2,6 +2,7 @@ package cv.offcash.pos.ui.screens.settings
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -22,6 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -97,11 +103,13 @@ fun SinkronisasiScreen(
         kodeCabut = ""
     }
     var dialogPairing by remember { mutableStateOf(false) }
+    var dialogSiapkan by rememberSaveable { mutableStateOf(false) }
     val undangan by vm.undangan.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.aktif) {
         if (state.aktif) {
             dialogPairing = false
+            dialogSiapkan = false
             lanjutan = false
         }
     }
@@ -113,6 +121,25 @@ fun SinkronisasiScreen(
         }
     }
 
+    if (dialogPairing) {
+        PairingMasukScreen(
+            urlAwal = state.url,
+            sibuk = state.sedangPairing,
+            pesan = state.pesan,
+            onTutup = { if (!state.sedangPairing) { dialogPairing = false; vm.pesanDitampilkan() } },
+            onSambung = vm::sambungPairing,
+        )
+        return
+    }
+    if (dialogSiapkan) {
+        AkunSyncPusatScreen(
+            sibuk = state.sedangMasukPusat,
+            pesan = state.pesanMasukPusat,
+            onTutup = { if (!state.sedangMasukPusat) { dialogSiapkan = false; vm.hapusPesanPusat() } },
+            onMasuk = vm::hubungkanPusat,
+        )
+        return
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -159,18 +186,27 @@ fun SinkronisasiScreen(
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.sync_pair_belum), style = MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.sync_pair_belum_info), style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = { lanjutan = !lanjutan }, enabled = !state.sedangPairing && !state.sedangTes && !state.sedangAktifkan,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                            Text(stringResource(if (lanjutan) R.string.sync_pair_tutup_lanjutan else R.string.sync_pair_hp_utama))
-                        }
-                        OutlinedButton(onClick = {
+                        Button(onClick = {
                             vm.pesanDitampilkan()
                             dialogPairing = true
                         }, enabled = !state.sedangPairing && !state.sedangTes && !state.sedangAktifkan && state.tokenTersimpan == null,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.sync_pair_hp_kedua))
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("pair-scan-qr")) {
+                            Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.sync_pair_scan))
+                        }
+                        OutlinedButton(onClick = { dialogSiapkan = true },
+                            enabled = !state.sedangPairing && !state.sedangTes && !state.sedangAktifkan,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("pair-buat-qr")) {
+                            Icon(Icons.Filled.QrCode2, contentDescription = null, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.sync_pair_buat_qr))
                         }
                         Text(stringResource(R.string.sync_pair_pilih_perangkat), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { lanjutan = !lanjutan }, enabled = !state.sedangPairing && !state.sedangTes && !state.sedangAktifkan,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pair-lanjutan")) {
+                            Text(stringResource(if (lanjutan) R.string.sync_pair_tutup_lanjutan else R.string.sync_pair_lanjutan))
+                        }
                         TextButton(onClick = onBackup, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.sync_buat_backup))
                         }
@@ -181,6 +217,32 @@ fun SinkronisasiScreen(
                 }
             }
 
+            if (state.aktif) {
+                Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.sync_pair_perangkat), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.sync_pair_kode_perangkat, state.kode), style = MaterialTheme.typography.bodyMedium)
+                        if (!state.perangkatTambahan) Button(onClick = vm::buatUndangan, enabled = !state.sedangPairing,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            if (state.sedangPairing) CircularProgressIndicator(Modifier.size(24.dp))
+                            else {
+                                Icon(Icons.Filled.QrCode2, contentDescription = null, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.sync_pair_buat_qr))
+                            }
+                        }
+                        if (!state.perangkatTambahan) {
+                            OutlinedTextField(kodeCabut, { kodeCabut = it.uppercase().take(2) },
+                                singleLine = true, label = { Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.sync_kode_cabut)) })
+                            TextButton(onClick = { cabut = true }, enabled = !state.sedangPairing &&
+                                kodeCabut != state.kode && kodeCabut.matches(Regex("[A-Z0-9]{2}"))) {
+                                Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.sync_cabut))
+                            }
+                        }
+                        Text(stringResource(if (state.perangkatTambahan) R.string.sync_pair_hp_tambahan else R.string.sync_pair_undang_info), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
             if (state.aktif || status.jumlahDitolak > 0) Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.sync_status_judul), style = MaterialTheme.typography.titleLarge)
@@ -219,28 +281,6 @@ fun SinkronisasiScreen(
                 }
             }
 
-            if (state.aktif) {
-                Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.sync_pair_perangkat), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.sync_pair_kode_perangkat, state.kode), style = MaterialTheme.typography.bodyMedium)
-                        if (!state.perangkatTambahan) Button(onClick = vm::buatUndangan, enabled = !state.sedangPairing,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                            if (state.sedangPairing) CircularProgressIndicator(Modifier.size(24.dp))
-                            else Text(stringResource(R.string.sync_pair_undang))
-                        }
-                        if (!state.perangkatTambahan) {
-                            OutlinedTextField(kodeCabut, { kodeCabut = it.uppercase().take(2) },
-                                singleLine = true, label = { Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.sync_kode_cabut)) })
-                            TextButton(onClick = { cabut = true }, enabled = !state.sedangPairing &&
-                                kodeCabut != state.kode && kodeCabut.matches(Regex("[A-Z0-9]{2}"))) {
-                                Text(androidx.compose.ui.res.stringResource(cv.offcash.pos.R.string.sync_cabut))
-                            }
-                        }
-                        Text(stringResource(if (state.perangkatTambahan) R.string.sync_pair_hp_tambahan else R.string.sync_pair_undang_info), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
             if (!state.aktif && lanjutan) Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.sync_konfigurasi_judul), style = MaterialTheme.typography.titleLarge)
@@ -328,15 +368,6 @@ fun SinkronisasiScreen(
         }
     }
 
-    if (dialogPairing) {
-        PairingMasukDialog(
-            urlAwal = state.url,
-            sibuk = state.sedangPairing,
-            pesan = state.pesan,
-            onTutup = { if (!state.sedangPairing) { dialogPairing = false; vm.pesanDitampilkan() } },
-            onSambung = vm::sambungPairing,
-        )
-    }
     undangan?.let { undang -> PairingKeluarDialog(undang, vm::tutupUndangan) }
 
     if (state.tampilHapus) {
@@ -378,66 +409,166 @@ private fun BarisStatus(label: String, nilai: String, galat: Boolean = false) {
     }
 }
 
-/** Incoming QR only populates reviewable fields. No network request until Owner taps Connect. */
+/** Local POS remains usable offline. Only linking HP utama needs a cloud account, once. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PairingMasukDialog(
+internal fun AkunSyncPusatScreen(
+    sibuk: Boolean, pesan: Int?, onTutup: () -> Unit,
+    onMasuk: (String, String, Boolean) -> Unit,
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var daftar by remember { mutableStateOf(false) }
+    BackHandler { if (!sibuk) onTutup() }
+    Scaffold(
+        topBar = {
+            TopAppBar(title = { Text(stringResource(R.string.sync_pusat_judul)) }, navigationIcon = {
+                IconButton(onClick = onTutup, enabled = !sibuk) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.kembali))
+                }
+            })
+        },
+        bottomBar = {
+            Surface(tonalElevation = 2.dp) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
+                    Button(onClick = {
+                        val rahasia = password
+                        password = ""
+                        onMasuk(email.trim(), rahasia, daftar)
+                    }, enabled = !sibuk && email.contains('@') && password.length in 8..128,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("sync-pusat-login")) {
+                        if (sibuk) CircularProgressIndicator(Modifier.size(24.dp)) else Text(
+                            stringResource(if (daftar) R.string.sync_pusat_daftar else R.string.sync_pusat_masuk))
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.sync_pusat_info), style = MaterialTheme.typography.bodyMedium)
+            OutlinedTextField(email, { email = it.take(254) }, singleLine = true, enabled = !sibuk,
+                label = { Text(stringResource(R.string.sync_pusat_email)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(password, { password = it.take(128) }, singleLine = true, enabled = !sibuk,
+                label = { Text(stringResource(R.string.sync_pusat_password)) }, visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
+            TextButton(onClick = { daftar = !daftar; password = "" }, enabled = !sibuk) {
+                Text(stringResource(if (daftar) R.string.sync_pusat_punya_akun else R.string.sync_pusat_belum_akun))
+            }
+            if (daftar) Text(stringResource(R.string.sync_pusat_daftar_info), style = MaterialTheme.typography.bodySmall)
+            pesan?.let {
+                Text(stringResource(it), color = if (it == R.string.sync_pusat_verifikasi_email) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+/** QR opens camera first; owner explicitly confirms the destination before any request. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PairingMasukScreen(
     urlAwal: String, sibuk: Boolean, pesan: Int?, onTutup: () -> Unit, onSambung: (String, String) -> Unit,
+    mulaiKamera: Boolean = true,
+    pemindai: @Composable (Modifier, () -> Unit, (String) -> Unit) -> Unit = { m, gagal, kode ->
+        BarcodeScanner(qr = true, modifier = m, onGalat = gagal, onKode = kode)
+    },
 ) {
     val context = LocalContext.current
     var url by remember { mutableStateOf(urlAwal) }
     var kode by remember { mutableStateOf("") }
     var kamera by remember { mutableStateOf(false) }
+    var manual by remember { mutableStateOf(false) }
+    var hasilQr by remember { mutableStateOf(false) }
     var galat by remember { mutableStateOf<Int?>(null) }
     val izin = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { diberi ->
         kamera = diberi
         galat = if (diberi) null else R.string.sync_pair_izin_kamera
     }
-    AlertDialog(
-        onDismissRequest = onTutup,
-        title = { Text(stringResource(R.string.sync_pair_hubungkan)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    fun bukaKamera() {
+        manual = false
+        hasilQr = false
+        galat = null
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            kamera = true
+        } else izin.launch(Manifest.permission.CAMERA)
+    }
+    LaunchedEffect(Unit) { if (mulaiKamera && !sibuk) bukaKamera() }
+    BackHandler { if (!sibuk) onTutup() }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.sync_pair_hubungkan)) },
+                navigationIcon = {
+                    IconButton(onClick = onTutup, enabled = !sibuk) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.kembali))
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            Surface(tonalElevation = 2.dp) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
+                    Button(onClick = { onSambung(url, kode) }, enabled = !kamera && !sibuk && (hasilQr || manual) &&
+                        KodePairing.valid(kode) && KodePairing.server(url) != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        if (sibuk) CircularProgressIndicator(Modifier.size(24.dp)) else Text(stringResource(R.string.sync_pair_sambung))
+                    }
+                }
+            }
+        },
+    ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.sync_pair_masuk_info), style = MaterialTheme.typography.bodyMedium)
                 if (kamera) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-                        BarcodeScanner(qr = true, modifier = Modifier.fillMaxSize(),
-                            onGalat = { kamera = false; galat = R.string.sync_pair_izin_kamera },
-                            onKode = { q ->
-                                val alamat = KodePairing.baca(q)
-                                if (alamat != null) {
-                                    url = alamat.url; kode = alamat.kode; kamera = false; galat = null
-                                } else galat = R.string.sync_pair_qr_gagal
-                            })
+                    Box(Modifier.fillMaxWidth().aspectRatio(1f).testTag("pair-camera")) {
+                        pemindai(Modifier.fillMaxSize(), { kamera = false; galat = R.string.sync_pair_izin_kamera }) { q ->
+                            val alamat = KodePairing.baca(q)
+                            if (!kamera) return@pemindai
+                            if (alamat != null) {
+                                url = alamat.url; kode = alamat.kode; kamera = false; galat = null; hasilQr = true
+                            } else galat = R.string.sync_pair_qr_gagal
+                        }
                     }
                     TextButton(onClick = { kamera = false }) { Text(stringResource(R.string.aktivasi_tutup_kamera)) }
+                } else if (hasilQr) {
+                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(stringResource(R.string.sync_pair_qr_terbaca), style = MaterialTheme.typography.titleMedium)
+                            Text(if (url == cv.offcash.pos.sync.SyncPusat.URL) stringResource(R.string.sync_pusat_terpercaya) else url,
+                                style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.sync_pair_verifikasi), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    TextButton(onClick = { kode = ""; bukaKamera() }, enabled = !sibuk) {
+                        Text(stringResource(R.string.sync_pair_scan_lagi))
+                    }
                 } else {
-                    OutlinedButton(onClick = {
-                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                            kamera = true; galat = null
-                        } else izin.launch(Manifest.permission.CAMERA)
-                    }, enabled = !sibuk, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    OutlinedButton(onClick = { bukaKamera() }, enabled = !sibuk,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.sync_pair_scan))
                     }
-                    OutlinedTextField(value = kode, onValueChange = { kode = KodePairing.normal(it).take(11) },
-                        label = { Text(stringResource(R.string.sync_pair_kode)) }, singleLine = true,
-                        enabled = !sibuk, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                        modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = url, onValueChange = { url = it.take(241) },
-                        label = { Text(stringResource(R.string.sync_pair_alamat)) },
-                        singleLine = true, enabled = !sibuk, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        modifier = Modifier.fillMaxWidth())
-                    Text(stringResource(R.string.sync_pair_verifikasi), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { manual = !manual }, enabled = !sibuk,
+                        modifier = Modifier.fillMaxWidth().testTag("pair-manual")) {
+                        Text(stringResource(if (manual) R.string.sync_pair_tutup_manual else R.string.sync_pair_manual))
+                    }
+                    if (manual) {
+                        OutlinedTextField(value = kode, onValueChange = { kode = KodePairing.normal(it).take(10) },
+                            label = { Text(stringResource(R.string.sync_pair_kode)) }, singleLine = true,
+                            enabled = !sibuk, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                            modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = url, onValueChange = { url = it.take(241) },
+                            label = { Text(stringResource(R.string.sync_pair_alamat)) },
+                            singleLine = true, enabled = !sibuk, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                            modifier = Modifier.fillMaxWidth())
+                        Text(stringResource(R.string.sync_pair_verifikasi), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
                 (galat ?: pesan)?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
-        },
-        confirmButton = {
-            Button(onClick = { onSambung(url, kode) }, enabled = !kamera && !sibuk && KodePairing.valid(kode) && KodePairing.server(url) != null) {
-                if (sibuk) CircularProgressIndicator(Modifier.size(24.dp)) else Text(stringResource(R.string.sync_pair_sambung))
-            }
-        },
-        dismissButton = { TextButton(onClick = onTutup, enabled = !sibuk) { Text(stringResource(R.string.batal)) } },
-    )
+    }
 }
 
 @Composable
@@ -461,7 +592,8 @@ private fun PairingKeluarDialog(undangan: HasilPairing.Undangan, onTutup: () -> 
                 if (sisa > 0) {
                     gambar?.let { Image(it, contentDescription = stringResource(R.string.sync_pair_qr), modifier = Modifier.size(182.dp)) }
                     Text(undangan.kode.chunked(5).joinToString(" "), style = MaterialTheme.typography.headlineSmall)
-                    Text(undangan.url, style = MaterialTheme.typography.bodySmall)
+                    Text(if (undangan.url == cv.offcash.pos.sync.SyncPusat.URL) stringResource(R.string.sync_pusat_terpercaya) else undangan.url,
+                        style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.sync_pair_sisa, sisa / 60, sisa % 60), style = MaterialTheme.typography.labelMedium)
                     Text(stringResource(R.string.sync_pair_rahasia), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 } else Text(stringResource(R.string.sync_pair_kedaluwarsa))

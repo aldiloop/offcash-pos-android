@@ -3,6 +3,9 @@ package cv.offcash.pos.ui.screenshot
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
@@ -134,7 +137,21 @@ class C2LayarTest {
     @Test fun ditahan() = rekamRute("DITAHAN") { DitahanScreen({}, {}) }
     @Test fun scan() = rekamRute("SCAN") { ScanScreen({}, {}) }
     @Test fun printer() = rekamRute("PRINTER") { PrinterScreen({}) }
-    @Test fun sinkronisasi() = rekamRute("SINKRONISASI") { SinkronisasiScreen({}, {}) }
+    @Test fun sinkronisasi() {
+        rekamRute("SINKRONISASI") { SinkronisasiScreen({}, {}) }
+        compose.onNodeWithTag("pair-scan-qr").assertIsDisplayed()
+        compose.onNodeWithTag("pair-buat-qr").assertIsDisplayed()
+        compose.onNodeWithText("Koneksi server").assertDoesNotExist()
+        compose.onNodeWithTag("pair-buat-qr").performClick()
+        compose.onNodeWithText("Email akun OffCash").assertExists()
+        compose.onNodeWithText("Koneksi server").assertDoesNotExist()
+        compose.onNodeWithTag("sync-pusat-login").assertExists()
+        compose.rekam("vc14-pair-primary-login")
+        compose.onNodeWithContentDescription("Kembali").performClick()
+        compose.onNodeWithTag("pair-lanjutan").performClick()
+        compose.onNodeWithText("Koneksi server").assertExists()
+        compose.rekam("vc14-pair-advanced")
+    }
     @Test fun meja() = rekamRute("MEJA") { MejaScreen("t", {}, {}) }
     @Test fun meja_kelola() = rekamRute("MEJA_KELOLA") { MejaKelolaScreen({}) }
     @Test fun pembayaran() = rekamRute("PEMBAYARAN") { PembayaranScreen({}) }
